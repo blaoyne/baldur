@@ -700,3 +700,17 @@ tr.rowdet>td{background:var(--card2);padding:4px 14px 14px!important;border-top:
 .svc.ok i{background:var(--ok)}
 .svc.down{border-color:color-mix(in srgb,var(--bad) 50%,var(--line2));background:var(--badbg)}
 .svc.down i{background:var(--bad)}.svc.down span{color:var(--bad)}
+
+/* okno opcji kontenera i hosta */
+.modal.optwin{width:min(1080px,100%);padding:0;gap:0;overflow:hidden}
+.optwin .owhead{padding:18px 22px 14px;border-bottom:1px solid var(--line)}
+.optwin .owbody{padding:16px 22px;overflow:auto;flex:1 1 auto;min-height:0}
+.optwin .owfoot{padding:12px 22px;border-top:1px solid var(--line)}
+.optwin>.banner{margin:0 22px 12px}
+/* flagi zamiast nazw języków */
+.seg.flags{margin:0;align-self:flex-start;width:max-content;max-width:100%}
+.seg.flags button{padding:0 11px;min-height:36px}
+.seg.flags button.on{box-shadow:0 0 0 2px var(--sec)}
+.flag{width:30px;height:20px;border-radius:3px;display:block;box-shadow:0 0 0 1px color-mix(in srgb,var(--tx) 22%,transparent)}
+.flag.auto{width:22px;height:22px;box-shadow:none}
+@media (max-width:700px){.optwin .owhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.optwin .grow{display:none}.optwin .owhead .btn{grid-area:1/2}.optwin .owhead .mut{grid-column:1/-1}.optwin .owfoot .mut{flex-basis:100%}.optwin .owfoot .btn{flex:1}.optwin .owhead,.optwin .owbody,.optwin .owfoot{padding-left:14px;padding-right:14px}}

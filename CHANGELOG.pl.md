@@ -1,5 +1,9 @@
 # Dziennik zmian
 
+## 4.1.1 · 25.12.2026
+- Opcje kontenera i hosta otwierają się w osobnym oknie zamiast w karcie pośrodku strony.
+- Język w Ustawieniach wybiera się flagą; nazwa jest w dymku.
+
 ## 4.1.0 · 25.12.2026
 - Adresy usług (Ustawienia): Baldur otwiera je przed aktualizacją maszyny i po niej, i mówi, co przestało odpowiadać. Lista z czasem odpowiedzi jest w Monitoringu.
 - Kończące się certyfikaty: ostrzeżenie na pulpicie od 21 dni przed końcem i w codziennym powiadomieniu.

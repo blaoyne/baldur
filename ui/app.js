@@ -185,6 +185,14 @@ function browserTZ() { try { return Intl.DateTimeFormat().resolvedOptions().time
 // Źródłem jest polski; gotowy widok jest tłumaczony tuż przed wstawieniem (render → trDom), więc obejmuje też teksty z serwera.
 // Słownik i zasady dopasowania: ui/i18n (Go robi to samo dla powiadomień i strony logowania).
 const LANGK = 'baldur-jezyk', LANGS = [['pl', 'Polski', 'pl-PL'], ['en', 'English', 'en-GB'], ['de', 'Deutsch', 'de-DE'], ['es', 'Español', 'es-ES']];
+const FL = {
+  pl: '<path fill="#fff" d="M0 0h30v10H0z"/><path fill="#d4213d" d="M0 10h30v10H0z"/>',
+  de: '<path fill="#1c1c1c" d="M0 0h30v7H0z"/><path fill="#d6202b" d="M0 6.7h30v7H0z"/><path fill="#f5c518" d="M0 13.3h30V20H0z"/>',
+  es: '<path fill="#c0272d" d="M0 0h30v20H0z"/><path fill="#f4c21b" d="M0 5h30v10H0z"/>',
+  en: '<path fill="#1f3c88" d="M0 0h30v20H0z"/><path stroke="#fff" stroke-width="4" d="m0 0 30 20M30 0 0 20"/><path stroke="#cf2234" stroke-width="1.6" d="m0 0 30 20M30 0 0 20"/><path stroke="#fff" stroke-width="6.6" d="M15 0v20M0 10h30"/><path stroke="#cf2234" stroke-width="4" d="M15 0v20M0 10h30"/>',
+};
+const flag = l => l ? `<svg class="flag" viewBox="0 0 30 20" fill="none" aria-hidden="true">${FL[l]}</svg>` : '<svg class="flag auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg>';
+const flagSeg = (act, cur, list, label) => `<div class="seg flags" role="group" aria-label="${label}">${list.map(([v, t]) => `<button class="${cur === v ? 'on' : ''}" data-act="${act}" data-v="${v}" aria-pressed="${cur === v}" title="${t}" aria-label="${t}">${flag(v)}</button>`).join('')}</div>`;
 const LOC = l => (LANGS.find(x => x[0] === l) || LANGS[1])[2];
 let LANG = 'pl', TR = null;
 const langPick = () => { const l = isWindow() ? S.cfg.Lang : store.get(LANGK); return LANGS.some(x => x[0] === l) ? l : ''; };
@@ -452,6 +460,7 @@ function render() {
   else if (lay === 'karty' && !U.jobShown) html = `<div class="app"><main class="main">${headerB()}${body}</main></div>`;
   else html = `<div class="app">${side()}<main class="main">${body}</main></div>`;
   html += taskPanel();
+  html += optsWin();
   if (U.modal) html += modal();
   if (U.drop) html += dropOverlay();
   if (U.toast) html += `<div class="toast ${U.toast.ok ? 'ok' : ''}" role="status">${esc(U.toast.msg)}${U.toast.ok ? '' : ' <button class="linkbtn" data-act="repOpen">Zgłoś błąd</button>'}</div>`;
@@ -1454,7 +1463,7 @@ function viewGuest() {
   // maszyna wirtualna, do której Baldur łączy się też po SSH (np. PBS) – terminal i dysk przez to połączenie
   const sshT = g.kind === 'qemu' ? S.targets.find(t => t !== S.cfg.Pve && hostName(t) === g.name) : '';
   const tgt = g.kind === 'node' ? 'host:' + S.cfg.Pve : g.kind === 'lxc' ? 'ct:' + g.id : sshT ? 'host:' + sshT : '';
-  const tools = tgt ? `${run ? termBtn(tgt) : ''}${run ? `<button class="btn" data-act="diskOpen" data-t="${esc(tgt)}" data-n="${esc(g.name)}">${I('pie')}Dysk</button>` : ''}${g.kind === 'lxc' ? `<button class="btn ${U.ct && U.ct.id === +g.id ? 'on' : ''}" data-act="ctOpen">${I('cog')}Opcje</button>` : ''}${g.kind === 'node' ? `<button class="btn ${U.no ? 'on' : ''}" data-act="noOpen">${I('cog')}Opcje</button>` : ''}${g.kind === 'node' ? '' : '<span class="vsep"></span>'}` : '';
+  const tools = tgt ? `${run ? termBtn(tgt) : ''}${run ? `<button class="btn" data-act="diskOpen" data-t="${esc(tgt)}" data-n="${esc(g.name)}">${I('pie')}Dysk</button>` : ''}${g.kind === 'lxc' ? `<button class="btn" data-act="ctOpen">${I('cog')}Opcje</button>` : ''}${g.kind === 'node' ? `<button class="btn" data-act="noOpen">${I('cog')}Opcje</button>` : ''}${g.kind === 'node' ? '' : '<span class="vsep"></span>'}` : '';
   const actions = tools + (g.kind === 'node' ? '' : run ? `${b('shutdown', 'power', 'Wyłącz')}${b('reboot', 'rot', 'Restart')}${b('stop', 'stop', 'Zatrzymaj', 'danger')}` : b('start', 'play', 'Uruchom', 'go'));
   const snaps = ((d.snapshots) || []).filter(s => s.name !== 'current').sort((a, b) => (b.snaptime || 0) - (a.snaptime || 0));
   const backups = ((d.backups) || []).sort((a, b) => b.ctime - a.ctime);
@@ -1467,7 +1476,6 @@ function viewGuest() {
     ${g.err ? `<div class="banner badb">${esc(g.err)}</div>` : ''}
     <div class="row"><div class="seg" style="margin:0">${RANGES.map(([v, t]) => `<button class="${g.range === v ? 'on' : ''}" data-act="grange" data-v="${v}">${t}</button>`).join('')}</div>${U.guestBusy ? spin : ''}<span class="mut" style="font-size:12px">historia z Proxmoxa (RRD)${g.at ? ' · ' + new Date(g.at).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''}</span></div>
     ${g.data ? guestCharts(d, g.kind, g.range) : `<div class="card empty">${spin} pobieram…</div>`}
-    ${g.kind === 'lxc' ? ctCard() : g.kind === 'node' ? noCard() : ''}
     ${g.kind !== 'node' && g.data ? `<div class="gcols">
       <section class="card col"><div class="row"><div class="lab">Migawki</div><div class="grow"></div><input class="inp mono" data-act="snapName" value="${esc(U.snapName || defSnap)}" style="width:190px;min-height:32px" aria-label="Nazwa migawki"><button class="btn sm" data-act="gact" data-a="snapshot" ${pend ? 'disabled' : ''}>${I('cam', 's')}Zrób migawkę</button></div>
         ${soft.snapshots ? `<div class="sec" style="font-size:12.5px">${esc(soft.snapshots)}</div>` : snaps.length ? snaps.map(s => `<div class="row" style="gap:8px;font-size:13px" data-key="s${esc(s.name)}"><b class="mono">${esc(s.name)}</b><span class="mut">${s.snaptime ? new Date(s.snaptime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</span><span class="mut" style="white-space:normal">${esc((s.description || '').trim())}</span><div class="grow"></div><button class="btn sm" data-act="gact" data-a="rollback" data-s="${esc(s.name)}" ${pend ? 'disabled' : ''}>Cofnij do…</button><button class="btn sm" data-act="gact" data-a="delsnapshot" data-s="${esc(s.name)}" ${pend ? 'disabled' : ''}>Usuń</button></div>`).join('') : '<div class="mut" style="font-size:13px">brak migawek</div>'}
@@ -1526,7 +1534,6 @@ const CTK = ['hostname', 'cores', 'memory', 'swap', 'onboot', 'order', 'up', 'pr
 const ctDirty = () => !!(U.ct && U.ct.cur && U.ct.f && CTK.some(k => String(U.ct.f[k]) !== String(U.ct.cur[k])));
 function ctOpen() {
   const g = U.guest; if (!g || g.kind !== 'lxc') return;
-  if (U.ct && U.ct.id === +g.id && !U.ct.err0) { U.ct = null; render(); return; }
   const c = U.ct = { id: +g.id, busy: true }; render();
   call('ctOptions', { id: +g.id }).then(o => { if (U.ct === c) { c.cur = o; c.f = Object.assign({}, o); } }).catch(e => { if (U.ct === c) c.err0 = e.message || String(e); }).finally(() => { c.busy = false; render(); });
 }
@@ -1540,20 +1547,29 @@ function ctApply() {
   m.busy = true; render();
   call('ctApply', { opts: c.f }).then(r => {
     U.modal = null; toast(`CT ${c.id}: zapisano ${r.changes.length} ${plural(r.changes.length, 'zmianę', 'zmiany', 'zmian')}${r.changes.some(x => x.restart) ? ' – część zadziała po restarcie kontenera' : ''} ✓`, true);
-    U.ct = null; ctOpen(); U.monAt = 0; monPoll(true); if (U.guest) { U.guest.data = null; guestLoad(); }
+    U.ct = null; U.monAt = 0; monPoll(true); if (U.guest) { U.guest.data = null; guestLoad(); }
   }).catch(e => { U.modal = null; c.err = e.message || String(e); render(); });
 }
+// okno opcji nad kartą maszyny: nagłówek i przyciski stoją, przewija się środek
+function optsWin() {
+  if (U.view !== 'maszyna' || !U.guest) return '';
+  const b = U.guest.kind === 'lxc' ? ctCard() : U.guest.kind === 'node' ? noCard() : '';
+  return b ? `<div class="modal-bg" data-key="opts">${b}</div>` : '';
+}
+const optsBox = (title, note, close, body, foot = '') => `<section class="modal optwin ctopts" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="row owhead"><h2>${esc(title)}</h2><span class="mut" style="font-size:12.5px">${note}</span><div class="grow"></div><button class="btn sm ico" data-act="${close}" aria-label="Zamknij opcje" title="Zamknij">${I('x', 's')}</button></div>
+    <div class="owbody">${body}</div>${foot}</section>`;
 function ctCard() {
   const c = U.ct, g = U.guest;
   if (!c || !g || c.id !== +g.id) return '';
-  if (c.busy && !c.f) return `<section class="card col"><div class="lab">Opcje kontenera</div><div class="mut">${spin} czytam konfigurację z Proxmoxa…</div></section>`;
-  if (c.err0) return `<section class="card col"><div class="lab">Opcje kontenera</div><div class="banner badb">${esc(c.err0)}</div></section>`;
+  const ttl = 'Opcje CT ' + c.id + ' ' + g.name;
+  if (c.busy && !c.f) return optsBox(ttl, '', 'ctClose', `<div class="mut">${spin} czytam konfigurację z Proxmoxa…</div>`);
+  if (c.err0) return optsBox(ttl, '', 'ctClose', `<div class="banner badb">${esc(c.err0)}</div>`);
   const f = c.f, cur = c.cur, ch = k => String(f[k]) !== String(cur[k]) ? ' chg' : '';
   const inp = (k, lab, hint, o = {}) => `<div class="field${ch(k)}"><label for="ct-${k}">${lab}</label><input id="ct-${k}" class="inp ${o.mono ? 'mono' : ''}" ${o.num ? 'type="number" min="' + (o.min || 0) + '"' : 'type="text"'} data-act="ctf" data-k="${k}" value="${esc(String(f[k] == null ? '' : f[k]))}" placeholder="${esc(o.ph || '')}" ${o.dis ? 'disabled' : ''} autocomplete="off" spellcheck="false">${hint ? `<small>${hint}</small>` : ''}</div>`;
   const chk = (k, lab, hint) => `<label class="switch${ch(k)}" title="${esc(hint || '')}"><input type="checkbox" data-act="ctc" data-k="${k}" ${f[k] ? 'checked' : ''}> ${lab}</label>`;
   const grp = (ic, col, title, note, body) => `<div class="ctgrp"><div class="row" style="gap:8px"><span class="tico sm" style="--tc:${col}">${I(ic, 's')}</span><b>${title}</b>${note ? `<span class="mut" style="font-size:12px">${note}</span>` : ''}</div>${body}</div>`;
   const dhcp = f.ip === 'dhcp';
-  return `<section class="card col ctopts" style="gap:12px"><div class="row"><div class="lab">Opcje kontenera</div><span class="mut" style="font-size:12.5px">${cur.unprivileged ? 'nieuprzywilejowany' : 'uprzywilejowany'} · ${cur.running ? 'działa' : 'zatrzymany'} · zmiany przez pct set na ${esc((S.cfg.Pve || '').split('@')[1] || 'hoście')}</span><div class="grow"></div><button class="btn sm ico" data-act="ctClose" aria-label="Zamknij opcje" title="Zamknij">${I('x', 's')}</button></div>
+  return optsBox(ttl, `${cur.unprivileged ? 'nieuprzywilejowany' : 'uprzywilejowany'} · ${cur.running ? 'działa' : 'zatrzymany'} · zmiany przez pct set na ${esc((S.cfg.Pve || '').split('@')[1] || 'hoście')}`, 'ctClose', `
     <div class="ctgrid">
       ${grp('pulse', '#6FA8E8', 'Zasoby', 'od razu, bez restartu', `<div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">${inp('cores', 'Rdzenie', `0 = bez limitu · host ma ${cur.hostCpus}`, { num: 1 })}${inp('memory', 'RAM (MB)', (f.memory / 1024).toFixed(1) + ' GB', { num: 1, min: 16 })}${inp('swap', 'Swap (MB)', '', { num: 1 })}</div>`)}
       ${grp('pie', '#D4A54A', 'Dysk', 'tylko powiększanie', cur.diskGB ? `<div class="form" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr)">${inp('diskGB', 'rootfs (GB)', `teraz ${cur.diskGB} GB`, { num: 1, min: cur.diskGB })}<div class="mut" style="font-size:12.5px;align-self:center">Powiększenia nie da się cofnąć – mniejszy dysk to tylko backup i odtworzenie.</div></div>` : `<div class="mut" style="font-size:12.5px">Rozmiar ${esc(cur.diskOther || '?')} nie jest w pełnych GB – zmień w Proxmoxie.</div>`)}
@@ -1562,15 +1578,13 @@ function ctCard() {
       ${grp('net', '#E08B5E', 'Sieć (net0)', 'działa od razu – pomyłka odcina kontener', cur.bridge ? `<div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">${inp('ip', 'Adres IP', 'z maską, np. 192.168.50.50/24, albo dhcp', { mono: 1 })}${inp('gw', 'Brama', dhcp ? 'z DHCP' : '', { mono: 1, dis: dhcp })}<div class="field${ch('bridge')}"><label for="ct-bridge">Bridge</label><select id="ct-bridge" class="inp" data-act="ctf" data-k="bridge">${(cur.bridges || []).map(b => `<option ${b === f.bridge ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></div>${inp('nameserver', 'Serwery DNS', 'puste = jak host', { mono: 1, ph: 'np. 192.168.50.1' })}${inp('searchdomain', 'Domena wyszukiwania', 'puste = jak host', { mono: 1 })}</div>${cur.hostname === S.selfHost ? '<div class="banner">To kontener, w którym działa Baldur – po zmianie adresu strona będzie pod nowym, a NPM trzeba przestawić ręcznie.</div>' : ''}` : '<div class="mut" style="font-size:12.5px">Kontener nie ma karty net0 – sieć ustaw w Proxmoxie.</div>')}
       ${grp('cog', '#8D97A4', 'Funkcje', cur.running ? 'po restarcie kontenera' : '', `<div class="row" style="gap:8px 18px">${chk('nesting', 'nesting', 'Docker i systemd w nowszych systemach')}${chk('keyctl', 'keyctl', 'potrzebne Dockerowi w nieuprzywilejowanym kontenerze')}${chk('fuse', 'FUSE', 'systemy plików w przestrzeni użytkownika')}</div><div class="mut" style="font-size:12px">Typ kontenera, punkty montowania i wpisy lxc.* – w Proxmoxie.</div>`)}
     </div>
-    ${c.err ? `<div class="banner badb">${esc(c.err)}</div>` : ''}
-    <div class="row"><span class="mut" style="font-size:12.5px">${ctDirty() ? 'Zmienione pola są podświetlone. Przed zapisem zobaczysz, co dokładnie się zmieni.' : 'Bez zmian.'}</span><div class="grow"></div><button class="btn" data-act="ctReset" ${ctDirty() ? '' : 'disabled'}>Cofnij zmiany</button><button class="btn go" data-act="ctPlan" ${ctDirty() && !c.busy ? '' : 'disabled'}>${c.busy ? spin : I('check')}Zapisz zmiany…</button></div>
-  </section>`;
+`, `${c.err ? `<div class="banner badb">${esc(c.err)}</div>` : ''}
+    <div class="row owfoot"><span class="mut" style="font-size:12.5px">${ctDirty() ? 'Zmienione pola są podświetlone. Przed zapisem zobaczysz, co dokładnie się zmieni.' : 'Bez zmian.'}</span><div class="grow"></div><button class="btn" data-act="ctReset" ${ctDirty() ? '' : 'disabled'}>Cofnij zmiany</button><button class="btn go" data-act="ctPlan" ${ctDirty() && !c.busy ? '' : 'disabled'}>${c.busy ? spin : I('check')}Zapisz zmiany…</button></div>`);
 }
 // ---------------------------------------------------------------- opcje hosta PVE (DNS, czas, opcje węzła)
 const NOK = ['dns1', 'dns2', 'dns3', 'search', 'timezone', 'description', 'bootDelay', 'wakeonlan'];
 const noDirty = () => !!(U.no && U.no.cur && NOK.some(k => String(U.no.f[k] || '') !== String(U.no.cur[k] || '')));
 function noOpen() {
-  if (U.no && !U.no.err0) { U.no = null; render(); return; }
   const c = U.no = { busy: true }; render();
   call('nodeOptions').then(o => { if (U.no === c) { c.cur = o; c.f = Object.assign({}, o); } }).catch(e => { if (U.no === c) c.err0 = e.message || String(e); }).finally(() => { c.busy = false; render(); });
 }
@@ -1582,26 +1596,26 @@ function noPlan() {
 function noApply() {
   const c = U.no, m = U.modal; if (!c || !m || m.busy) return;
   m.busy = true; render();
-  call('nodeApply', { node: c.f }).then(r => { U.modal = null; toast(`${c.cur.name}: zapisano ${r.changes.length} ${plural(r.changes.length, 'zmianę', 'zmiany', 'zmian')} ✓`, true); U.no = null; noOpen(); })
+  call('nodeApply', { node: c.f }).then(r => { U.modal = null; toast(`${c.cur.name}: zapisano ${r.changes.length} ${plural(r.changes.length, 'zmianę', 'zmiany', 'zmian')} ✓`, true); U.no = null; render(); })
     .catch(e => { U.modal = null; c.err = e.message || String(e); render(); });
 }
 function noCard() {
   const c = U.no;
   if (!c) return '';
-  if (c.busy && !c.f) return `<section class="card col"><div class="lab">Opcje hosta</div><div class="mut">${spin} czytam ustawienia z Proxmoxa…</div></section>`;
-  if (c.err0) return `<section class="card col"><div class="lab">Opcje hosta</div><div class="banner badb">${esc(c.err0)}</div></section>`;
+  const ttl = 'Opcje hosta ' + U.guest.name;
+  if (c.busy && !c.f) return optsBox(ttl, '', 'noClose', `<div class="mut">${spin} czytam ustawienia z Proxmoxa…</div>`);
+  if (c.err0) return optsBox(ttl, '', 'noClose', `<div class="banner badb">${esc(c.err0)}</div>`);
   const f = c.f, cur = c.cur, ch = k => String(f[k] || '') !== String(cur[k] || '') ? ' chg' : '';
   const inp = (k, lab, hint, ph) => `<div class="field${ch(k)}"><label for="no-${k}">${lab}</label><input id="no-${k}" class="inp mono" type="text" data-act="nof" data-k="${k}" value="${esc(f[k] || '')}" placeholder="${esc(ph || '')}" autocomplete="off" spellcheck="false">${hint ? `<small>${hint}</small>` : ''}</div>`;
   const grp = (ic, col, title, note, body) => `<div class="ctgrp"><div class="row" style="gap:8px"><span class="tico sm" style="--tc:${col}">${I(ic, 's')}</span><b>${title}</b>${note ? `<span class="mut" style="font-size:12px">${note}</span>` : ''}</div>${body}</div>`;
-  return `<section class="card col ctopts" style="gap:12px"><div class="row"><div class="lab">Opcje hosta ${esc(cur.name)}</div><span class="mut" style="font-size:12.5px">to, co w Proxmoxie: Węzeł → System → DNS, Czas, Opcje</span><div class="grow"></div><button class="btn sm ico" data-act="noOpen" aria-label="Zamknij opcje" title="Zamknij">${I('x', 's')}</button></div>
+  return optsBox(ttl, 'to, co w Proxmoxie: Węzeł → System → DNS, Czas, Opcje', 'noClose', `
     <div class="ctgrid">
       ${grp('net', '#E08B5E', 'DNS', 'z tego korzysta host i kontenery bez własnego DNS', `<div class="form" style="grid-template-columns:repeat(2,minmax(0,1fr))">${inp('dns1', 'Serwer 1', '', 'np. 192.168.50.1')}${inp('dns2', 'Serwer 2', 'opcjonalny')}${inp('dns3', 'Serwer 3', 'opcjonalny')}${inp('search', 'Domena wyszukiwania', '', 'np. example.com')}</div>`)}
       ${grp('rot', '#6FA8E8', 'Czas i start', '', `<div class="form" style="grid-template-columns:repeat(2,minmax(0,1fr))">${inp('timezone', 'Strefa czasowa', 'jak w /usr/share/zoneinfo', 'Europe/Berlin')}${inp('bootDelay', 'Opóźnienie startu maszyn (s)', 'po uruchomieniu hosta, 0–300; puste = od razu', '0')}${inp('wakeonlan', 'MAC do Wake-on-LAN', 'do budzenia tego hosta z innego węzła; puste = brak', 'AA:BB:CC:DD:EE:FF')}</div>`)}
       ${grp('file', '#B58CE0', 'Notatka', 'widać ją w Proxmoxie w podsumowaniu węzła', `<div class="field${ch('description')}"><textarea id="no-description" class="inp" rows="3" data-act="nof" data-k="description" aria-label="Notatka">${esc(f.description || '')}</textarea></div><div class="mut" style="font-size:12px">Sieć hosta (bridge, adresy), repozytoria i certyfikaty – w Proxmoxie; pomyłka tam odcina wszystko naraz.</div>`)}
     </div>
-    ${c.err ? `<div class="banner badb">${esc(c.err)}</div>` : ''}
-    <div class="row"><span class="mut" style="font-size:12.5px">${noDirty() ? 'Zmienione pola są podświetlone. Przed zapisem zobaczysz, co dokładnie się zmieni.' : 'Bez zmian.'}</span><div class="grow"></div><button class="btn go" data-act="noPlan" ${noDirty() && !c.busy ? '' : 'disabled'}>${c.busy ? spin : I('check')}Zapisz zmiany…</button></div>
-  </section>`;
+`, `${c.err ? `<div class="banner badb">${esc(c.err)}</div>` : ''}
+    <div class="row owfoot"><span class="mut" style="font-size:12.5px">${noDirty() ? 'Zmienione pola są podświetlone. Przed zapisem zobaczysz, co dokładnie się zmieni.' : 'Bez zmian.'}</span><div class="grow"></div><button class="btn go" data-act="noPlan" ${noDirty() && !c.busy ? '' : 'disabled'}>${c.busy ? spin : I('check')}Zapisz zmiany…</button></div>`);
 }
 const ACT_LABEL = { start: 'uruchamianie', shutdown: 'wyłączanie', reboot: 'restart', stop: 'zatrzymywanie', backup: 'backup', snapshot: 'migawka', rollback: 'cofanie migawki', delsnapshot: 'usuwanie migawki' };
 function doGuestAct(g, act, snap, start) {
@@ -1763,7 +1777,7 @@ function viewSettings() {
     </div>
     <div class="row"><div class="grow"></div>${saveBtns('m')}</div></section>
     <section class="card col" style="gap:12px"><div class="lab">Język</div>
-    <div class="seg" style="margin:0;align-self:flex-start;flex-wrap:wrap">${(isWindow() ? [] : [['', 'jak w przeglądarce']]).concat(LANGS).map(([v, t]) => `<button class="${(isWindow() ? LANG : langPick()) === v ? 'on' : ''}" data-act="lang" data-v="${v}" ${v ? `data-nt lang="${v}"` : ''}>${t}</button>`).join('')}</div>
+    ${flagSeg('lang', isWindow() ? LANG : langPick(), (isWindow() ? [] : [['', 'jak w przeglądarce']]).concat(LANGS), 'Język')}
     <div class="lab">Wygląd pulpitu</div>
     <div class="layouts">${lay('lista', 'A · Lista maszyn', 'tabela z zaznaczaniem, podsumowanie na górze')}${lay('karty', 'B · Host i kontenery', 'karta PVE z kontenerami, PBS i hosty obok')}${lay('zadanie', 'C · Zadanie na żywo', 'kolejka i przebieg aktualizacji na pierwszym planie')}${lay('nabrzeze', 'D · Nabrzeże', 'domki z maszynami na górze, pod spodem lista jak w A')}</div>
     <div class="lab">Nabrzeże (układ D)</div>
@@ -1854,7 +1868,7 @@ function viewNotify(f) {
       <input class="inp mono" type="text" inputmode="numeric" maxlength="5" placeholder="04:00" data-act="form" data-k="SchedAt" value="${esc(f.SchedAt || '04:00')}" style="width:84px;text-align:center" aria-label="Godzina sprawdzania (GG:MM)">
       <span class="mut" style="font-size:12.5px">czas serwera: ${esc(S.serverTime || '')} (${esc(S.serverTZ || '')}) · samo sprawdzenie, niczego nie aktualizuje · po restarcie Baldura nadrabia dzisiejsze, jeśli przegapił</span>
     </div>
-    <div class="form"><div class="field"><label for="f-TimeZone">Strefa czasowa Baldura</label><input id="f-TimeZone" class="inp" list="tzlist" data-act="form" data-k="TimeZone" value="${esc(f.TimeZone || '')}" placeholder="${isWindow() ? 'jak w systemie' : 'np. Europe/Berlin'}" autocomplete="off" spellcheck="false"><datalist id="tzlist">${tzNames()}</datalist><small>godziny w logach, historii i harmonogramie</small></div>${isWindow() ? '' : `<div class="field"><label for="nlang">Język powiadomień</label><select id="nlang" class="inp" data-act="nlang" data-nt>${LANGS.map(([v, t]) => `<option value="${v}" ${(S.cfg.Lang || LANG) === v ? 'selected' : ''}>${t}</option>`).join('')}</select><small>ntfy, Pushover i Home Assistant</small></div>`}</div>
+    <div class="form"><div class="field"><label for="f-TimeZone">Strefa czasowa Baldura</label><input id="f-TimeZone" class="inp" list="tzlist" data-act="form" data-k="TimeZone" value="${esc(f.TimeZone || '')}" placeholder="${isWindow() ? 'jak w systemie' : 'np. Europe/Berlin'}" autocomplete="off" spellcheck="false"><datalist id="tzlist">${tzNames()}</datalist><small>godziny w logach, historii i harmonogramie</small></div>${isWindow() ? '' : `<div class="field"><label>Język powiadomień</label>${flagSeg('nlang', S.cfg.Lang || LANG, LANGS, 'Język powiadomień')}<small>ntfy, Pushover i Home Assistant</small></div>`}</div>
     <div class="form">
       ${inp('NotifyHA', 'Home Assistant – webhook', 'http://ADRES_HA:8123/api/webhook/baldur – w HA automatyzacja z wyzwalaczem „Webhook”', 'np. http://homeassistant.local:8123/api/webhook/baldur', 'url')}
       ${inp('NotifyNtfy', 'ntfy – temat', 'https://ntfy.sh/twoj-tajny-temat albo własny serwer ntfy', 'np. https://ntfy.sh/baldur-…', 'url')}
@@ -2156,6 +2170,7 @@ document.addEventListener('click', e => {
     case 'noPlan': noPlan(); break;
     case 'noApply': noApply(); break;
     case 'ctClose': U.ct = null; render(); break;
+    case 'noClose': U.no = null; render(); break;
     case 'ctReset': if (U.ct && U.ct.cur) { U.ct.f = Object.assign({}, U.ct.cur); U.ct.err = ''; render(); const e = document.getElementById('ct-description'); if (e) e.value = U.ct.f.description || ''; } break;
     case 'ctPlan': ctPlan(); break;
     case 'ctApply': ctApply(); break;
@@ -2167,6 +2182,7 @@ document.addEventListener('click', e => {
     case 'rowOpen': U.rowOpen = U.rowOpen || {}; U.rowOpen[el.dataset.k] = !U.rowOpen[el.dataset.k]; render(); break;
     case 'font': setFont(el.dataset.v || ''); break;
     case 'shade': store.set('baldur-cien', el.dataset.v); applyShade(); render(); break;
+    case 'nlang': S.cfg.Lang = el.dataset.v; render(); act('setLang', { data: el.dataset.v }, 'Zapisane ✓').catch(() => {}); break;
     case 'lang': langSet(el.dataset.v || ''); break;
     case 'dense': store.set('baldur-gestosc', el.dataset.v); applyDense(); U.dmapW = 0; render(); break;
     case 'termOpen': termOpen(el.dataset.t); break;
@@ -2344,7 +2360,6 @@ document.addEventListener('input', e => {
   if (a === 'nof' && U.no && U.no.f) { U.no.f[el.dataset.k] = el.value; U.no.err = ''; render(); }
   if (a === 'ctf' && U.ct && U.ct.f) { const k = el.dataset.k, num = ['cores', 'memory', 'swap', 'diskGB'].includes(k); U.ct.f[k] = num ? (parseInt(el.value, 10) || 0) : el.value; U.ct.err = ''; render(); }
   if (a === 'repLog') { U.modal.log = el.checked; repLoad(); }
-  if (a === 'nlang') act('setLang', { data: el.value }, 'Zapisane ✓').catch(() => {});
   if (a === 'bday') act('setBirthday', { data: el.value.trim() }, 'Zapisane ✓').catch(() => {});
   if (a === 'wxTog') { store.set(el.dataset.k, el.checked ? '1' : '0'); render(); }
   if (a === 'ncf' && U.nc && U.nc.f) { U.nc.f[el.dataset.k] = el.value; if (el.dataset.k === 'ip') U.nc.ipState = null; if (el.dataset.k === 'bridge') { const br = U.nc.info.bridges.find(x => x.iface === el.value); if (br && br.gateway) U.nc.f.gateway = br.gateway; } render(); }
@@ -2371,7 +2386,8 @@ document.addEventListener('scroll', e => {
   if (atBottom !== U.follow) { U.follow = atBottom; render(); }
 }, true);
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (U.modal && U.modal.phase !== 'apply' && U.modal.phase !== 'upload') { if (U.modal.type === 'update') call('discardUpdate').catch(() => {}); U.modal = null; } U.more = false; render(); }
+  if (e.key === 'Escape') { if (!U.modal && !ctDirty() && !noDirty()) U.ct = U.no = null; // niezapisanych zmian Esc nie wyrzuca
+    if (U.modal && U.modal.phase !== 'apply' && U.modal.phase !== 'upload') { if (U.modal.type === 'update') call('discardUpdate').catch(() => {}); U.modal = null; } U.more = false; render(); }
   if (e.key === 'F5' && !isWeb()) { e.preventDefault(); act('refresh'); }
   // wiersze i kafle klikalne myszą działają też z klawiatury (Enter / spacja)
   if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('[data-act][tabindex]:not(button):not(input):not(select)')) { e.preventDefault(); e.target.click(); }

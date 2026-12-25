@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.1.1 · 2026-12-25
+- Container and host options open in their own window instead of a card in the middle of the page.
+- Languages in Settings are chosen by flag; the name is in the tooltip.
+
 ## 4.1.0 · 2026-12-25
 - Service addresses (Settings): Baldur opens them before and after updating a machine and tells you what stopped responding. The list with response times is in Monitoring.
 - Expiring certificates: a warning on the dashboard from 21 days, and in the daily notification.

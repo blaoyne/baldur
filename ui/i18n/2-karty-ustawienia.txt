@@ -1,5 +1,4 @@
 # opcje kontenera i hosta, narzędzia, ustawienia, okna
-Opcje kontenera ¦ Container options ¦ Container-Optionen ¦ Opciones del contenedor
 czytam konfigurację z Proxmoxa… ¦ reading the configuration from Proxmox… ¦ lese Konfiguration aus Proxmox… ¦ leyendo la configuración de Proxmox…
 nieuprzywilejowany ¦ unprivileged ¦ unprivilegiert ¦ sin privilegios
 uprzywilejowany ¦ privileged ¦ privilegiert ¦ con privilegios
@@ -49,8 +48,8 @@ Bez zmian. ¦ No changes. ¦ Keine Änderungen. ¦ Sin cambios.
 Zamknij opcje ¦ Close options ¦ Optionen schließen ¦ Cerrar opciones
 Cofnij zmiany ¦ Undo changes ¦ Änderungen verwerfen ¦ Deshacer cambios
 Zapisz zmiany… ¦ Save changes… ¦ Änderungen speichern… ¦ Guardar cambios…
-Opcje hosta ¦ Host options ¦ Host-Optionen ¦ Opciones del host
 Opcje hosta {0} ¦ Options of host {0} ¦ Optionen von Host {0} ¦ Opciones del host {0}
+Opcje CT {#0} {1} ¦ Options of CT {#0} {1} ¦ Optionen von CT {#0} {1} ¦ Opciones de CT {#0} {1}
 Opcje {0} ¦ Options of {0} ¦ Optionen von {0} ¦ Opciones de {0}
 czytam ustawienia z Proxmoxa… ¦ reading settings from Proxmox… ¦ lese Einstellungen aus Proxmox… ¦ leyendo los ajustes de Proxmox…
 to, co w Proxmoxie: Węzeł → System → DNS, Czas, Opcje ¦ same as in Proxmox: Node → System → DNS, Time, Options ¦ wie in Proxmox: Knoten → System → DNS, Zeit, Optionen ¦ lo mismo que en Proxmox: Nodo → Sistema → DNS, Hora, Opciones
