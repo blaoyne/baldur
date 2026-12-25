@@ -60,4 +60,4 @@ Strefę Baldur bierze z przeglądarki przy pierwszym wejściu; zmienisz ją w Us
 ## Pomoc
 
 - Logi usługi: `journalctl -u baldur`; przebiegi zadań: `/var/lib/baldur/logi`.
-- Zgubiony telefon i kody zapasowe: `runuser -u baldur -- env HOME=/var/lib/baldur BALDUR_HOME=/var/lib/baldur baldur 2fa-off`
+- Zgubiony telefon i kody zapasowe (konto administratora): `runuser -u baldur -- env HOME=/var/lib/baldur BALDUR_HOME=/var/lib/baldur baldur 2fa-off`

@@ -80,22 +80,24 @@ func (a *Auth) saveAccLocked() error {
 	return nil
 }
 
-// TOTPOn – czy logowanie wymaga kodu z aplikacji
+// TOTPOn – czy któreś konto loguje się z kodem z aplikacji (wtedy strona logowania ma na niego pole)
 func (a *Auth) TOTPOn() bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.reloadLocked()
-	return a.acc != nil && a.acc.TOTP != ""
-}
-
-// checkSecond – kod z aplikacji albo kod zapasowy (zużywa go); wołane pod a.mu
-func (a *Auth) checkSecondLocked(code string, now time.Time) bool {
-	return a.secondLocked(code, now, true)
+	if a.acc != nil && a.acc.TOTP != "" {
+		return true
+	}
+	for _, v := range a.viewers {
+		if v.TOTP != "" {
+			return true
+		}
+	}
+	return false
 }
 
 // secondLocked – once=false: kod może być ten sam co przy logowaniu (potwierdzenie w zalogowanej sesji, np. terminal)
-func (a *Auth) secondLocked(code string, now time.Time, once bool) bool {
-	acc := a.acc
+func (a *Auth) secondLocked(acc *account, code string, now time.Time, once bool) bool {
 	if acc == nil || acc.TOTP == "" {
 		return true
 	}
@@ -110,7 +112,7 @@ func (a *Auth) secondLocked(code string, now time.Time, once bool) bool {
 	if n, ok := totpMatch(sec, code, now, last); ok {
 		if n > acc.TOTPLast {
 			acc.TOTPLast = n
-			_ = a.saveAccLocked()
+			_ = a.saveLocked(acc)
 		}
 		return true
 	}
@@ -119,7 +121,7 @@ func (a *Auth) secondLocked(code string, now time.Time, once bool) bool {
 		for i, r := range acc.Recovery {
 			if subtle.ConstantTimeCompare([]byte(r), []byte(h)) == 1 {
 				acc.Recovery = append(acc.Recovery[:i:i], acc.Recovery[i+1:]...)
-				_ = a.saveAccLocked()
+				_ = a.saveLocked(acc)
 				return true
 			}
 		}
@@ -131,10 +133,8 @@ func (a *Auth) secondLocked(code string, now time.Time, once bool) bool {
 func (a *Auth) TOTPBegin(tok, host string) (map[string]any, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.acc == nil {
-		return nil, errors.New("brak konta")
-	}
-	if _, live := a.sessions[hashTok(tok)]; !live {
+	me, acc := a.byTokLocked(tok)
+	if acc == nil {
 		return nil, errors.New("zaloguj się ponownie")
 	}
 	sec := make([]byte, 20)
@@ -142,8 +142,8 @@ func (a *Auth) TOTPBegin(tok, host string) (map[string]any, error) {
 		return nil, err
 	}
 	s := b32.EncodeToString(sec)
-	a.pendingTOTP = s
-	label := "Baldur (" + host + "):" + a.acc.User
+	a.pending[me.User] = s
+	label := "Baldur (" + host + "):" + acc.User
 	u := "otpauth://totp/" + url.PathEscape(label) + "?" + url.Values{"secret": {s}, "issuer": {"Baldur"}, "algorithm": {"SHA1"}, "digits": {"6"}, "period": {"30"}}.Encode()
 	code, err := qr.Encode(u, qr.M)
 	if err != nil {
@@ -158,13 +158,14 @@ func (a *Auth) TOTPBegin(tok, host string) (map[string]any, error) {
 func (a *Auth) TOTPEnable(tok, pass, code string) ([]string, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.acc == nil || a.pendingTOTP == "" {
+	me, acc := a.byTokLocked(tok)
+	if acc == nil || a.pending[me.User] == "" {
 		return nil, errors.New("najpierw zeskanuj kod QR")
 	}
-	if bcrypt.CompareHashAndPassword([]byte(a.acc.Hash), []byte(pass)) != nil {
+	if bcrypt.CompareHashAndPassword([]byte(acc.Hash), []byte(pass)) != nil {
 		return nil, errors.New("złe hasło")
 	}
-	sec, _ := b32.DecodeString(a.pendingTOTP)
+	sec, _ := b32.DecodeString(a.pending[me.User])
 	n, ok := totpMatch(sec, code, time.Now(), 0)
 	if !ok {
 		return nil, errors.New("kod się nie zgadza – sprawdź, czy zegar w telefonie jest dokładny, i wpisz aktualny")
@@ -178,35 +179,34 @@ func (a *Auth) TOTPEnable(tok, pass, code string) ([]string, error) {
 		plain = append(plain, c)
 		hashed = append(hashed, hashRecovery(c))
 	}
-	a.acc.TOTP, a.acc.TOTPLast, a.acc.Recovery, a.pendingTOTP = a.pendingTOTP, n, hashed, ""
-	if err := a.saveAccLocked(); err != nil {
+	acc.TOTP, acc.TOTPLast, acc.Recovery = a.pending[me.User], n, hashed
+	delete(a.pending, me.User)
+	if err := a.saveLocked(acc); err != nil {
 		return nil, err
 	}
-	keep := hashTok(tok)
-	for h := range a.sessions {
-		if h != keep {
-			delete(a.sessions, h)
-		}
-	}
-	a.dirty = true
+	a.dropLocked(me.User, hashTok(tok))
 	return plain, nil
 }
 
 // TOTPDisable – wyłączenie z przeglądarki: hasło i aktualny kod (albo zapasowy)
-func (a *Auth) TOTPDisable(pass, code string) error {
+func (a *Auth) TOTPDisable(tok, pass, code string) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.acc == nil || a.acc.TOTP == "" {
+	_, acc := a.byTokLocked(tok)
+	if acc == nil {
+		return errors.New("zaloguj się ponownie")
+	}
+	if acc.TOTP == "" {
 		return nil
 	}
-	if bcrypt.CompareHashAndPassword([]byte(a.acc.Hash), []byte(pass)) != nil {
+	if bcrypt.CompareHashAndPassword([]byte(acc.Hash), []byte(pass)) != nil {
 		return errors.New("złe hasło")
 	}
-	if !a.checkSecondLocked(code, time.Now()) {
+	if !a.secondLocked(acc, code, time.Now(), true) {
 		return errors.New("zły kod z aplikacji")
 	}
-	a.acc.TOTP, a.acc.TOTPLast, a.acc.Recovery = "", 0, nil
-	return a.saveAccLocked()
+	acc.TOTP, acc.TOTPLast, acc.Recovery = "", 0, nil
+	return a.saveLocked(acc)
 }
 
 // TOTPReset – z serwera (baldur 2fa-wylacz), gdy telefon zginął i kody zapasowe też
@@ -221,11 +221,12 @@ func (a *Auth) TOTPReset() error {
 }
 
 // TOTPInfo – stan do Ustawień
-func (a *Auth) TOTPInfo() map[string]any {
+func (a *Auth) TOTPInfo(tok string) map[string]any {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.acc == nil {
+	_, acc := a.byTokLocked(tok)
+	if acc == nil {
 		return map[string]any{"on": false}
 	}
-	return map[string]any{"on": a.acc.TOTP != "", "recovery": len(a.acc.Recovery)}
+	return map[string]any{"on": acc.TOTP != "", "recovery": len(acc.Recovery)}
 }

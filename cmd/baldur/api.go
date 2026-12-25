@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/blaoyne/baldur/internal/web"
 	"github.com/blaoyne/baldur/ui/i18n"
 	"os"
 	"os/exec"
@@ -24,6 +25,31 @@ import (
 var installKey = sshx.InstallKey
 
 // dispatch – wywołania z okna: nazwa metody i argumenty w JSON.
+// dispatchView – polecenia konta tylko do podglądu; lista jest w core.App.View (i tu słownik języka)
+func dispatchView(a *core.App, method string, raw []byte) (any, error) {
+	var arg struct {
+		Kind   string `json:"kind"`
+		ID     int    `json:"id"`
+		Range  string `json:"range"`
+		Act    string `json:"act"`
+		Target string `json:"target"`
+		Data   string `json:"data"`
+	}
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &arg); err != nil {
+			return nil, errors.New("złe polecenie")
+		}
+	}
+	if method == "i18n" {
+		return i18n.Dict(arg.Data), nil
+	}
+	res, err := a.View(method, arg.Kind, arg.ID, arg.Range, arg.Act, arg.Target)
+	if errors.Is(err, core.ErrViewOnly) {
+		return nil, web.ErrNotAllowed
+	}
+	return res, err
+}
+
 func dispatch(a *core.App, method string, raw []byte) (any, error) {
 	var arg struct {
 		Keys     []string            `json:"keys"`

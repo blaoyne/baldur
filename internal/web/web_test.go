@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -18,10 +19,17 @@ func init() { bcryptCost = 4 }
 
 func testServer(t *testing.T, proxy string) (*httptest.Server, *Auth) {
 	t.Helper()
+	ts, a, _, _ := testServerS(t, proxy)
+	return ts, a
+}
+
+func testServerS(t *testing.T, proxy string) (*httptest.Server, *Auth, *Server, func()) {
+	t.Helper()
 	a := NewAuth(t.TempDir())
 	if err := a.SetPassword("tytus", "dobrehaslo"); err != nil {
 		t.Fatal(err)
 	}
+	var mu sync.Mutex
 	subs := map[int]func(){}
 	n := 0
 	s := New(a, Backend{
@@ -38,7 +46,7 @@ func testServer(t *testing.T, proxy string) (*httptest.Server, *Auth) {
 			return nil, errors.New("nieznane")
 		},
 		State:     func() []byte { return []byte(`{"stan":1}`) },
-		Subscribe: func(f func()) func() { n++; subs[n] = f; return func() {} },
+		Subscribe: func(f func()) func() { mu.Lock(); defer mu.Unlock(); n++; subs[n] = f; return func() {} },
 		ReadLog: func(name string) (string, error) {
 			if strings.Contains(name, "..") || strings.Contains(name, "/") {
 				return "", errors.New("zła nazwa logu")
@@ -46,11 +54,17 @@ func testServer(t *testing.T, proxy string) (*httptest.Server, *Auth) {
 			return "treść", nil
 		},
 		Page:      func() string { return "<html>baldur</html>" },
-		LoginPage: func(_, msg string, has, totp bool) string { return "login:" + msg },
+		LoginPage: func(_, msg string, has, totp, _ bool) string { return "login:" + msg },
 	}, proxy)
 	ts := httptest.NewServer(s.Handler())
 	t.Cleanup(ts.Close)
-	return ts, a
+	return ts, a, s, func() {
+		mu.Lock()
+		defer mu.Unlock()
+		for _, f := range subs {
+			f()
+		}
+	}
 }
 
 func client() *http.Client {

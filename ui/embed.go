@@ -74,7 +74,7 @@ func WebPage() string {
 var reLoginText = regexp.MustCompile(`>[^<>]*\pL[^<>]*<|(?:aria-label|placeholder)="[^"]*"`)
 
 // LoginPage – strona logowania (wersja na serwer) w podanym języku.
-func LoginPage(lang, msg string, hasAccount, totp bool) string {
+func LoginPage(lang, msg string, hasAccount, totp, totpOptional bool) string {
 	m := ""
 	if msg != "" {
 		m = `<div class="msg" role="alert">` + html.EscapeString(msg) + `</div>`
@@ -86,6 +86,9 @@ func LoginPage(lang, msg string, hasAccount, totp bool) string {
 	code := ""
 	if totp {
 		code = `<label>Kod z aplikacji<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 a-fA-F-]{6,20}" placeholder="6 cyfr (albo kod zapasowy)" required></label>`
+	}
+	if totpOptional { // nie każde konto ma kod z aplikacji
+		code = strings.Replace(strings.Replace(code, " required>", ">", 1), "Kod z aplikacji<", "Kod z aplikacji (jeśli włączony)<", 1)
 	}
 	p := strings.Replace(strings.Replace(loginTpl, "<!--MSG-->", m, 1), "<!--CODE-->", code, 1)
 	head, body, _ := strings.Cut(p, "<body>")

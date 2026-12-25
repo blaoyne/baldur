@@ -23,7 +23,10 @@ type Backend struct {
 	Subscribe func(f func()) (cancel func())
 	ReadLog   func(name string) (string, error)
 	Page      func() string
-	LoginPage func(lang, msg string, hasAccount, totp bool) string
+	LoginPage func(lang, msg string, hasAccount, totp, totpOptional bool) string
+	// konto tylko do podglądu: osobny, okrojony stan i osobna, krótka lista poleceń (nil = podgląd nic nie dostaje)
+	ViewState    func() []byte
+	ViewDispatch func(method string, body []byte) (any, error)
 	// Upload – paczka z nową wersją (może być nil: wtedy brak samoaktualizacji)
 	Upload func(r io.Reader, name string) (any, error)
 	// Asset – pliki strony jako aplikacji na telefonie (ikony, manifest, service worker)
@@ -35,13 +38,14 @@ type Backend struct {
 const maxUpload = 150 << 20
 
 type Server struct {
-	termMu sync.Mutex
-	terms  map[string]string // numer terminala → skrót tokenu sesji, która go otworzyła
-	auth   *Auth
-	be     Backend
-	proxy  string // IP Nginx Proxy Managera – tylko od niego wierzymy nagłówkom X-Real-IP / X-Forwarded-*
-	NoAuth bool   // tryb -dev (podgląd lokalny)
-	lan    speedLAN
+	termMu  sync.Mutex
+	terms   map[string]string // numer terminala → skrót tokenu sesji, która go otworzyła
+	auth    *Auth
+	be      Backend
+	proxy   string // IP Nginx Proxy Managera – tylko od niego wierzymy nagłówkom X-Real-IP / X-Forwarded-*
+	NoAuth  bool   // tryb -dev (podgląd lokalny)
+	DevRole string // rola w trybie -dev ("" = administrator)
+	lan     speedLAN
 }
 
 func New(auth *Auth, be Backend, proxyIP string) *Server {
@@ -85,6 +89,21 @@ func (s *Server) authed(r *http.Request) bool {
 	return s.NoAuth || s.auth.Check(s.token(r), s.clientIP(r))
 }
 
+// role – RoleAdmin, RoleViewer albo "" (niezalogowany)
+func (s *Server) role(r *http.Request) string {
+	if s.NoAuth {
+		if s.DevRole != "" {
+			return s.DevRole
+		}
+		return RoleAdmin
+	}
+	return s.auth.Role(s.token(r))
+}
+
+func (s *Server) admin(r *http.Request) bool { return s.authed(r) && s.role(r) == RoleAdmin }
+
+var errView = errors.New("to konto ma tylko podgląd")
+
 func secHeaders(w http.ResponseWriter) {
 	h := w.Header()
 	h.Set("X-Frame-Options", "DENY")
@@ -125,7 +144,7 @@ func (s *Server) Handler() http.Handler {
 			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
 		}
-		if lb := s.lan.base(); lb != "" {
+		if lb := s.lan.base(); lb != "" && s.role(r) == RoleAdmin {
 			// pomiar „Ten komputer ↔ Baldur” pyta prosto adres kontenera w sieci domowej
 			w.Header().Set("Content-Security-Policy", strings.Replace(w.Header().Get("Content-Security-Policy"), "connect-src 'self'", "connect-src 'self' "+lb, 1))
 		}
@@ -148,7 +167,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if r.Method != http.MethodPost {
 		msg := map[string]string{"zle": "Zły login albo hasło.", "kod": "Zły kod z aplikacji (albo już użyty – poczekaj na następny).", "blokada": "Za dużo prób – spróbuj za kilkanaście minut."}[r.URL.Query().Get("b")]
-		io.WriteString(w, s.be.LoginPage(loginLang(r), msg, s.auth.HasAccount(), s.auth.TOTPOn()))
+		io.WriteString(w, s.be.LoginPage(loginLang(r), msg, s.auth.HasAccount(), s.auth.TOTPOn(), s.auth.TOTPOptional()))
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 4096)
@@ -203,8 +222,48 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 	b, _ := io.ReadAll(r.Body)
 	method := strings.TrimPrefix(r.URL.Path, "/api/")
+	// dalej tylko administrator; podgląd ma własną listę i nic poza nią
+	if role := s.role(r); role != RoleAdmin {
+		s.viewAPI(w, r, role, method, b)
+		return
+	}
+	s.adminAPI(w, r, method, b)
+}
+
+// viewAPI – wszystko, co wolno kontu tylko do podglądu. Lista jest zamknięta: czego tu nie ma (ani w ViewDispatch), to odmowa.
+func (s *Server) viewAPI(w http.ResponseWriter, r *http.Request, role, method string, b []byte) {
 	var res any
 	var err error
+	switch {
+	case role != RoleViewer:
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "zaloguj się ponownie", "login": "1"})
+		return
+	case method == "sessions" || method == "revoke" || method == "changePassword" ||
+		method == "totpInfo" || method == "totpBegin" || method == "totpEnable" || method == "totpDisable":
+		res, err = s.ownAccount(r, method, b)
+	case method == "speedLAN":
+		res = s.lan.list()
+	case s.be.ViewDispatch != nil:
+		res, err = s.be.ViewDispatch(method, b)
+	default:
+		err = ErrNotAllowed
+	}
+	if errors.Is(err, ErrNotAllowed) {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": errView.Error()})
+		return
+	}
+	if err != nil {
+		writeJSON(w, http.StatusOK, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"result": res})
+}
+
+// ErrNotAllowed – polecenie spoza listy konta tylko do podglądu
+var ErrNotAllowed = errors.New("not allowed")
+
+// ownAccount – sprawy własnego konta, takie same dla obu ról
+func (s *Server) ownAccount(r *http.Request, method string, b []byte) (res any, err error) {
 	switch method {
 	case "sessions":
 		list := s.auth.Sessions(s.token(r))
@@ -230,6 +289,55 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		}
 		_ = json.Unmarshal(b, &a)
 		err = s.auth.ChangePassword(a.Old, a.New, s.token(r))
+	case "totpInfo":
+		res = s.auth.TOTPInfo(s.token(r))
+	case "totpBegin":
+		res, err = s.auth.TOTPBegin(s.token(r), r.Host)
+	case "totpEnable", "totpDisable":
+		var a struct {
+			Password string `json:"password"`
+			Code     string `json:"code"`
+		}
+		_ = json.Unmarshal(b, &a)
+		if l := s.auth.Locked(s.clientIP(r)); l > 0 {
+			return nil, ErrLocked
+		}
+		if method == "totpEnable" {
+			res, err = s.auth.TOTPEnable(s.token(r), a.Password, a.Code)
+		} else {
+			err = s.auth.TOTPDisable(s.token(r), a.Password, a.Code)
+		}
+	}
+	return res, err
+}
+
+func (s *Server) adminAPI(w http.ResponseWriter, r *http.Request, method string, b []byte) {
+	var res any
+	var err error
+	switch method {
+	case "sessions", "revoke", "changePassword", "totpInfo", "totpBegin", "totpEnable", "totpDisable":
+		res, err = s.ownAccount(r, method, b)
+	case "viewers":
+		res = s.auth.Viewers()
+	case "viewerAdd", "viewerPassword", "viewerDelete", "viewerTotpOff":
+		var a struct {
+			User     string `json:"user"`
+			Password string `json:"password"`
+		}
+		_ = json.Unmarshal(b, &a)
+		switch method {
+		case "viewerAdd":
+			err = s.auth.AddViewer(a.User, a.Password)
+		case "viewerPassword":
+			err = s.auth.SetViewerPassword(a.User, a.Password)
+		case "viewerDelete":
+			err = s.auth.DeleteViewer(a.User)
+		case "viewerTotpOff":
+			err = s.auth.ViewerTOTPOff(a.User)
+		}
+		if err == nil {
+			res = s.auth.Viewers()
+		}
 	case "elevate":
 		var a struct {
 			Password string `json:"password"`
@@ -250,25 +358,6 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		res = s.lan.list()
 	case "speedLANSave":
 		err = s.lan.save(b)
-	case "totpInfo":
-		res = s.auth.TOTPInfo()
-	case "totpBegin":
-		res, err = s.auth.TOTPBegin(s.token(r), r.Host)
-	case "totpEnable", "totpDisable":
-		var a struct {
-			Password string `json:"password"`
-			Code     string `json:"code"`
-		}
-		_ = json.Unmarshal(b, &a)
-		if l := s.auth.Locked(s.clientIP(r)); l > 0 {
-			err = ErrLocked
-			break
-		}
-		if method == "totpEnable" {
-			res, err = s.auth.TOTPEnable(s.token(r), a.Password, a.Code)
-		} else {
-			err = s.auth.TOTPDisable(a.Password, a.Code)
-		}
 	case "termOpen":
 		// terminal = root na wszystkim: świeże hasło (15 min) i sesja przypięta do tego urządzenia
 		if !s.NoAuth && !s.auth.Elevated(s.token(r)) {
@@ -338,8 +427,19 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 		}
 	})
 	defer cancel()
+	role := s.role(r)
+	state := s.be.State
+	if role != RoleAdmin {
+		if state = s.be.ViewState; role != RoleViewer || state == nil {
+			http.Error(w, errView.Error(), http.StatusForbidden)
+			return
+		}
+	}
 	send := func() bool {
-		if _, err := fmt.Fprintf(w, "data: %s\n\n", s.be.State()); err != nil {
+		if s.role(r) != role { // wylogowane albo usunięte konto nie ogląda dalej w otwartej karcie
+			return false
+		}
+		if _, err := fmt.Fprintf(w, "data: %s\n\n", state()); err != nil {
 			return false
 		}
 		fl.Flush()
@@ -359,6 +459,9 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		case <-ping.C:
+			if s.role(r) != role {
+				return
+			}
 			if _, err := io.WriteString(w, ": ping\n\n"); err != nil {
 				return
 			}
@@ -397,6 +500,10 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "zaloguj się ponownie", "login": "1"})
 		return
 	}
+	if !s.admin(r) {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": errView.Error()})
+		return
+	}
 	if r.Method != http.MethodPost || r.Header.Get("X-Baldur") != "1" {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error": "zabronione"})
 		return
@@ -422,6 +529,10 @@ func (s *Server) logFile(w http.ResponseWriter, r *http.Request) {
 	secHeaders(w)
 	if !s.authed(r) {
 		http.Error(w, "zaloguj się", http.StatusUnauthorized)
+		return
+	}
+	if !s.admin(r) {
+		http.Error(w, errView.Error(), http.StatusForbidden)
 		return
 	}
 	name := strings.TrimPrefix(r.URL.Path, "/log/")
@@ -451,7 +562,7 @@ func (s *Server) speedDown(w http.ResponseWriter, r *http.Request) {
 	if lanCORS(w, r) {
 		return
 	}
-	if !s.authed(r) && !s.speedTicket(r) {
+	if !s.admin(r) && !s.speedTicket(r) {
 		http.Error(w, "zaloguj się", http.StatusUnauthorized)
 		return
 	}
@@ -480,7 +591,7 @@ func (s *Server) speedUp(w http.ResponseWriter, r *http.Request) {
 	if lanCORS(w, r) {
 		return
 	}
-	if !(s.authed(r) && r.Header.Get("X-Baldur") == "1" || s.speedTicket(r)) || r.Method != http.MethodPost {
+	if !(s.admin(r) && r.Header.Get("X-Baldur") == "1" || s.speedTicket(r)) || r.Method != http.MethodPost {
 		http.Error(w, "zabronione", http.StatusForbidden)
 		return
 	}

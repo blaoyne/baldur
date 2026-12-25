@@ -60,4 +60,4 @@ Baldur takes the zone from your browser on the first visit; change it in Setting
 ## Help
 
 - Service log: `journalctl -u baldur`; job output: `/var/lib/baldur/logi`
-- Lost phone and recovery codes: `runuser -u baldur -- env HOME=/var/lib/baldur BALDUR_HOME=/var/lib/baldur baldur 2fa-off`
+- Lost phone and recovery codes (administrator account): `runuser -u baldur -- env HOME=/var/lib/baldur BALDUR_HOME=/var/lib/baldur baldur 2fa-off`

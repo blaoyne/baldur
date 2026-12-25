@@ -66,6 +66,7 @@ func main() {
 	proxy := flag.String("proxy", "", tr("IP reverse proxy (tylko od niego brane są X-Real-IP / X-Forwarded-Proto)"))
 	dev := flag.String("dev", "", tr("podgląd w przeglądarce bez logowania (np. 127.0.0.1:8080) – tylko do testów"))
 	demo := flag.Bool("demo", false, tr("udawane serwery (do oglądania wyglądu)"))
+	viewer := flag.Bool("viewer", false, tr("z -dev: strona tak, jak widzi ją konto tylko do podglądu"))
 	flag.Parse()
 	if *demo {
 		// pokaz nie dotyka prawdziwych ustawień ani logów
@@ -133,14 +134,16 @@ func main() {
 			addr = *dev
 		}
 		srv := web.New(web.NewAuth(config.Dir()), web.Backend{
-			Dispatch:  func(m string, b []byte) (any, error) { return dispatch(app, m, b) },
-			State:     func() []byte { return app.State() },
-			Subscribe: notify.sub,
-			ReadLog:   app.ReadLog,
-			Page:      ui.WebPage,
-			LoginPage: ui.LoginPage,
-			Asset:     ui.Asset,
-			OnTerm:    func(title, ip string) { sendTermNotice(app, title, ip) },
+			Dispatch:     func(m string, b []byte) (any, error) { return dispatch(app, m, b) },
+			State:        func() []byte { return app.State() },
+			ViewState:    func() []byte { return app.StateView() },
+			ViewDispatch: func(m string, b []byte) (any, error) { return dispatchView(app, m, b) },
+			Subscribe:    notify.sub,
+			ReadLog:      app.ReadLog,
+			Page:         ui.WebPage,
+			LoginPage:    ui.LoginPage,
+			Asset:        ui.Asset,
+			OnTerm:       func(title, ip string) { sendTermNotice(app, title, ip) },
 		}, *proxy)
 		if app.Mode == "web" {
 			srv.SetUpload(func(r io.Reader, name string) (any, error) {
@@ -151,6 +154,9 @@ func main() {
 			})
 		}
 		srv.NoAuth = *serve == ""
+		if *viewer {
+			srv.DevRole = web.RoleViewer
+		}
 		srv.SetSpeedLAN(filepath.Join(config.Dir(), "speed-lan.json"), addr, os.Getenv("BALDUR_LAN_IP"))
 		fmt.Printf("Baldur %s – http://%s\n", core.Version, addr)
 		hs := &http.Server{Addr: addr, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}

@@ -40,22 +40,24 @@ type Session struct {
 	LastSeen int64  `json:"lastSeen"`
 	IP       string `json:"ip"`
 	Agent    string `json:"agent"`
+	User     string `json:"user,omitempty"` // "" = administrator, inaczej konto podglądu (małymi literami)
 }
 
 type Auth struct {
-	dir         string
-	mu          sync.Mutex
-	acc         *account
-	sessions    map[string]*Session // skrót tokenu → sesja
-	fails       map[string][]time.Time
-	elev        map[string]time.Time // skrót tokenu → do kiedy wolno otwierać terminal bez ponownego hasła
-	pendingTOTP string               // sekret zeskanowany, czeka na pierwszy kod
-	accMod      time.Time            // kiedy konto.json zmieniono – „baldur haslo” / „baldur 2fa-wylacz” działają bez restartu
-	dirty       bool
+	dir      string
+	mu       sync.Mutex
+	acc      *account
+	viewers  map[string]*account // konta tylko do podglądu
+	sessions map[string]*Session // skrót tokenu → sesja
+	fails    map[string][]time.Time
+	elev     map[string]time.Time // skrót tokenu → do kiedy wolno otwierać terminal bez ponownego hasła
+	pending  map[string]string    // konto → sekret zeskanowany, czeka na pierwszy kod
+	accMod   time.Time            // kiedy konto.json zmieniono – „baldur haslo” / „baldur 2fa-wylacz” działają bez restartu
+	dirty    bool
 }
 
 func NewAuth(dir string) *Auth {
-	a := &Auth{dir: dir, sessions: map[string]*Session{}, fails: map[string][]time.Time{}, elev: map[string]time.Time{}}
+	a := &Auth{dir: dir, sessions: map[string]*Session{}, fails: map[string][]time.Time{}, elev: map[string]time.Time{}, viewers: map[string]*account{}, pending: map[string]string{}}
 	if b, err := os.ReadFile(a.accFile()); err == nil {
 		var acc account
 		if json.Unmarshal(b, &acc) == nil && acc.User != "" {
@@ -67,7 +69,13 @@ func NewAuth(dir string) *Auth {
 	}
 	if b, err := os.ReadFile(a.sessFile()); err == nil {
 		_ = json.Unmarshal(b, &a.sessions)
+		for h, s := range a.sessions {
+			if s == nil || s.User != "" {
+				delete(a.sessions, h)
+			}
+		}
 	}
+	a.loadViewers()
 	go a.flushLoop()
 	return a
 }
@@ -82,7 +90,7 @@ func (a *Auth) HasAccount() bool {
 	return a.acc != nil
 }
 
-// SetPassword – konto (jedno) z loginem i hasłem; wylogowuje wszystkie urządzenia.
+// SetPassword – konto administratora (jedno) z loginem i hasłem; wylogowuje wszystkie jego urządzenia.
 func (a *Auth) SetPassword(user, pass string) error {
 	if user == "" || len(pass) < 8 {
 		return errors.New("login nie może być pusty, hasło – co najmniej 8 znaków")
@@ -106,8 +114,7 @@ func (a *Auth) SetPassword(user, pass string) error {
 	}
 	a.mu.Lock()
 	a.acc = acc
-	a.sessions = map[string]*Session{}
-	a.dirty = true
+	a.dropLocked("", "")
 	a.mu.Unlock()
 	a.flush()
 	return nil
@@ -158,17 +165,31 @@ func (a *Auth) Login(user, pass, code, ip, agent string) (string, error) {
 		a.mu.Unlock()
 		return "", ErrLocked
 	}
-	acc := a.acc
+	acc, key := a.acc, ""
+	if acc == nil || user != acc.User {
+		key = loginKey(user)
+		acc = a.viewers[key]
+	}
 	a.mu.Unlock()
-	ok := acc != nil && user == acc.User && bcrypt.CompareHashAndPassword([]byte(acc.Hash), []byte(pass)) == nil
-	if !ok {
+	hash := dummyHash()
+	if acc != nil {
+		hash = []byte(acc.Hash)
+	}
+	if bcrypt.CompareHashAndPassword(hash, []byte(pass)) != nil || acc == nil {
 		a.mu.Lock()
 		a.fails[ip] = append(a.fails[ip], time.Now())
 		a.mu.Unlock()
 		return "", ErrBad
 	}
 	a.mu.Lock()
-	second := a.checkSecondLocked(code, time.Now())
+	if key == "" { // konto mogło się w tej chwili wczytać na nowo (hasło z wiersza poleceń)
+		if a.acc == nil || a.acc.Hash != acc.Hash {
+			a.mu.Unlock()
+			return "", ErrBad
+		}
+		acc = a.acc
+	}
+	second := a.secondLocked(acc, code, time.Now(), true)
 	if !second {
 		a.fails[ip] = append(a.fails[ip], time.Now())
 	}
@@ -187,8 +208,15 @@ func (a *Auth) Login(user, pass, code, ip, agent string) (string, error) {
 		agent = agent[:160]
 	}
 	a.mu.Lock()
-	delete(a.fails, ip)
-	a.sessions[h] = &Session{ID: h[:8], Created: now, LastSeen: now, IP: ip, Agent: agent}
+	if key == "" {
+		// tylko administrator zeruje licznik złych haseł – inaczej ktoś z podglądem mógłby zgadywać jego hasło bez końca,
+		// logując się co cztery próby na swoje konto
+		delete(a.fails, ip)
+	} else if a.viewers[key] != acc { // w tej chwili konto usunięto albo dostało nowe hasło
+		a.mu.Unlock()
+		return "", ErrBad
+	}
+	a.sessions[h] = &Session{ID: h[:8], Created: now, LastSeen: now, IP: ip, Agent: agent, User: key}
 	a.dirty = true
 	a.mu.Unlock()
 	a.flush()
@@ -204,7 +232,7 @@ func (a *Auth) Check(tok, ip string) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	s := a.sessions[h]
-	if s == nil {
+	if s == nil || a.accOfLocked(s) == nil {
 		return false
 	}
 	now := time.Now().Unix()
@@ -228,26 +256,39 @@ func (a *Auth) Logout(tok string) {
 	a.flush()
 }
 
-// Sessions – lista urządzeń (bieżące oznaczone).
+// Sessions – lista urządzeń (bieżące oznaczone). Podgląd widzi tylko swoje, administrator wszystkie.
 func (a *Auth) Sessions(cur string) []map[string]any {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	ch := hashTok(cur)
+	me := a.sessions[ch]
 	var out []map[string]any
 	for h, s := range a.sessions {
-		out = append(out, map[string]any{"id": s.ID, "created": s.Created, "lastSeen": s.LastSeen, "ip": s.IP, "agent": s.Agent, "current": h == ch})
+		if me != nil && me.User != "" && s.User != me.User {
+			continue
+		}
+		name := ""
+		if v := a.viewers[s.User]; v != nil && s.User != "" {
+			name = v.User
+		}
+		out = append(out, map[string]any{"id": s.ID, "created": s.Created, "lastSeen": s.LastSeen, "ip": s.IP, "agent": s.Agent, "current": h == ch, "user": name})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i]["lastSeen"].(int64) > out[j]["lastSeen"].(int64) })
 	return out
 }
 
-// Revoke – wyloguj urządzenie po id (albo wszystkie poza bieżącym, gdy id == "*").
+// Revoke – wyloguj urządzenie po id (albo wszystkie poza bieżącym, gdy id == "*"); podgląd tylko wśród swoich
 func (a *Auth) Revoke(id, cur string) {
 	ch := hashTok(cur)
 	a.mu.Lock()
+	me := a.sessions[ch]
 	for h, s := range a.sessions {
+		if me != nil && me.User != "" && s.User != me.User {
+			continue
+		}
 		if (id == "*" && h != ch) || s.ID == id {
 			delete(a.sessions, h)
+			delete(a.elev, h)
 		}
 	}
 	a.dirty = true
@@ -258,14 +299,15 @@ func (a *Auth) Revoke(id, cur string) {
 // ChangePassword – po sprawdzeniu starego; zostaje zalogowane tylko bieżące urządzenie.
 func (a *Auth) ChangePassword(old, nw, cur string) error {
 	a.mu.Lock()
-	acc := a.acc
+	s, acc := a.byTokLocked(cur)
 	a.mu.Unlock()
 	if acc == nil || bcrypt.CompareHashAndPassword([]byte(acc.Hash), []byte(old)) != nil {
 		return errors.New("stare hasło się nie zgadza")
 	}
-	a.mu.Lock()
-	keep := a.sessions[hashTok(cur)]
-	a.mu.Unlock()
+	if s.User != "" {
+		return a.viewerPassword(acc.User, nw, hashTok(cur))
+	}
+	keep := s
 	if err := a.SetPassword(acc.User, nw); err != nil {
 		return err
 	}
@@ -285,11 +327,23 @@ func (a *Auth) flush() {
 		a.mu.Unlock()
 		return
 	}
-	b, _ := json.Marshal(a.sessions)
+	adm, view := map[string]*Session{}, map[string]*Session{}
+	for h, s := range a.sessions {
+		if s.User == "" {
+			adm[h] = s
+		} else {
+			view[h] = s
+		}
+	}
+	b, _ := json.Marshal(adm)
+	bv, _ := json.Marshal(view)
 	a.dirty = false
 	a.mu.Unlock()
 	_ = os.MkdirAll(a.dir, 0o700)
 	_ = writeFile(a.sessFile(), b)
+	if _, err := os.Stat(a.viewSessFile()); len(view) > 0 || err == nil {
+		_ = writeFile(a.viewSessFile(), bv)
+	}
 }
 
 func (a *Auth) flushLoop() {
@@ -310,7 +364,8 @@ func (a *Auth) Elevate(tok, pass, code, ip string) error {
 		return ErrLocked
 	}
 	acc := a.acc
-	_, live := a.sessions[hashTok(tok)]
+	s := a.sessions[hashTok(tok)]
+	live := s != nil && s.User == "" // terminal tylko dla administratora
 	a.mu.Unlock()
 	if !live || acc == nil || bcrypt.CompareHashAndPassword([]byte(acc.Hash), []byte(pass)) != nil {
 		time.Sleep(700 * time.Millisecond)
@@ -321,7 +376,7 @@ func (a *Auth) Elevate(tok, pass, code, ip string) error {
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if !a.secondLocked(code, time.Now(), false) {
+	if !a.secondLocked(acc, code, time.Now(), false) {
 		a.fails[ip] = append(a.fails[ip], time.Now())
 		return ErrCode
 	}
@@ -334,7 +389,7 @@ func (a *Auth) Elevated(tok string) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	h := hashTok(tok)
-	if _, live := a.sessions[h]; !live {
+	if s := a.sessions[h]; s == nil || s.User != "" {
 		return false
 	}
 	return time.Now().Before(a.elev[h])

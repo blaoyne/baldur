@@ -1,5 +1,11 @@
 # Dziennik zmian
 
+## 4.4.0 · 25.12.2026
+- Konta tylko do podglądu: Ustawienia → Dostęp → Konta tylko do podglądu. Widzą pulpit z nabrzeżem, monitoring z wykresami, listę pakietów, historię i wyniki pomiarów.
+- Takie konto niczego nie uruchomi ani nie zmieni, nie widzi też logów, kluczy i adresów SSH. Pilnuje tego serwer, a nie sama strona.
+- Każde konto ma własne hasło i może włączyć własny kod z aplikacji. Nowe hasło albo usunięcie konta od razu wylogowuje jego urządzenia.
+- Pola hasła i kodu nie czyszczą się już same, gdy w trakcie wpisywania odświeży się stan maszyn.
+
 ## 4.3.4 · 25.12.2026
 - Zmiana okresu na karcie maszyny pobiera same wykresy. Nie czekają już na listę backupów, poprzednie wykresy zostają w tym czasie widoczne, a okres raz obejrzany otwiera się od razu.
 - Opcje kontenera otwierają się też przy notatce z kilku wierszy, a lista bridge'y nie jest już pusta.

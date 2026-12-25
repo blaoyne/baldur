@@ -18,6 +18,7 @@ Baldur gets your servers. So:
 ## What protects it
 
 - password hashed with bcrypt, optional TOTP with recovery codes, lockout after wrong passwords
+- read-only accounts get their own short list of commands and a separately built state without logs, keys and SSH addresses; anything not on the list is refused by the server. They still see machine names, installed package versions and the service addresses you listed, so give them only to people you trust
 - opening a terminal asks for the password again (remembered for 15 minutes)
 - a changed SSH server key means the connection is refused; an untrusted Proxmox certificate must be approved by fingerprint
 - `-dev` has no sign-in and is meant only for `127.0.0.1`

@@ -31,6 +31,19 @@ window.addEventListener('error', e => { if (e.message) errAdd('okno', e.error &&
 window.addEventListener('unhandledrejection', e => { const r = e.reason; errAdd('okno', r && (r.message || r.stack) || r); });
 const isWeb = () => S && S.mode === 'web';
 const isWindow = () => S && S.mode === 'window';
+// konto tylko do podglądu: serwer i tak odrzuci wszystko inne – tu chodzi o to, żeby nie pokazywać martwych przycisków
+const isView = () => !!(S && S.role === 'podglad');
+const VIEW_OK = new Set(('allChanges changePw close dense dockMin fold font grange hideJob histMore histOpen jobDock jobFull jobPick lang layout logout monLay monRow monSort more noop '
+  + 'openGuest openJob pal palSel pkgGo pkgGroup pkgHost pkgQ pkgSec pw repo revoke rowOpen shade sideTog spClose spPick tbl tfBegin tfCancel tfCopy tfDisable tfDone tfEnable tfOff theme themeTog tile view wxLoc wxTog').split(' '));
+const VIEW_SCREENS = ['pulpit', 'monitoring', 'maszyna', 'pakiety', 'siec', 'ustawienia', 'o'];
+// z gotowego widoku znika każdy element z działaniem spoza listy; pigułka z informacją zostaje jako napis
+function viewOnly(root) {
+  for (const e of root.querySelectorAll('[data-act]')) {
+    if (VIEW_OK.has(e.dataset.act)) continue;
+    if (e.classList.contains('pill')) { const s = document.createElement('span'); s.className = e.className; s.title = e.title; s.innerHTML = e.innerHTML; e.replaceWith(s); } else if (/^(BUTTON|INPUT|SELECT|TEXTAREA|A)$/.test(e.tagName)) e.remove(); else e.removeAttribute('data-act');
+  }
+  for (const e of root.querySelectorAll('.vsep')) e.remove();
+}
 function logout() { fetch('/logout', { method: 'POST', headers: { 'X-Baldur': '1' }, credentials: 'same-origin' }).finally(() => { location.href = '/login'; }); }
 
 let S = null;                       // stan z Go
@@ -205,12 +218,13 @@ window.onBaldurState = st => {
   lastVersion = st.version;
   const wasSpeed = S && S.speed && S.speed.running;
   S = st;
+  if (isView()) { const l = store.get('baldur-uklad'); S.cfg.Layout = LAYN[l] && l !== 'zadanie' ? l : S.cfg.Layout === 'zadanie' ? 'lista' : S.cfg.Layout; } // układ: każde urządzenie swój, bez zapisu na serwerze
   if (wasSpeed && !(S.speed && S.speed.running) && (U.view === 'siec' || U.spWin)) spLoad(); // pomiar się skończył
   if (first) { applyTheme(); applyFont(); viewRestore(); if (S.firstRun) U.view = 'ustawienia'; }
   if (U.modal && U.modal.type === 'update' && U.modal.phase === 'apply' && S.version === U.modal.info.version) { U.modal = null; toast('Baldur ' + S.version + ' działa ✓', true); }
   // świeży kontener chodzi zwykle w UTC: gdy strefy jeszcze nie ustawiono, Baldur dostaje ją z tej przeglądarki
-  if (first && !isWindow() && !S.cfg.TimeZone && S.tz === 'Local' || first && !isWindow() && !S.cfg.TimeZone && S.tz === 'UTC') { const z = browserTZ(); if (z) call('setTimeZone', { data: z }).catch(() => {}); }
-  if (first) { langCookie(); langReady = langApply().then(() => { if (!S.cfg.Lang) call('setLang', { data: LANG }).catch(() => {}); }); langReady.finally(() => { langReady = null; render(); }); }
+  if (first && !isView() && !isWindow() && !S.cfg.TimeZone && S.tz === 'Local' || first && !isView() && !isWindow() && !S.cfg.TimeZone && S.tz === 'UTC') { const z = browserTZ(); if (z) call('setTimeZone', { data: z }).catch(() => {}); }
+  if (first) { langCookie(); langReady = langApply().then(() => { if (!S.cfg.Lang && !isView()) call('setLang', { data: LANG }).catch(() => {}); }); langReady.finally(() => { langReady = null; render(); }); }
   else render();
 };
 let langReady = null;
@@ -439,6 +453,7 @@ function lastApt(m) {
 function upgradable() { return machines().filter(m => m.count > 0 && !m.failed && !m.skipped); }
 function needReboot() { return machines().filter(m => m.reboot); }
 function selection() {
+  if (isView()) return new Set(); // podgląd niczego nie wybiera
   // po każdym nowym sprawdzeniu domyślnie zaznaczone wszystko, co ma aktualizacje
   // (pulpit bywa rysowany w trakcie sprawdzania – wtedy wynik jeszcze się zmieni)
   if (U.sel === null || U.selFor !== S.lastTime) { U.sel = new Set(upgradable().map(m => m.key)); U.selFor = S.lastTime; }
@@ -450,7 +465,7 @@ function totals() {
   return { n: up.length, all: machines().length, pk: up.reduce((a, m) => a + m.count, 0), sec: up.reduce((a, m) => a + m.security, 0), reboot: needReboot().length };
 }
 const busy = () => !!(S && S.job && S.job.running);
-const hasAPI = () => !!(S && S.cfg.PveToken) || !!(S && S.demoAPI);
+const hasAPI = () => !!(S && (S.cfg.PveToken || S.api)) || !!(S && S.demoAPI);
 function jobVisible() { const j = S && S.job; return j && (j.running || j.id !== U.hideJob) && j.kind !== 'key' && j.kind !== 'prepare' ? j : null; }
 const isPhone = () => window.matchMedia && matchMedia('(max-width: 720px)').matches;
 
@@ -465,11 +480,13 @@ function statePills(m) {
 
 // ---------------------------------------------------------------- morf DOM
 function syncAttrs(x, y) {
+  const same = x.id && x.id === y.id; // to samo pole co przed chwilą
   for (const at of [...x.attributes]) if (!y.hasAttribute(at.name)) x.removeAttribute(at.name);
   for (const at of [...y.attributes]) if (x.getAttribute(at.name) !== at.value) x.setAttribute(at.name, at.value);
+  // pole bez „value” w widoku (hasła, kody) trzyma to, co wpisano – odświeżenie stanu go nie czyści
   if (x.tagName === 'INPUT') {
     if (x.type === 'checkbox' || x.type === 'radio') { const c = y.hasAttribute('checked'); if (x.checked !== c) x.checked = c; }
-    else if (x !== document.activeElement) { const v = y.getAttribute('value') || ''; if (x.value !== v) x.value = v; }
+    else if (x !== document.activeElement && (y.hasAttribute('value') || !same)) { const v = y.getAttribute('value') || ''; if (x.value !== v) x.value = v; }
   }
   if (x.tagName === 'TEXTAREA' && x !== document.activeElement && x.value !== y.value) x.value = y.value;
 }
@@ -494,6 +511,7 @@ function render() {
   const phone = isPhone();
   U.jobShown = false;
   U.chartReg = []; // wykresy dopisują się podczas budowania widoku (dymek pod kursorem)
+  if (isView() && !VIEW_SCREENS.includes(U.view)) U.view = 'pulpit';
   viewSave();
   let body = mainView(phone);
   const dj = !U.jobShown && jobVisible();
@@ -510,6 +528,7 @@ function render() {
   if (U.toast) html += `<div class="toast ${U.toast.ok ? 'ok' : ''}" role="status">${esc(U.toast.msg)}${U.toast.ok ? '' : ' <button class="linkbtn" data-act="repOpen">Zgłoś błąd</button>'}</div>`;
   const tpl = document.createElement('div');
   tpl.innerHTML = html;
+  if (isView()) viewOnly(tpl);
   trDom(tpl);
   morph(root, tpl);
   // kręciołki i kursor zgrane z zegarem strony – nowy element nie zaczyna obrotu od zera
@@ -534,14 +553,13 @@ function side() {
     ${nav('monitoring', 'pulse', 'Monitoring', t.reboot ? `<span class="badge sec" title="czeka na restart">${t.reboot}</span>` : '')}
     ${nav('pakiety', 'box', 'Pakiety', t.pk ? `<span class="badge">${t.pk}</span>` : '')}
     ${nav('siec', 'gauge', 'Sieć')}
-    ${nav('narzedzia', 'tool', 'Narzędzia')}
-    ${nav('logi', 'file', 'Logi')}
+    ${isView() ? '' : nav('narzedzia', 'tool', 'Narzędzia') + nav('logi', 'file', 'Logi')}
     <div class="grow"></div>
     <div class="seg" role="group" aria-label="Motyw"><button class="${th === 'ciemny' ? 'on' : ''}" data-act="theme" data-v="ciemny">${I('moon', 's')}Ciemny</button><button class="${th === 'jasny' ? 'on' : ''}" data-act="theme" data-v="jasny">${I('sun', 's')}Jasny</button></div><button class="nav minitheme" data-act="themeTog" title="${th === 'jasny' ? 'Przełącz na ciemny' : 'Przełącz na jasny'}" aria-label="Motyw">${I(th === 'jasny' ? 'moon' : 'sun')}</button>
     ${nav('ustawienia', 'cog', 'Ustawienia', cfgDiff() ? '<span class="badge sec" title="niezapisane zmiany">●</span>' : '')}
     ${nav('o', 'info', 'O programie')}
     ${isWeb() ? `<button class="nav" data-act="logout" title="Wyloguj">${I('out')}<span class="txt">Wyloguj</span></button>` : ''}
-    <div class="foot"><img src="${IMG.ps}" alt=""><div><b>Baldur ${esc(S.version.replace(/\.0$/, ''))}</b>${isWeb() ? esc(S.selfHost) : 'zarządzanie serwerami'}</div></div>
+    <div class="foot"><img src="${IMG.ps}" alt=""><div><b>Baldur ${esc(S.version.replace(/\.0$/, ''))}</b>${isView() ? 'tylko podgląd' : isWeb() ? esc(S.selfHost) : 'zarządzanie serwerami'}</div></div>
   </nav>`;
 }
 
@@ -559,17 +577,17 @@ function bnav() {
 function moreSheet() {
   const th = theme();
   const nav = (v, ic, txt) => `<button class="nav ${U.view === v ? 'on' : ''}" data-act="view" data-v="${v}">${I(ic)}<span class="txt">${txt}</span></button>`;
-  return `<div class="more" data-act="more"><div>${nav('siec', 'gauge', 'Sieć')}${nav('narzedzia', 'tool', 'Narzędzia')}${nav('logi', 'file', 'Logi')}${nav('ustawienia', 'cog', 'Ustawienia')}${nav('o', 'info', 'O programie')}
+  return `<div class="more" data-act="more"><div>${nav('siec', 'gauge', 'Sieć')}${isView() ? '' : nav('narzedzia', 'tool', 'Narzędzia') + nav('logi', 'file', 'Logi')}${nav('ustawienia', 'cog', 'Ustawienia')}${nav('o', 'info', 'O programie')}
     <div class="seg"><button class="${th === 'ciemny' ? 'on' : ''}" data-act="theme" data-v="ciemny">${I('moon', 's')}Ciemny</button><button class="${th === 'jasny' ? 'on' : ''}" data-act="theme" data-v="jasny">${I('sun', 's')}Jasny</button></div><button class="nav minitheme" data-act="themeTog" title="${th === 'jasny' ? 'Przełącz na ciemny' : 'Przełącz na jasny'}" aria-label="Motyw">${I(th === 'jasny' ? 'moon' : 'sun')}</button>
     ${isWeb() ? `<button class="nav" data-act="logout">${I('out')}<span class="txt">Wyloguj</span></button>` : ''}
-    <div class="foot"><img src="${IMG.ps}" alt=""><div><b>Baldur ${esc(S.version.replace(/\.0$/, ''))}</b>${isWeb() ? esc(S.selfHost) : 'zarządzanie serwerami'}</div></div></div></div>`;
+    <div class="foot"><img src="${IMG.ps}" alt=""><div><b>Baldur ${esc(S.version.replace(/\.0$/, ''))}</b>${isView() ? 'tylko podgląd' : isWeb() ? esc(S.selfHost) : 'zarządzanie serwerami'}</div></div></div></div>`;
 }
 
 function headerB() {
   const t = totals(), b = busy();
   const bt = (v, txt) => `<button class="btn ${U.view === v ? 'on' : ''}" data-act="view" data-v="${v}">${txt}</button>`;
   return `<header class="col" style="gap:6px"><div class="row"><div class="brand" style="padding:0 10px 0 0">${word()}</div><div class="grow"></div>
-    ${bt('pulpit', 'Pulpit')}<button class="btn" data-act="check" ${b ? 'disabled' : ''}>${I('sync')}Sprawdź</button>${bt('monitoring', 'Monitoring' + (t.reboot ? ` (${t.reboot})` : ''))}${bt('pakiety', 'Pakiety')}${bt('siec', 'Sieć')}${bt('narzedzia', 'Narzędzia')}${bt('logi', 'Logi')}${bt('ustawienia', 'Ustawienia')}
+    ${bt('pulpit', 'Pulpit')}<button class="btn" data-act="check" ${b ? 'disabled' : ''}>${I('sync')}Sprawdź</button>${bt('monitoring', 'Monitoring' + (t.reboot ? ` (${t.reboot})` : ''))}${bt('pakiety', 'Pakiety')}${bt('siec', 'Sieć')}${isView() ? '' : bt('narzedzia', 'Narzędzia') + bt('logi', 'Logi')}${bt('ustawienia', 'Ustawienia')}
     <button class="btn ico ${U.view === 'o' ? 'on' : ''}" data-act="view" data-v="o" aria-label="O programie" title="O programie">${I('info')}</button>
     <button class="btn ico" data-act="theme" data-v="${theme() === 'jasny' ? 'ciemny' : 'jasny'}" aria-label="Zmień motyw" title="Zmień motyw">${I(theme() === 'jasny' ? 'moon' : 'sun')}</button>
     ${isWeb() ? `<button class="btn ico" data-act="logout" aria-label="Wyloguj" title="Wyloguj">${I('out')}</button>` : ''}
@@ -714,7 +732,7 @@ function viewA() {
     ${machines().length ? `<section class="card" style="padding:6px 8px 14px" aria-label="Maszyny">
       <div class="scroll"><table><thead><tr><th style="width:34px"><input type="checkbox" data-act="selAll" ${n && n === upgradable().length ? 'checked' : ''} ${b || !upgradable().length ? 'disabled' : ''} aria-label="Zaznacz wszystkie"></th>
         <th style="width:70px"></th><th>Maszyna</th><th>System</th><th>Aktualizacje</th><th>Restart</th><th style="text-align:right"><span style="display:inline-flex;align-items:center;gap:10px">Ostatnio apt<button class="btn sm" data-act="tbl" data-v="${open ? '0' : '1'}" title="${open ? 'Zwiń: zostają tylko maszyny, które czegoś wymagają' : 'Pokaż wszystkie maszyny'}">${I('chev', 's').replace('class="i s"', `class="i s" style="transform:rotate(${open ? 180 : 0}deg)"`)}${open ? 'Zwiń' : 'Rozwiń'}</button></span></th></tr></thead><tbody>${rows}</tbody></table></div>
-      <div class="row" style="padding:14px 10px 0"><span class="mut" style="font-size:12.5px">${picked.length ? 'Zaznaczone: ' + esc(picked.join(', ')) + ' · ' : ''}kolejność: kontenery → inne hosty → PBS → host PVE${S.cfg.Snapshot === '1' ? ' · snapshot przed każdym kontenerem' : ''}${vms ? ' · maszyny wirtualne pomijane: ' + vms : ''}</span><div class="grow"></div>
+      <div class="row" style="padding:14px 10px 0"><span class="mut" style="font-size:12.5px">${picked.length ? 'Zaznaczone: ' + esc(picked.join(', ')) + ' · ' : ''}${isView() ? '' : 'kolejność: kontenery → inne hosty → PBS → host PVE' + (S.cfg.Snapshot === '1' ? ' · snapshot przed każdym kontenerem' : '')}${vms ? (isView() ? '' : ' · ') + 'maszyny wirtualne pomijane: ' + vms : ''}</span><div class="grow"></div>
         <button class="btn" data-act="view" data-v="pakiety" ${t.pk ? '' : 'disabled'}>Pokaż pakiety</button>
         <button class="btn go" data-act="upgradeSel" ${b || !n ? 'disabled' : ''}>${I('up')}Aktualizuj zaznaczone (${n})</button></div>
     </section>` : ''}
@@ -902,10 +920,10 @@ const legend = `<div class="legend">${[['unp', 'rozpakowanie'], ['set', 'instala
 function viewJob(j, dock) {
   const n = j.queue.length, done = j.queue.filter(q => q.state !== 'wait' && q.state !== 'run').length;
   const cur = j.queue.find(q => q.state === 'run') || [...j.queue].reverse().find(q => q.state !== 'wait') || j.queue[0];
-  const el = j.running ? Math.floor(Date.now() / 1000 - j.started) : (j.finished - j.started);
+  const el = j.running ? Math.floor(Date.now() / 1000 - j.started) : (j.finished - j.started), vo = isView(); // podgląd widzi kolejkę, nie przebieg
   const pick = (U.jobPick && j.queue.find(x => x.key === U.jobPick)) || cur;
   const qic = { ok: I('check'), err: I('x'), run: spin, wait: I('circle'), skip: I('minus') };
-  const queue = j.queue.map(x => `<button class="qpill ${x.state} ${x === pick && n > 1 ? 'pick' : ''}" data-act="jobPick" data-k="${esc(x.key)}" data-key="${esc(x.key)}" title="${esc(x.note || '')}">${qic[x.state] || ''}${sameName(x) ? '' : `<span class="k">${x.kind === 'CT' ? 'CT ' + esc(x.id) : esc(x.kind)}</span>`}${esc(x.name)}<span class="qn">${x.state === 'run' ? '' : x.state === 'wait' ? (x.count > 0 ? '· ' + x.count : '') : '· ' + esc((x.note || '').replace(/\s*✓\s*/g, ' ').trim())}</span></button>`).join('');
+  const queue = j.queue.map(x => `<button class="qpill ${x.state} ${x === pick && n > 1 ? 'pick' : ''}" data-act="jobPick" data-k="${esc(x.key)}" data-key="${esc(x.key)}" title="${esc(x.note || '')}">${qic[x.state] || ''}${sameName(x) ? '' : `<span class="k">${x.kind === 'CT' ? 'CT ' + esc(x.id) : esc(x.kind)}</span>`}${esc(x.name)}<span class="qn">${x.state === 'run' ? '' : x.state === 'wait' ? (x.count > 0 ? '· ' + x.count : '') : x.note ? '· ' + esc(x.note.replace(/\s*✓\s*/g, ' ').trim()) : ''}</span></button>`).join('');
   const stIc = { ok: ['ok', I('check')], run: ['acc', spin], err: ['bad', I('x')] };
   const steps = pick ? pick.steps.map((s, i) => { const [c, ic] = stIc[s.state] || ['ghost', '']; const sec = Math.max(0, ((pick.steps[i + 1] ? 0 : 0))); return `<span class="pill ${c}" data-key="s${i}">${ic}${esc(s.text.replace(/\s*\((apt-get|autoremove)[^)]*\)$/, ''))}</span>`; }).join('') : '';
   const rb = pick && /restart/.test(pick.note || '') ? `<span class="pill sec">${I('rot')}będzie potrzebny restart</span>` : '';
@@ -927,9 +945,9 @@ function viewJob(j, dock) {
         ${!j.running && needReboot().length ? '<button class="btn sm" data-act="view" data-v="monitoring">Restarty</button>' : ''}
         ${!j.running && !j.ok ? `<button class="btn sm" data-act="repOpen">${I('bug', 's')}Zgłoś błąd</button>` : ''}
         <button class="btn sm" data-act="dockMin" title="${min ? 'Rozwiń' : 'Zwiń'}">${I(min ? 'up' : 'down', 's')}${min ? 'Rozwiń' : 'Zwiń'}</button>
-        <button class="btn sm" data-act="jobFull" title="Pełny ekran">${I('expand', 's')}Pełny ekran</button>
+        ${vo ? '' : `<button class="btn sm" data-act="jobFull" title="Pełny ekran">${I('expand', 's')}Pełny ekran</button>`}
         ${!j.running ? `<button class="btn sm" data-act="hideJob" title="Zamknij">${I('x', 's')}</button>` : ''}</div>
-      ${min ? '' : `${n > 1 ? `<div class="queue">${queue}</div>` : ''}
+      ${min ? '' : vo ? (n ? `<div class="queue">${queue}</div>` : '') : `${n > 1 ? `<div class="queue">${queue}</div>` : ''}
       <div class="termbar dockbar">${termTitle}<div class="grow"></div>
         ${n ? `<button class="btn sm ${U.allLines ? 'on' : ''}" data-act="allLines">Cały przebieg</button>` : ''}
         <button class="btn sm ${U.onlyWarn ? 'on' : ''}" data-act="onlyWarn">Tylko błędy</button>
@@ -949,14 +967,14 @@ function viewJob(j, dock) {
     ${!j.running ? `<div class="banner ${j.ok ? 'okb' : 'badb'}"><span>${esc(j.result)}</span>${j.ok ? '' : `<div class="grow"></div><button class="btn sm" data-act="repOpen">${I('bug', 's')}Zgłoś błąd</button>`}${needReboot().length ? '<div class="grow"></div><button class="btn sm" data-act="view" data-v="monitoring">Restarty</button>' : ''}</div>` : ''}
     ${n ? `<div class="queue" aria-label="Kolejka">${queue}</div>` : ''}
     ${steps || rb ? `<div class="steps">${steps}${rb}</div>` : ''}
-    <section class="termcard" aria-label="Przebieg">
+    ${vo ? '' : `<section class="termcard" aria-label="Przebieg">
       <div class="termbar">${termTitle}<div class="grow"></div>
         ${n ? `<button class="btn sm ${U.allLines ? 'on' : ''}" data-act="allLines">Cały przebieg</button>` : ''}
         <button class="btn sm ${U.onlyWarn ? 'on' : ''}" data-act="onlyWarn">Tylko błędy i ostrzeżenia</button>
         <button class="btn sm ${U.follow ? 'on' : ''}" data-act="follow">Przewijaj na bieżąco</button></div>
       <div class="term follow" data-key="${all ? 'all' : esc(pick.key)}">${empty}${lines.map(lineHTML).join('')}${j.running && pick && pick.state === 'run' && !all ? '<div class="ln" data-key="cur"><span class="t"></span><span class="cursor"></span></div>' : ''}</div>
       ${legend}
-    </section></div>`;
+    </section>`}</div>`;
 }
 function kindPillQ(x) { return `<span class="kind k-${esc(x.kind)}">${x.kind === 'CT' ? 'CT ' + esc(x.id) : esc(x.kind)}</span>`; }
 
@@ -1019,8 +1037,8 @@ function viewPackages() {
       <input id="pkgq" class="inp" type="search" placeholder="Szukaj pakietu" value="${esc(U.pkgQ)}" data-act="pkgQ" style="width:220px" aria-label="Szukaj pakietu"></div>
     <div class="row"><div class="chips">${chip('', 'Wszystkie maszyny')}${ms.filter(m => m.kind !== 'CT').map(m => chip(m.key, m.name)).join('')}${ms.some(m => m.kind === 'CT') ? chip('CT', 'kontenery') : ''}</div><div class="grow"></div>
       <button class="pill ${U.pkgSec ? 'sec' : 'ghost'} big" data-act="pkgSec">${I('shield')}Tylko bezpieczeństwa</button><button class="pill ${U.pkgGroup ? 'acc' : 'ghost'} big" data-act="pkgGroup">Grupuj po pakiecie</button></div>
-    <div class="pkgwrap"><section class="card scroll" style="padding:6px 8px"><table><thead><tr><th style="width:34px"></th><th>Pakiet</th><th>Teraz → nowa</th><th>Źródło</th><th>${U.pkgGroup ? 'Maszyny' : 'Maszyna'}</th></tr></thead><tbody>${body || '<tr><td colspan="5" class="mut">nic nie pasuje</td></tr>'}</tbody></table></section>
-    ${planPanel(ms)}</div>${histCard()}`;
+    <div class="${isView() ? '' : 'pkgwrap'}"><section class="card scroll" style="padding:6px 8px"><table><thead><tr><th style="width:34px"></th><th>Pakiet</th><th>Teraz → nowa</th><th>Źródło</th><th>${U.pkgGroup ? 'Maszyny' : 'Maszyna'}</th></tr></thead><tbody>${body || '<tr><td colspan="5" class="mut">nic nie pasuje</td></tr>'}</tbody></table></section>
+    ${isView() ? '' : planPanel(ms)}</div>${histCard()}`;
 }
 // ---------------------------------------------------------------- historia aktualizacji
 function histLoad(force) {
@@ -1380,7 +1398,7 @@ function quay(node, guests) {
   const net = n && n.hist && n.hist.some(p => p.netIn || p.netOut) ? rate2(n.now.netIn, n.now.netOut) : '';
   const cab = `<button data-key="switch" data-act="view" data-v="siec" title="${U.mon && U.mon.wan != null ? (U.mon.wan < 0 ? 'Internet nie odpowiada na ping z hosta' : `Ping z hosta do Internetu: ${U.mon.wan.toFixed(1)} ms`) + ' · ' : ''}Ruch na karcie sieciowej hosta: Internet i sieć domowa razem. Dioda = maszyna.">${cabinet(n, all)}<span class="hlab"><span class="hname">switch</span>${net ? '↓↑ ' + net : ''}</span></button>`;
   const host1 = n ? `<div class="qpve" data-key="pve"><button${api ? ` data-act="openGuest" data-kind="node" data-id="0" data-name="${esc(n.name)}"` : ''} title="${esc(n.name)}: ${pveFlag(n)[1]} · CPU ${(n.now.cpu * 100).toFixed(0)}% · RAM ${gb(n.now.mem)} z ${gb(n.maxMem)} GB">${pveHouse(n, snow, hol, pbsN ? cellar(vault, pbs ? ` data-act="openGuest" data-kind="host" data-id="0" data-t="${esc(pbs)}" data-name="${esc(hostName(pbs))}"` : '', `Piwnica: Proxmox Backup Server${pc ? ` · zajęte ${pc}` : ''}`) : '')}<span class="hlab"><span class="hname">${esc(n.name)}</span>${[up(mOf('PVE')), pbsN ? `<b class="qp">${esc(pbsN)}</b>${up(mOf('PBS'))}${pc && tot <= 13 ? ' ' + pc : ''}` : ''].filter(Boolean).join(' · ')}</span></button></div>` : '';
-  return `<section class="quay${wx ? ' sky t-' + wx.t + ' w-' + wx.w : ''}">${wxLayer(wx)}${holSky(hol, night)}<div class="qtop">${api && n ? `<button class="qhostbtn" data-act="openGuest" data-kind="node" data-id="0" data-name="${esc(n.name)}" title="Stan hosta: wykresy, sieć, magazyny, zadania, opcje"><b class="qname">${esc(n.name)}${holTag(hol)}</b><span>Proxmox VE · działa ${dur(n.uptime)} · stan i opcje ${I('chevr', 's')}</span></button>` : `<div><b class="qname">${esc(n ? n.name : (S.cfg.Pve || '').split('@')[1] || 'pve1')}${holTag(hol)}</b><span>${n ? 'Proxmox VE · działa ' + dur(n.uptime) : ''}</span></div>`}<div class="qhost">${host}</div></div>
+  return `<section class="quay${wx ? ' sky t-' + wx.t + ' w-' + wx.w : ''}">${wxLayer(wx)}${holSky(hol, night)}<div class="qtop">${api && n ? `<button class="qhostbtn" data-act="openGuest" data-kind="node" data-id="0" data-name="${esc(n.name)}" title="Stan hosta: wykresy, sieć, magazyny, zadania, opcje"><b class="qname">${esc(n.name)}${holTag(hol)}</b><span>Proxmox VE · działa ${dur(n.uptime)} · ${isView() ? 'stan' : 'stan i opcje'} ${I('chevr', 's')}</span></button>` : `<div><b class="qname">${esc(n ? n.name : (S.cfg.Pve || '').split('@')[1] || 'pve1')}${holTag(hol)}</b><span>${n ? 'Proxmox VE · działa ' + dur(n.uptime) : ''}</span></div>`}<div class="qhost">${host}</div></div>
     <div class="qrow">${rows.map((row, ri) => {
       const sc = { off: ri ? 0 : off, tot, sw: ri ? 0 : 0.62, pve: ri ? 0 : 1 + PW / 2, at: i => (ri ? 0 : off) + i + 0.5 };
       return `<div class="houses" data-key="rz${ri}" style="grid-template-columns:${ri ? '' : `${fr(1)} ${n ? fr(PW) : ''}`} repeat(${ri ? tot : row.length || 1},${fr(1)})${ri || tot - off - row.length < .01 || rows.length === 1 ? '' : ' ' + fr((tot - off - row.length).toFixed(2))};min-width:${Math.round(tot * (tot > 13 ? 84 : 100))}px"><i class="qtrees b"></i><i class="qtrees"></i>${ri ? '' : cab + host1}${row.map((m, i) => {
@@ -1447,7 +1465,7 @@ function viewMonitor() {
     ${svcCard()}
     ${S.targets.filter(t => t !== S.cfg.Pve).length ? `<section class="card col" style="gap:8px" data-key="hosts"><div class="lab">Hosty poza Proxmoxem</div><div class="ktiles">${S.targets.filter(t => t !== S.cfg.Pve).map(t => { const s = statusOf(t), ok = s && !s.err, kind = t === S.cfg.Pbs ? 'PBS' : 'HOST'; return `<button class="ktile" data-key="h${esc(t)}" data-act="openGuest" data-kind="host" data-id="0" data-t="${esc(t)}" data-name="${esc(hostName(t))}" title="Karta hosta: stan, terminal, dysk, restart"><span class="kico">${I('pulse')}</span><span class="col" style="gap:2px;min-width:0;align-items:flex-start"><span class="row" style="gap:7px;flex-wrap:nowrap"><span class="kind k-${kind}">${kind}</span><b>${esc(hostName(t))}</b></span><small>${ok ? 'działa ' + dur(s.kv.uptime) + ' · obciążenie ' + esc((s.kv.load || '').split(' ')[0]) : s ? '<span class="bad">brak połączenia</span>' : '–'}</small></span></button>`; }).join('')}</div></section>` : ''}
     ${off.length ? `<section class="card col" style="gap:8px"><div class="lab">Zatrzymane</div><div class="chips">${off.map(x => `<span class="pill ghost big"><span class="mono" style="font-size:11px">${x.type === 'lxc' ? 'CT' : 'VM'} ${esc(x.id)}</span>${esc(x.name)}</span>`).join('')}</div></section>` : ''}
-    ${m && !m.api ? `<div class="banner info"><span>Wpisz token API Proxmoxa w Ustawieniach, a kliknięcie w maszynę pokaże historię z Proxmoxa (doba, tydzień, rok), zasilanie, migawki i backupy.</span><div class="grow"></div><button class="btn sm" data-act="view" data-v="ustawienia">Ustawienia</button></div>` : ''}
+    ${m && !m.api && !isView() ? `<div class="banner info"><span>Wpisz token API Proxmoxa w Ustawieniach, a kliknięcie w maszynę pokaże historię z Proxmoxa (doba, tydzień, rok), zasilanie, migawki i backupy.</span><div class="grow"></div><button class="btn sm" data-act="view" data-v="ustawienia">Ustawienia</button></div>` : ''}
     <div class="mut" style="font-size:12px">CPU – część przydzielonych rdzeni (jak w Proxmoxie). Sieć i dysk – średnio z ostatnich 10 s. Dane zbierane tylko przy otwartej karcie – jedno zapytanie do Proxmoxa na odczyt, przez to samo połączenie SSH.</div>
     ${rbTop ? '' : rebootsCard()}`;
 }
@@ -1546,7 +1564,7 @@ function tasksList(list) {
   if (!list || !list.length) return '<div class="mut" style="font-size:13px">brak</div>';
   return `<div class="lgrid" style="grid-template-columns:auto auto auto auto minmax(0,1fr) auto">${list.slice(0, 12).map(t => {
     const ok = t.status === 'OK', run = !t.endtime;
-    return `<div class="lrow" data-key="${esc(t.upid)}"><span>${run ? `<span class="pill acc">${spin}trwa</span>` : ok ? `<span class="pill ok">${I('check')}OK</span>` : `<span class="pill bad" title="${esc(t.status || '')}">${I('x')}błąd</span>`}</span><b>${esc(taskName(t))}</b><span class="mono mut">${esc(t.id || '')}</span><span class="mut">${new Date(t.starttime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span><span class="bad" style="font-size:12px;white-space:normal">${!ok && !run ? esc(t.status || '') : ''}</span><span class="mut mono luser" style="font-size:11px;text-align:right">${esc((t.user || '').replace(/!.*/, ''))}</span></div>`;
+    return `<div class="lrow" data-key="${esc(t.upid || t.starttime + t.type + t.id)}"><span>${run ? `<span class="pill acc">${spin}trwa</span>` : ok ? `<span class="pill ok">${I('check')}OK</span>` : `<span class="pill bad" title="${esc(t.status || '')}">${I('x')}błąd</span>`}</span><b>${esc(taskName(t))}</b><span class="mono mut">${esc(t.id || '')}</span><span class="mut">${new Date(t.starttime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span><span class="bad" style="font-size:12px;white-space:normal">${!ok && !run ? esc(t.status || '') : ''}</span><span class="mut mono luser" style="font-size:11px;text-align:right">${esc((t.user || '').replace(/!.*/, ''))}</span></div>`;
   }).join('')}</div>`;
 }
 // karta hosta: to, co Proxmox pokazuje w Summary, Network i Datacenter → Backup (tylko odczyt)
@@ -1589,7 +1607,7 @@ function viewHost(g) {
   return `<div class="top"><button class="btn sm" data-act="view" data-v="monitoring">${I('back', 's')}Monitoring</button><span class="kind k-${kind}">${kind}</span><h1>${esc(g.name)}</h1>
       <span class="pill ${ok ? 'ok' : s ? 'bad' : 'ghost'}">${ok ? '● działa ' + dur(s.kv.uptime) : s ? 'brak połączenia' : '–'}</span><div class="grow"></div>
       ${termBtn('host:' + t)}<button class="btn" data-act="diskOpen" data-t="host:${esc(t)}" data-n="${esc(g.name)}">${I('pie')}Dysk</button><span class="vsep"></span><button class="btn" data-act="rebootHost" data-t="${esc(t)}" ${busy() || !ok ? 'disabled' : ''}>${I('rot')}Restart…</button></div>
-    <div class="mut" style="font-size:12.5px">Host poza Proxmoxem – Baldur łączy się z nim po SSH (<span class="mono">${esc(t)}</span>), więc bez wykresów historii, migawek i backupów.</div>
+    ${isView() ? '' : `<div class="mut" style="font-size:12.5px">Host poza Proxmoxem – Baldur łączy się z nim po SSH (<span class="mono">${esc(t)}</span>), więc bez wykresów historii, migawek i backupów.</div>`}
     ${hostMini(t)}
     ${m ? `<section class="card col">${rowDetail(m, true)}</section>` : `<section class="card col"><div class="mut">Aktualizacje będzie widać po sprawdzeniu.</div></section>`}`;
 }
@@ -1850,7 +1868,8 @@ function viewTools() {
 function toReboots(done) { const e = document.querySelector('[data-key="reboots"]'); if (e && U.view === 'monitoring') e.scrollIntoView({ block: 'center' }); if (done) U.toReb = false; }
 function rebootsCard() {
   const need = needReboot(), b = busy();
-  const hosts = S.targets.filter(t => !need.some(m => m.kind !== 'CT' && m.target === t)).map(t => ({ t, kind: t === S.cfg.Pve ? 'PVE' : t === S.cfg.Pbs ? 'PBS' : 'HOST', s: statusOf(t) }));
+  if (isView() && !need.length) return '';
+  const hosts = isView() ? [] : S.targets.filter(t => !need.some(m => m.kind !== 'CT' && m.target === t)).map(t => ({ t, kind: t === S.cfg.Pve ? 'PVE' : t === S.cfg.Pbs ? 'PBS' : 'HOST', s: statusOf(t) }));
   return `<section class="card col" style="gap:8px" data-key="reboots"><div class="row"><div class="lab">Restarty</div><span class="mut" style="font-size:12.5px">${need.length ? '' : S.lastTime ? 'żadna maszyna nie zgłasza potrzeby restartu ✓' : 'potrzebę restartu widać po sprawdzeniu aktualizacji'}</span></div>
     ${need.length ? `<div class="rbrow">${need.map(m => `<div class="rbchip need" data-key="${esc(m.key)}">${kindPill(m)}<b>${esc(m.name)}</b><span class="sec" style="font-size:12px">${esc(m.reboot)}</span><button class="btn sm" data-act="reboot" data-k="${esc(m.key)}" ${b ? 'disabled' : ''}>${I('rot', 's')}Restart…</button></div>`).join('')}</div>` : ''}
     ${hosts.length ? `<div class="rbrow">${hosts.map(h => `<div class="rbchip" data-key="h${esc(h.t)}"><span class="kind k-${h.kind}">${h.kind}</span><b>${esc((h.s && h.s.kv.hostname) || h.t)}</b><span class="mut" style="font-size:12px">${h.s && !h.s.err ? 'działa ' + dur(h.s.kv.uptime) : ''}</span><button class="btn sm" data-act="rebootHost" data-t="${esc(h.t)}" ${b || !h.s || h.s.err ? 'disabled' : ''}>Restart…</button></div>`).join('')}</div>
@@ -1917,6 +1936,22 @@ function viewSettings() {
   const f = U.form || S.cfg, b = busy(), kj = S.job && (S.job.kind === 'key' || S.job.kind === 'prepare') ? S.job : null;
   const inp = (k, lbl, hint, ph) => `<div class="field"><label for="f-${k}">${lbl}</label><input id="f-${k}" class="inp" data-act="form" data-k="${k}" value="${esc(f[k])}" placeholder="${esc(ph || '')}">${hint ? `<small>${hint}</small>` : ''}</div>`;
   const lay = (v, t, d) => `<button class="lay ${(S.cfg.Layout || 'lista') === v ? 'on' : ''}" data-act="layout" data-v="${v}"><b>${t}</b><small>${d}</small></button>`;
+  const looks = `<section class="card col" style="gap:12px"><div class="lab">Język</div>
+    ${flagSeg('lang', isWindow() ? LANG : langPick(), (isWindow() ? [] : [['', 'jak w przeglądarce']]).concat(LANGS), 'Język')}</section>
+    <section class="card col" style="gap:14px"><div class="lab">Wygląd</div>
+    ${foldSub('Układ pulpitu', 0, LAYN[S.cfg.Layout || 'lista'], `<div class="layouts">${lay('lista', 'A · Lista maszyn', 'tabela z zaznaczaniem, podsumowanie na górze')}${lay('karty', 'B · Host i kontenery', 'karta PVE z kontenerami, PBS i hosty obok')}${isView() ? '' : lay('zadanie', 'C · Zadanie na żywo', 'kolejka i przebieg aktualizacji na pierwszym planie')}${lay('nabrzeze', 'D · Nabrzeże', 'domki z maszynami na górze, pod spodem lista jak w A')}</div>`)}
+    ${foldSub('Nabrzeże (układ D)', 0, '', `<div class="row" style="gap:10px 18px">
+      <label class="switch"><input type="checkbox" data-act="wxTog" data-k="${WXK.on}" ${wxOn() ? 'checked' : ''}> Tło z pogody i pory dnia</label>
+      <label class="switch"><input type="checkbox" data-act="wxTog" data-k="${WXK.net}" ${netOn() ? 'checked' : ''}> Ruch sieciowy (kropki)</label>
+      <label class="switch"><input type="checkbox" data-act="wxTog" data-k="${HOLK}" ${holOn() ? 'checked' : ''}> Akcenty okolicznościowe (święta, Nowy Rok, Wielkanoc, 3 maja, 11 listopada)</label>
+      ${isView() ? '' : `<label class="row" style="gap:8px;font-size:13.5px">Urodziny <input class="inp mono" type="text" inputmode="numeric" maxlength="5" placeholder="DD.MM" data-act="bday" value="${esc(S.cfg.Birthday || '')}" style="width:84px;min-height:32px;text-align:center"></label>`}
+      ${wxOn() ? (() => { const l = wxJSON(WXK.loc), d = wxJSON(WXK.data); return `<button class="btn sm" data-act="wxLoc" ${U.wxAsking ? 'disabled' : ''}>${U.wxAsking ? spin : I('home', 's')}Położenie z tej przeglądarki</button><span class="mut" style="font-size:12.5px">${l && !l.no ? `${l.lat}, ${l.lon}${d && d.code != null ? ' · ' + WXNAME[wxKind(d.code)] + ', ' + Math.round(d.temp) + ' °C' : ''} · pogoda z Open-Meteo` : l ? 'brak zgody na położenie – tło tylko z pory dnia' : 'jeszcze nie pobrane'}</span>`; })() : ''}
+    </div>`)}
+    ${[['ui', 'Motyw', 0], ['out', 'Kolory przebiegu i logów', 1], ['term', 'Kolory terminala', 1]].slice(0, isView() ? 1 : 3).map(([kind, lab, def]) => foldSub(lab, def, palNow(kind), ['ciemny', 'jasny'].map(m => `<div class="mut">${m === 'jasny' ? 'tryb jasny' : 'tryb ciemny'}</div>${palPick(kind, m)}`).join(''))).join('')}
+    ${foldSub('Czcionka', 1, FONTS.find(x => x[0] === font())[1], `<div class="fonts">${FONTS.map(([k, n, d]) => `<button class="lay fontopt ${font() === k ? 'on' : ''}" data-act="font" data-v="${k}" data-font="${k}"><b>${n}</b><span class="sample">Aktualizacja · zażółć gęślą jaźń · 0123456789</span><small>${d}</small></button>`).join('')}</div>`)}
+    ${foldSub('Wykresy i gęstość', 0, '', `<div class="row"><div class="seg" style="margin:0;align-self:flex-start">${[['1', 'z cieniowaniem'], ['0', 'same linie']].map(([v, t]) => `<button class="${shade() === v ? 'on' : ''}" data-act="shade" data-v="${v}">${t}</button>`).join('')}</div><div class="seg" style="margin:0;align-self:flex-start">${[['zwarta', 'Zwarta – więcej na ekranie'], ['normalna', 'Normalna – większe odstępy']].map(([v, t]) => `<button class="${dense() === v ? 'on' : ''}" data-act="dense" data-v="${v}">${t}</button>`).join('')}</div></div>`)}
+    <div class="mut" style="font-size:12.5px">Wszystko tutaj zmienia się od razu, bez zapisywania. ${isWindow() ? 'Zapamiętane w tym oknie.' : 'Każde urządzenie pamięta swoje.'}</div></section>`;
+  if (isView()) return `<div class="top"><h1>Ustawienia</h1></div><div class="setgrid"><div class="setcol">${foldCards(looks)}</div><div class="setcol">${foldCards(viewAccess())}</div></div>`;
   const dirty = cfgDiff();
   return `<div class="top"><h1>Ustawienia</h1><span class="mut" style="font-size:12.5px">${esc(S.cfgFile)}</span></div>
     ${S.firstRun ? '<div class="banner info">Pierwsze uruchomienie – wpisz adres hosta Proxmox VE i zapisz. Potem w „Logowanie kluczem” dopisz klucz Baldura na każdej maszynie.</div>' : ''}
@@ -1932,21 +1967,7 @@ function viewSettings() {
       <label class="switch"><input type="checkbox" data-act="formChk" data-k="Autoremove" ${f.Autoremove === '1' ? 'checked' : ''}> Sprzątanie (autoremove + autoclean)</label>
     </div>
     <div class="row"><div class="grow"></div>${saveBtns('m')}</div></section>
-    <section class="card col" style="gap:12px"><div class="lab">Język</div>
-    ${flagSeg('lang', isWindow() ? LANG : langPick(), (isWindow() ? [] : [['', 'jak w przeglądarce']]).concat(LANGS), 'Język')}</section>
-    <section class="card col" style="gap:14px"><div class="lab">Wygląd</div>
-    ${foldSub('Układ pulpitu', 0, LAYN[S.cfg.Layout || 'lista'], `<div class="layouts">${lay('lista', 'A · Lista maszyn', 'tabela z zaznaczaniem, podsumowanie na górze')}${lay('karty', 'B · Host i kontenery', 'karta PVE z kontenerami, PBS i hosty obok')}${lay('zadanie', 'C · Zadanie na żywo', 'kolejka i przebieg aktualizacji na pierwszym planie')}${lay('nabrzeze', 'D · Nabrzeże', 'domki z maszynami na górze, pod spodem lista jak w A')}</div>`)}
-    ${foldSub('Nabrzeże (układ D)', 0, '', `<div class="row" style="gap:10px 18px">
-      <label class="switch"><input type="checkbox" data-act="wxTog" data-k="${WXK.on}" ${wxOn() ? 'checked' : ''}> Tło z pogody i pory dnia</label>
-      <label class="switch"><input type="checkbox" data-act="wxTog" data-k="${WXK.net}" ${netOn() ? 'checked' : ''}> Ruch sieciowy (kropki)</label>
-      <label class="switch"><input type="checkbox" data-act="wxTog" data-k="${HOLK}" ${holOn() ? 'checked' : ''}> Akcenty okolicznościowe (święta, Nowy Rok, Wielkanoc, 3 maja, 11 listopada)</label>
-      <label class="row" style="gap:8px;font-size:13.5px">Urodziny <input class="inp mono" type="text" inputmode="numeric" maxlength="5" placeholder="DD.MM" data-act="bday" value="${esc(S.cfg.Birthday || '')}" style="width:84px;min-height:32px;text-align:center"></label>
-      ${wxOn() ? (() => { const l = wxJSON(WXK.loc), d = wxJSON(WXK.data); return `<button class="btn sm" data-act="wxLoc" ${U.wxAsking ? 'disabled' : ''}>${U.wxAsking ? spin : I('home', 's')}Położenie z tej przeglądarki</button><span class="mut" style="font-size:12.5px">${l && !l.no ? `${l.lat}, ${l.lon}${d && d.code != null ? ' · ' + WXNAME[wxKind(d.code)] + ', ' + Math.round(d.temp) + ' °C' : ''} · pogoda z Open-Meteo` : l ? 'brak zgody na położenie – tło tylko z pory dnia' : 'jeszcze nie pobrane'}</span>`; })() : ''}
-    </div>`)}
-    ${[['ui', 'Motyw', 0], ['out', 'Kolory przebiegu i logów', 1], ['term', 'Kolory terminala', 1]].map(([kind, lab, def]) => foldSub(lab, def, palNow(kind), ['ciemny', 'jasny'].map(m => `<div class="mut">${m === 'jasny' ? 'tryb jasny' : 'tryb ciemny'}</div>${palPick(kind, m)}`).join(''))).join('')}
-    ${foldSub('Czcionka', 1, FONTS.find(x => x[0] === font())[1], `<div class="fonts">${FONTS.map(([k, n, d]) => `<button class="lay fontopt ${font() === k ? 'on' : ''}" data-act="font" data-v="${k}" data-font="${k}"><b>${n}</b><span class="sample">Aktualizacja · zażółć gęślą jaźń · 0123456789</span><small>${d}</small></button>`).join('')}</div>`)}
-    ${foldSub('Wykresy i gęstość', 0, '', `<div class="row"><div class="seg" style="margin:0;align-self:flex-start">${[['1', 'z cieniowaniem'], ['0', 'same linie']].map(([v, t]) => `<button class="${shade() === v ? 'on' : ''}" data-act="shade" data-v="${v}">${t}</button>`).join('')}</div><div class="seg" style="margin:0;align-self:flex-start">${[['zwarta', 'Zwarta – więcej na ekranie'], ['normalna', 'Normalna – większe odstępy']].map(([v, t]) => `<button class="${dense() === v ? 'on' : ''}" data-act="dense" data-v="${v}">${t}</button>`).join('')}</div></div>`)}
-    <div class="mut" style="font-size:12.5px">Wszystko tutaj zmienia się od razu, bez zapisywania. ${isWindow() ? 'Zapamiętane w tym oknie.' : 'Każde urządzenie pamięta swoje.'}</div></section>
+    ${looks}
     ${viewAPI(f)}`)}</div><div class="setcol">${foldCards(`
     ${viewSvcSet(f)}
     ${viewNotify(f)}
@@ -2065,10 +2086,36 @@ function viewAccess() {
     </div>
     <div class="row"><span class="mut" style="font-size:13px">Po zmianie hasła inne urządzenia zostaną wylogowane.</span><div class="grow"></div><button class="btn" data-act="changePw" ${okPw ? '' : 'disabled'}>Zmień hasło</button></div>
     <div class="lab" style="margin-top:6px">Zalogowane urządzenia</div>
-    ${(U.sessions || []).map(x => `<div class="row" style="font-size:13px" data-key="${esc(x.id)}">${x.host ? `<b>${esc(x.host.split('.')[0])}</b>` : ''}<span class="mono${x.host ? ' mut' : ''}" title="${esc(x.host || '')}">${esc(x.ip)}</span><span class="mut" title="${esc(x.agent)}">${esc(uaShort(x.agent))}</span><div class="grow"></div>${x.current ? '<span class="pill ok">to urządzenie</span>' : `<span class="mut">ostatnio ${ago(x.lastSeen)}</span><button class="btn sm" data-act="revoke" data-v="${esc(x.id)}">Wyloguj</button>`}</div>`).join('') || '<div class="mut">–</div>'}
+    ${(U.sessions || []).map(x => `<div class="row" style="font-size:13px" data-key="${esc(x.id)}">${x.host ? `<b>${esc(x.host.split('.')[0])}</b>` : ''}<span class="mono${x.host ? ' mut' : ''}" title="${esc(x.host || '')}">${esc(x.ip)}</span><span class="mut" title="${esc(x.agent)}">${esc(uaShort(x.agent))}</span>${x.user && !isView() ? `<span class="pill ghost" data-nt>${esc(x.user)}</span>` : ''}<div class="grow"></div>${x.current ? '<span class="pill ok">to urządzenie</span>' : `<span class="mut">ostatnio ${ago(x.lastSeen)}</span><button class="btn sm" data-act="revoke" data-v="${esc(x.id)}">Wyloguj</button>`}</div>`).join('') || '<div class="mut">–</div>'}
     ${(U.sessions || []).length > 1 ? '<div class="row"><div class="grow"></div><button class="btn sm" data-act="revoke" data-v="*">Wyloguj wszystkie inne</button></div>' : ''}
-  </section>${viewTOTP()}`;
+  </section>${viewTOTP()}${isView() ? '' : viewAccounts()}`;
 }
+// konta tylko do podglądu – zakłada je administrator
+function acLoad() { call('viewers').then(l => { U.ac = l || []; render(); }).catch(() => {}); }
+function viewAccounts() {
+  if (!U.ac) { if (!U.acAsked) { U.acAsked = true; acLoad(); } return ''; }
+  const e = U.acEd;
+  return `<section class="card col"><div class="lab">Konta tylko do podglądu</div>
+    ${U.ac.map(x => `<div class="row" style="font-size:13px" data-key="ac${esc(x.user)}"><b data-nt>${esc(x.user)}</b>${x.totp ? `<span class="pill ok">${I('shield', 's')}kod z aplikacji</span>` : ''}<span class="mut">${x.devices ? `ostatnio ${ago(x.lastSeen)}` : 'niezalogowane'}</span><div class="grow"></div>
+      ${x.totp ? `<button class="btn sm" data-act="acTotp" data-v="${esc(x.user)}">Wyłącz kod</button>` : ''}<button class="btn sm" data-act="acPass" data-v="${esc(x.user)}">Nowe hasło</button><button class="btn sm danger" data-act="acDel" data-v="${esc(x.user)}">Usuń</button></div>`).join('')}
+    ${e ? `<div class="form" data-key="ace${esc(e.user || '')}" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">
+      ${e.user ? '' : '<div class="field"><label for="ac-user">Login</label><input id="ac-user" class="inp" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40"></div>'}
+      <div class="field"><label for="ac-pass">${e.user ? `Nowe hasło dla ${esc(e.user)}` : 'Hasło'}</label><input id="ac-pass" class="inp" type="password" autocomplete="new-password"><small>co najmniej 8 znaków</small></div>
+      <div class="field"><label for="ac-pass2">Powtórz hasło</label><input id="ac-pass2" class="inp" type="password" autocomplete="new-password"></div></div>
+      ${e.err ? `<div class="bad" style="font-size:13px">${esc(e.err)}</div>` : ''}
+      <div class="row"><div class="grow"></div><button class="btn" data-act="acCancel">Anuluj</button><button class="btn go" data-act="acSave" ${e.busy ? 'disabled' : ''}>${e.busy ? spin : ''}${e.user ? 'Zmień hasło' : 'Dodaj konto'}</button></div>`
+    : `<div class="row"><span class="mut" style="font-size:13px">Widzą stan, wykresy, pakiety i historię. Niczego nie uruchomią ani nie zmienią.</span><div class="grow"></div><button class="btn" data-act="acNew">Dodaj konto…</button></div>`}</section>`;
+}
+function acSave() {
+  const e = U.acEd, v = id => (document.getElementById(id) || {}).value || '';
+  const user = e.user || v('ac-user').trim(), password = v('ac-pass');
+  if (password !== v('ac-pass2')) { e.err = 'hasła się różnią'; render(); return; }
+  e.busy = true; e.err = ''; render();
+  rawCall(e.user ? 'viewerPassword' : 'viewerAdd', { user, password })
+    .then(l => { U.ac = l; U.acEd = null; U.sessLoaded = false; toast(e.user ? 'Hasło zmienione ✓' : 'Konto dodane ✓', true); })
+    .catch(x => { e.err = x.message || String(x); e.busy = false; }).finally(render);
+}
+const acDo = (method, user, msg) => act(method, { user }, msg).then(l => { if (l) U.ac = l; U.sessLoaded = false; render(); }).catch(() => {});
 // kod z aplikacji (Google Authenticator itp.) jako drugi składnik logowania
 function tfLoad() { call('totpInfo').then(r => { U.tfInfo = r; render(); }).catch(() => {}); }
 function viewTOTP() {
@@ -2088,11 +2135,11 @@ function viewTOTP() {
       <div style="font-size:13px">Nie możesz zeskanować? Wpisz ręcznie klucz:</div><div class="mono" style="font-size:13px;word-break:break-all;user-select:all">${esc(t.secret.replace(/(.{4})/g, '$1 ').trim())}</div>
       <div style="font-size:13px">2. Wpisz hasło i 6 cyfr, które pokazuje aplikacja.</div>${pwc('Włącz kod z aplikacji', 'tfEnable')}
       <button class="btn sm" style="align-self:flex-start" data-act="tfCancel">Anuluj</button></div></div>`;
-  else if (i.on) body = `<div class="row"><span class="pill ok">${I('check')}włączone</span><span class="mut" style="font-size:13px">logowanie i otwieranie terminala wymagają kodu z aplikacji · kodów zapasowych zostało: ${i.recovery}</span></div>
+  else if (i.on) body = `<div class="row"><span class="pill ok">${I('check')}włączone</span><span class="mut" style="font-size:13px">${isView() ? 'logowanie wymaga' : 'logowanie i otwieranie terminala wymagają'} kodu z aplikacji · kodów zapasowych zostało: ${i.recovery}</span></div>
     ${t.off ? pwc('Wyłącz kod z aplikacji', 'tfDisable') : '<div class="row"><div class="grow"></div><button class="btn sm" data-act="tfOff">Wyłącz…</button></div>'}`;
-  else body = `<div class="row"><span class="mut" style="font-size:13px">Poza hasłem logowanie będzie wymagało 6 cyfr z aplikacji w telefonie (zmieniają się co 30 s). Dotyczy też otwierania terminala.</span><div class="grow"></div><button class="btn go" data-act="tfBegin" ${t.busy ? 'disabled' : ''}>${I('shield')}Włącz…</button></div>`;
+  else body = `<div class="row"><span class="mut" style="font-size:13px">Poza hasłem logowanie będzie wymagało 6 cyfr z aplikacji w telefonie (zmieniają się co 30 s).${isView() ? '' : ' Dotyczy też otwierania terminala.'}</span><div class="grow"></div><button class="btn go" data-act="tfBegin" ${t.busy ? 'disabled' : ''}>${I('shield')}Włącz…</button></div>`;
   return `<section class="card col"><div class="lab">Kod z aplikacji (Google Authenticator)</div>${body}
-    <div class="mut" style="font-size:12px">Zgubiony telefon i kody zapasowe? Na serwerze: <span class="mono">runuser -u baldur -- env HOME=/var/lib/baldur BALDUR_HOME=/var/lib/baldur baldur 2fa-off</span></div></section>`;
+    <div class="mut" style="font-size:12px">${isView() ? 'Zgubiony telefon i kody zapasowe? Administrator może wyłączyć kod.' : `Zgubiony telefon i kody zapasowe? Na serwerze: <span class="mono">runuser -u baldur -- env HOME=/var/lib/baldur BALDUR_HOME=/var/lib/baldur baldur 2fa-off</span>`}</div></section>`;
 }
 async function tfAct(kind) {
   const t = U.tf || (U.tf = {});
@@ -2127,13 +2174,13 @@ function viewAbout() {
   const self = S.self || {};
   return `<section class="card" style="padding:34px"><div class="about"><img src="${IMG.logo}" alt="Baldur">
     <div class="col" style="gap:16px"><div class="brand" style="padding:0">${word().replace(/class="word/g, 'style="height:44px" class="word')}</div>
-      <div class="row"><span class="pill acc big">wersja ${esc(S.version)}</span>${isWeb() ? `<span class="pill ghost big">${esc(S.selfHost)} · Linux</span>` : isWindow() ? '<span class="pill ghost big">Windows · okno</span>' : '<span class="pill ghost big">podgląd</span>'}</div>
+      <div class="row"><span class="pill acc big">wersja ${esc(S.version)}</span>${isView() ? '<span class="pill ghost big">tylko podgląd</span>' : isWeb() ? `<span class="pill ghost big">${esc(S.selfHost)} · Linux</span>` : isWindow() ? '<span class="pill ghost big">Windows · okno</span>' : '<span class="pill ghost big">podgląd</span>'}</div>
       <div style="color:var(--tx2);max-width:600px;line-height:1.6">Aktualizacje po SSH: host Proxmox VE, Proxmox Backup Server, kontenery LXC i inne maszyny z Debianem lub Ubuntu. Najjaśniejszy z bogów, którego nic nie mogło zranić – pilnuje, żeby serwery były zdrowe.</div>
-      ${isWeb() ? `<div class="col" style="gap:8px"><div class="row"><button class="btn" data-act="pickFile" ${self.can ? '' : 'disabled'}>${I('ul')}Wgraj nową wersję…</button><span class="mut" style="font-size:12.5px">${self.can ? 'albo upuść paczkę baldur-server-*.tar.gz w dowolnym miejscu okna' : esc(self.why || '')}</span></div>
+      ${isWeb() && !isView() ? `<div class="col" style="gap:8px"><div class="row"><button class="btn" data-act="pickFile" ${self.can ? '' : 'disabled'}>${I('ul')}Wgraj nową wersję…</button><span class="mut" style="font-size:12.5px">${self.can ? 'albo upuść paczkę baldur-server-*.tar.gz w dowolnym miejscu okna' : esc(self.why || '')}</span></div>
         <input id="upfile" type="file" accept=".gz,.tgz,application/gzip" hidden data-act="upfile"></div>` : ''}
-      ${relRow()}
-      <div class="row"><button class="btn" data-act="repOpen">${I('bug')}Zgłoś błąd…</button><span class="mut" style="font-size:12.5px">przygotuje raport z ukrytymi nazwami, adresami i hasłami; Baldur sam niczego nie wysyła</span></div>
-      <div class="col mut" style="font-size:12.5px;gap:3px"><span>Ultima Tytus Łukaszewicz (Blåøyne) · licencja MIT</span><span><a href="${esc(S.repo)}" target="_blank" rel="noopener" data-act="repo">${esc(S.repo.replace('https://', ''))}</a></span><span>ustawienia: ${esc(S.cfgFile)}</span><span>logi: ${esc(S.logDir)}</span></div>
+      ${isView() ? '' : `${relRow()}
+      <div class="row"><button class="btn" data-act="repOpen">${I('bug')}Zgłoś błąd…</button><span class="mut" style="font-size:12.5px">przygotuje raport z ukrytymi nazwami, adresami i hasłami; Baldur sam niczego nie wysyła</span></div>`}
+      <div class="col mut" style="font-size:12.5px;gap:3px"><span>Ultima Tytus Łukaszewicz (Blåøyne) · licencja MIT</span><span><a href="${esc(S.repo)}" target="_blank" rel="noopener" data-act="repo">${esc(S.repo.replace('https://', ''))}</a></span>${isView() ? '' : `<span>ustawienia: ${esc(S.cfgFile)}</span><span>logi: ${esc(S.logDir)}</span>`}</div>
     </div></div></section>
     <section class="card col" style="gap:4px;max-width:960px" aria-label="Dziennik zmian"><h2 style="margin:0 0 6px;font-size:19px">Dziennik zmian</h2>${changelog()}</section>`;
 }
@@ -2237,6 +2284,8 @@ function modal() {
   const m = U.modal;
   if (m.type === 'report') return reportModal(m);
   if (m.type === 'gact') return gactModal(m);
+  if (m.type === 'acdel') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Usuń konto" style="max-width:440px"><h2>Usunąć konto ${esc(m.user)}?</h2><div class="mut" style="font-size:13px">Jego urządzenia zostaną od razu wylogowane.</div>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn danger" data-act="acDelOk">Usuń</button></div></section></div>`;
   if (m.type === 'elevate') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Potwierdź hasło" style="max-width:440px"><h2>${I('term')} Terminal – potwierdź hasło</h2>
       <div class="mut" style="font-size:13px">Terminal daje roota na ${esc(m.title || 'maszynie')}. Wpisz hasło do Baldura – przez 15 minut kolejne terminale z tego urządzenia otworzą się bez pytania.</div>
       <input id="elevpw" class="inp" type="password" autocomplete="current-password" aria-label="Hasło do Baldura" placeholder="hasło" autofocus>
@@ -2314,7 +2363,7 @@ document.addEventListener('click', e => {
       if (U.toReb) toReboots(!!U.mon);
       break;
     }
-    case 'view': U.jobBack = ''; U.view = el.dataset.v; U.more = false; if (U.view !== 'ustawienia') { if (U.form && !cfgDiff()) U.form = null; U.sessLoaded = false; U.pw = null; } if (U.view === 'logi') U.logsLoaded = false; if (U.view === 'pulpit' && S.job && !S.job.running) U.hideJob = S.job.id; render(); document.querySelector('.main') && (document.querySelector('.main').scrollTop = 0); break;
+    case 'view': U.jobBack = ''; U.view = el.dataset.v; U.more = false; if (U.view !== 'ustawienia') { if (U.form && !cfgDiff()) U.form = null; U.sessLoaded = false; U.pw = null; U.ac = U.acEd = null; U.acAsked = false; } if (U.view === 'logi') U.logsLoaded = false; if (U.view === 'pulpit' && S.job && !S.job.running) U.hideJob = S.job.id; render(); document.querySelector('.main') && (document.querySelector('.main').scrollTop = 0); break;
     case 'more': if (e.target === el || el.tagName === 'BUTTON') { U.more = !U.more; render(); } break;
     case 'fold': { const k = el.dataset.k; store.set('baldur-dzial-' + k, foldOn(k, el.dataset.def) ? 'rozwiniety' : 'zwiniety'); render(); break; }
     case 'theme': setTheme(el.dataset.v); break;
@@ -2420,7 +2469,8 @@ document.addEventListener('click', e => {
     case 'formChk': F()[el.dataset.k] = el.checked ? '1' : '0'; render(); break;
     case 'layout': { // wygląd pulpitu zapisuje się od razu, bez ruszania innych niezapisanych pól
       const v = el.dataset.v; if (U.form) U.form.Layout = v;
-      S.cfg = Object.assign({}, S.cfg, { Layout: v }); render();
+      S.cfg = Object.assign({}, S.cfg, { Layout: v }); if (isView()) store.set('baldur-uklad', v); render();
+      if (isView()) break;
       act('saveConfig', { cfg: Object.assign({}, S.cfg, { Layout: v }) }, 'Wygląd pulpitu zapisany ✓');
       break;
     }
@@ -2454,6 +2504,13 @@ document.addEventListener('click', e => {
     case 'repSave': repSave(); break;
     case 'copyKey': { const i = document.getElementById('pubkey'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => toast('Skopiowane ✓', true)).catch(() => { document.execCommand('copy'); toast('Skopiowane ✓', true); }); break; }
     case 'changePw': act('changePassword', { old: U.pw.old, new: U.pw.nw }, 'Hasło zmienione ✓').then(() => { U.pw = null; for (const id of ['pw-old', 'pw-new', 'pw-new2']) { const x = document.getElementById(id); if (x) x.value = ''; } U.sessLoaded = false; render(); }); break;
+    case 'acNew': U.acEd = {}; render(); break;
+    case 'acPass': U.acEd = { user: el.dataset.v }; render(); break;
+    case 'acCancel': U.acEd = null; render(); break;
+    case 'acSave': acSave(); break;
+    case 'acTotp': acDo('viewerTotpOff', el.dataset.v, 'Kod wyłączony ✓'); break;
+    case 'acDel': U.modal = { type: 'acdel', user: el.dataset.v }; render(); break;
+    case 'acDelOk': { const u = U.modal.user; U.modal = null; U.acEd = null; acDo('viewerDelete', u, 'Konto usunięte ✓'); break; }
     case 'revoke': act('revoke', { id: el.dataset.v }).then(() => { U.sessLoaded = false; render(); }); break;
     case 'tbl': store.set('baldur-tabela', el.dataset.v === '1' ? '' : '0'); render(); break;
     case 'toolPick': U.tool = el.dataset.v; U.toolPlan = null; render(); break;
@@ -2597,7 +2654,7 @@ document.addEventListener('scroll', chartHide, true);
 // upuszczanie paczki z nową wersją
 let dragN = 0;
 const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
-document.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); dragN++; if (!U.drop) { U.drop = true; render(); } });
+document.addEventListener('dragenter', e => { if (!hasFiles(e) || isView()) return; e.preventDefault(); dragN++; if (!U.drop) { U.drop = true; render(); } });
 document.addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = isWeb() && S.self && S.self.can ? 'copy' : 'none'; });
 document.addEventListener('dragleave', e => { if (!hasFiles(e)) return; dragN = Math.max(0, dragN - 1); if (!dragN && U.drop) { U.drop = false; render(); } });
 document.addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); dragN = 0; U.drop = false; render(); if (isWeb() && S.self && S.self.can) uploadFile(e.dataTransfer.files[0]); });

@@ -99,3 +99,33 @@ w porządku ¦ all good ¦ alles in Ordnung ¦ todo en orden
 Otwórz w Proxmoxie ¦ Open in Proxmox ¦ In Proxmox öffnen ¦ Abrir en Proxmox
 Ping z hosta do Internetu: {0} ms ¦ Ping from the host to the Internet: {0} ms ¦ Ping vom Host ins Internet: {0} ms ¦ Ping del host a Internet: {0} ms
 Internet nie odpowiada na ping z hosta ¦ the Internet does not answer a ping from the host ¦ Internet antwortet nicht auf Ping vom Host ¦ Internet no responde al ping desde el host
+# konta tylko do podglądu
+tylko podgląd ¦ read only ¦ nur Ansicht ¦ solo lectura
+to konto ma tylko podgląd ¦ this account is read-only ¦ dieses Konto hat nur Ansicht ¦ esta cuenta es de solo lectura
+Konta tylko do podglądu ¦ Read-only accounts ¦ Konten nur zur Ansicht ¦ Cuentas de solo lectura
+kod z aplikacji ¦ app code ¦ App-Code ¦ código de la aplicación
+niezalogowane ¦ not signed in ¦ nicht angemeldet ¦ sin sesión
+Wyłącz kod ¦ Turn off code ¦ Code ausschalten ¦ Desactivar código
+Nowe hasło dla {0} ¦ New password for {0} ¦ Neues Passwort für {0} ¦ Nueva contraseña para {0}
+Dodaj konto ¦ Add account ¦ Konto hinzufügen ¦ Añadir cuenta
+Dodaj konto… ¦ Add account… ¦ Konto hinzufügen… ¦ Añadir cuenta…
+Widzą stan, wykresy, pakiety i historię. Niczego nie uruchomią ani nie zmienią. ¦ They see status, charts, packages and history. They cannot run or change anything. ¦ Sehen Status, Diagramme, Pakete und Verlauf. Können nichts starten oder ändern. ¦ Ven el estado, los gráficos, los paquetes y el historial. No pueden ejecutar ni cambiar nada.
+Konto dodane ✓ ¦ Account added ✓ ¦ Konto hinzugefügt ✓ ¦ Cuenta añadida ✓
+Kod wyłączony ✓ ¦ Code turned off ✓ ¦ Code ausgeschaltet ✓ ¦ Código desactivado ✓
+Konto usunięte ✓ ¦ Account deleted ✓ ¦ Konto gelöscht ✓ ¦ Cuenta eliminada ✓
+Usuń konto ¦ Delete account ¦ Konto löschen ¦ Eliminar cuenta
+Usunąć konto {0}? ¦ Delete account {0}? ¦ Konto {0} löschen? ¦ ¿Eliminar la cuenta {0}?
+Jego urządzenia zostaną od razu wylogowane. ¦ Its devices will be signed out immediately. ¦ Seine Geräte werden sofort abgemeldet. ¦ Sus dispositivos se desconectarán de inmediato.
+login: litery, cyfry i znaki . _ @ - (do 40) ¦ username: letters, digits and . _ @ - (up to 40) ¦ Benutzername: Buchstaben, Ziffern und . _ @ - (bis 40) ¦ usuario: letras, cifras y . _ @ - (hasta 40)
+hasło jest za długie ¦ the password is too long ¦ das Passwort ist zu lang ¦ la contraseña es demasiado larga
+takie konto już jest ¦ this account already exists ¦ dieses Konto gibt es schon ¦ esa cuenta ya existe
+za dużo kont ¦ too many accounts ¦ zu viele Konten ¦ demasiadas cuentas
+nie ma takiego konta ¦ no such account ¦ dieses Konto gibt es nicht ¦ esa cuenta no existe
+Kod z aplikacji (jeśli włączony) ¦ App code (if enabled) ¦ Code aus der App (falls aktiv) ¦ Código de la aplicación (si está activo)
+Zgubiony telefon i kody zapasowe? Administrator może wyłączyć kod. ¦ Lost your phone and backup codes? The administrator can turn off the code. ¦ Telefon und Ersatzcodes verloren? Der Administrator kann den Code ausschalten. ¦ ¿Perdiste el teléfono y los códigos de respaldo? El administrador puede desactivar el código.
+logowanie wymaga kodu z aplikacji · kodów zapasowych zostało: {#0} ¦ signing in requires the app code · backup codes left: {#0} ¦ Anmeldung erfordert den App-Code · verbleibende Ersatzcodes: {#0} ¦ iniciar sesión requiere el código de la aplicación · códigos de respaldo restantes: {#0}
+Poza hasłem logowanie będzie wymagało 6 cyfr z aplikacji w telefonie (zmieniają się co 30 s). ¦ Besides the password, signing in will require 6 digits from an app on your phone (they change every 30 s). ¦ Zusätzlich zum Passwort verlangt die Anmeldung 6 Ziffern aus einer App auf dem Telefon (sie wechseln alle 30 s). ¦ Además de la contraseña, se pedirán 6 cifras de una aplicación del teléfono (cambian cada 30 s).
+szczegóły widzi administrator ¦ details are visible to the administrator ¦ Details sieht der Administrator ¦ los detalles los ve el administrador
+nie udało się pobrać danych ¦ could not get the data ¦ Daten konnten nicht geladen werden ¦ no se pudieron obtener los datos
+pomiar się nie udał ¦ the measurement failed ¦ Messung fehlgeschlagen ¦ la medición falló
+z -dev: strona tak, jak widzi ją konto tylko do podglądu ¦ with -dev: the page as a read-only account sees it ¦ mit -dev: die Seite, wie ein Nur-Ansicht-Konto sie sieht ¦ con -dev: la página como la ve una cuenta de solo lectura

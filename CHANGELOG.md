@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.4.0 · 2026-12-25
+- Read-only accounts: Settings → Access → Read-only accounts. They see the dashboard with the quay, monitoring with charts, the package list, the history and the speed test results.
+- Such an account cannot run or change anything, and does not see logs, keys or SSH addresses. The server enforces this, not just the page.
+- Every account has its own password and can turn on its own app code. A new password or deleting the account signs its devices out at once.
+- Password and code fields no longer clear themselves when the machine status refreshes while you are typing.
+
 ## 4.3.4 · 2026-12-25
 - Changing the period on the machine page loads only the charts. They no longer wait for the list of backups, the previous charts stay visible meanwhile, and a period you have already seen opens at once.
 - Container options open for machines with a multi-line note, and the bridge list is no longer empty.
