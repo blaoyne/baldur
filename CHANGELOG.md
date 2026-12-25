@@ -1,5 +1,22 @@
 # Changelog
 
+## 4.3.0 · 2026-12-25
+- Quay: the Proxmox VE host has its own house, the largest one, with a cellar for Proxmox Backup Server. Chests on the shelf show used backup space.
+- Quay: a switch cabinet with one LED per machine and a WAN line; dots on the wires show traffic of the host's network card.
+- Quay: during a backup, parcels travel from the machine to the cellar.
+- Quay: with many machines the houses continue in another row instead of shrinking.
+- Shorter legend under the quay.
+- Clearer German texts in the menu and in the layout description.
+
+## 4.2.0 · 2026-12-25
+- Themes for the whole interface: Solarized, Gruvbox, Nord, Dracula, One and Monokai, chosen separately for dark and light mode. Output, logs and terminal follow the theme unless they have their own colours.
+- Sections in Settings can be collapsed, and each device remembers which ones.
+- The menu collapses with a click on the logo or on an empty part of the menu bar.
+- Monitoring: icons for sorting and for the number of columns.
+- Speed tests without the long descriptions; details of a measurement are in the tooltip on RTT.
+- A broom instead of the bin for the cleanup tool.
+- Fixed the word order in German and Spanish in lines that end with the age of a result.
+
 ## 4.1.2 · 2026-12-25
 - Texts that stayed in Polish in the other languages are translated: the update window, creating a container, reattaching to a job, host options.
 

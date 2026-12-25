@@ -7,6 +7,8 @@ case " $* " in
 esac
 n=$(cat "$HOME/pvesh-n" 2>/dev/null || echo 0); n=$((n + 1)); echo $n > "$HOME/pvesh-n"
 echo "[{\"type\":\"node\",\"node\":\"pve1\",\"status\":\"online\",\"cpu\":0.1,\"maxcpu\":12,\"mem\":9000000000,\"maxmem\":33000000000,\"disk\":30000000000,\"maxdisk\":250000000000,\"uptime\":9999},
-{\"vmid\":101,\"name\":\"media\",\"type\":\"lxc\",\"node\":\"pve1\",\"status\":\"running\",\"cpu\":0.02,\"maxcpu\":2,\"mem\":200000000,\"maxmem\":1073741824,\"disk\":2000000000,\"maxdisk\":8000000000,\"netin\":$((n * 1000000)),\"netout\":$((n * 500000)),\"diskread\":0,\"diskwrite\":$((n * 2000000)),\"uptime\":3600},
+{\"type\":\"storage\",\"storage\":\"local\",\"plugintype\":\"dir\",\"node\":\"pve1\",\"disk\":9,\"maxdisk\":10},
+{\"type\":\"storage\",\"storage\":\"kopie\",\"plugintype\":\"pbs\",\"node\":\"pve1\",\"disk\":300,\"maxdisk\":1000},
+{\"vmid\":101,\"name\":\"media\",\"type\":\"lxc\",\"node\":\"pve1\",\"status\":\"running\",\"lock\":\"backup\",\"cpu\":0.02,\"maxcpu\":2,\"mem\":200000000,\"maxmem\":1073741824,\"disk\":2000000000,\"maxdisk\":8000000000,\"netin\":$((n * 1000000)),\"netout\":$((n * 500000)),\"diskread\":0,\"diskwrite\":$((n * 2000000)),\"uptime\":3600},
 {\"vmid\":9000,\"name\":\"szablon\",\"type\":\"qemu\",\"template\":1,\"status\":\"stopped\"},
 {\"storage\":\"local\",\"type\":\"storage\"}]"

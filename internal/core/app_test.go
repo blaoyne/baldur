@@ -485,6 +485,9 @@ func TestMonitor(t *testing.T) {
 	if len(st.Items) != 2 || st.Items[0].Type != "node" || st.Items[1].ID != "101" || st.Items[1].MaxDisk != 8000000000 {
 		t.Fatalf("pozycje: %+v", st.Items)
 	}
+	if st.Vault == nil || st.Vault.Name != "kopie" || st.Vault.Used != 300 || !st.Items[1].Backup || st.Items[0].Backup {
+		t.Fatalf("magazyn PBS i trwająca kopia: %+v %+v", st.Vault, st.Items[1])
+	}
 	if st.Items[1].Now.NetIn != 0 {
 		t.Fatal("pierwszy odczyt nie ma jeszcze szybkości")
 	}

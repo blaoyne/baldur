@@ -7,7 +7,7 @@ Sieć ¦ Network ¦ Netzwerk ¦ Red
 Narzędzia ¦ Tools ¦ Werkzeuge ¦ Herramientas
 Logi ¦ Logs ¦ Logs ¦ Registros
 Ustawienia ¦ Settings ¦ Einstellungen ¦ Ajustes
-O programie ¦ About ¦ Über ¦ Acerca de
+O programie ¦ About ¦ Über Baldur ¦ Acerca de
 Wyloguj ¦ Sign out ¦ Abmelden ¦ Cerrar sesión
 Menu ¦ Menu ¦ Menü ¦ Menú
 Więcej ¦ More ¦ Mehr ¦ Más

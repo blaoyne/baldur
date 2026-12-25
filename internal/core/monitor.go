@@ -34,6 +34,9 @@ type monRaw struct {
 	DiskRead  float64     `json:"diskread"`
 	DiskWrite float64     `json:"diskwrite"`
 	Uptime    float64     `json:"uptime"`
+	Storage   string      `json:"storage"`
+	Plugin    string      `json:"plugintype"`
+	Lock      string      `json:"lock"` // „backup” w trakcie kopii
 }
 
 // MonPoint – punkt wykresu: CPU (ułamek przydzielonych rdzeni), RAM (bajty), szybkości w B/s
@@ -60,6 +63,14 @@ type MonItem struct {
 	Uptime  float64    `json:"uptime"`
 	Now     MonPoint   `json:"now"`
 	Hist    []MonPoint `json:"hist"`
+	Backup  bool       `json:"backup,omitempty"` // trwa kopia zapasowa
+}
+
+// MonVault – magazyn Proxmox Backup Server podpięty do hosta (zajęte / całość w bajtach)
+type MonVault struct {
+	Name string  `json:"name"`
+	Used float64 `json:"used"`
+	Size float64 `json:"size"`
 }
 
 // MonState – wynik dla karty
@@ -67,6 +78,7 @@ type MonState struct {
 	At    int64      `json:"at"`
 	Items []*MonItem `json:"items"`
 	Error string     `json:"error,omitempty"`
+	Vault *MonVault  `json:"vault,omitempty"`
 	API   bool       `json:"api"` // jest token – karta maszyny działa
 }
 
@@ -147,11 +159,17 @@ func (a *App) Monitor() (MonState, error) {
 			id, name = "node:"+r.Node, r.Node
 		case "lxc", "qemu":
 			id, name = r.VMID.String(), r.Name
+		case "storage":
+			// kilka magazynów PBS: ten najbardziej zapełniony
+			if r.Plugin == "pbs" && r.MaxDisk > 0 && (st.Vault == nil || r.Disk/r.MaxDisk > st.Vault.Used/st.Vault.Size) {
+				st.Vault = &MonVault{Name: r.Storage, Used: r.Disk, Size: r.MaxDisk}
+			}
+			continue
 		default:
 			continue
 		}
 		it := &MonItem{ID: id, Name: name, Type: r.Type, Status: r.Status, MaxCPU: r.MaxCPU, MaxMem: r.MaxMem,
-			Disk: r.Disk, MaxDisk: r.MaxDisk, Uptime: r.Uptime}
+			Disk: r.Disk, MaxDisk: r.MaxDisk, Uptime: r.Uptime, Backup: r.Lock == "backup"}
 		p := MonPoint{T: now.Unix(), CPU: r.CPU, Mem: r.Mem}
 		// sieć i dysk to liczniki od startu – szybkość z różnicy między odczytami
 		if pr, ok := m.prev[id]; ok {

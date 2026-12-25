@@ -1,5 +1,22 @@
 # Dziennik zmian
 
+## 4.3.0 · 25.12.2026
+- Nabrzeże: host Proxmox VE ma własny dom, największy, z piwnicą dla Proxmox Backup Server. Skrzynie na półce pokazują zajęte miejsce na kopie.
+- Nabrzeże: szafa ze switchem, w której każda dioda to jedna maszyna, i linia WAN; kropki na drutach to ruch karty sieciowej hosta.
+- Nabrzeże: w trakcie backupu paczki jadą z maszyny do piwnicy.
+- Nabrzeże: przy wielu maszynach domki stoją w kolejnym rzędzie, zamiast się ściskać.
+- Krótsza legenda pod nabrzeżem.
+- Jaśniejsze niemieckie teksty w menu i w opisie układu.
+
+## 4.2.0 · 25.12.2026
+- Motywy całego interfejsu: Solarized, Gruvbox, Nord, Dracula, One i Monokai, osobno dla trybu ciemnego i jasnego. Przebieg, logi i terminal biorą kolory motywu, chyba że mają własne.
+- Działy w Ustawieniach można zwijać, a każde urządzenie pamięta swoje.
+- Menu zwija się kliknięciem w logo albo w puste miejsce paska.
+- Monitoring: ikony przy sortowaniu i liczbie kolumn.
+- Testy prędkości bez długich opisów; szczegóły pomiaru są w dymku na RTT.
+- Miotła zamiast kosza przy sprzątaniu.
+- Poprawiony szyk po niemiecku i hiszpańsku w wierszach, które kończą się wiekiem wyniku.
+
 ## 4.1.2 · 25.12.2026
 - Przetłumaczone teksty, które w innych językach zostały po polsku: okno aktualizacji, tworzenie kontenera, podpinanie do zadania, opcje hosta.
 

@@ -58,6 +58,7 @@ func TestT(t *testing.T) {
 		{"en", "błąd: nas1 – złe hasło", "error: nas1 – wrong password"},
 		{"en", "Get:2 http://deb.debian.org/debian trixie", "Get:2 http://deb.debian.org/debian trixie"},
 		{"en", "paczka baldur-server-9.9.9-linux-amd64.tar.gz · 6.2 MB", "package baldur-server-9.9.9-linux-amd64.tar.gz · 6.2 MB"},
+		{"de", "RTT 31.2 ms · 81 min temu", "RTT 31.2 ms · vor 81 min"},
 		{"pl", "Pakiety", "Pakiety"},
 	} {
 		if r := T(c[0], c[1]); r != c[2] {

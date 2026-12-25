@@ -64,6 +64,7 @@ type pattern struct {
 	lit  string // najdłuższy stały kawałek – szybkie odsianie
 	size int
 	to   string
+	open bool // zaczyna się od {0} i nie ma „ · ” – nie łapie całego wiersza z kilku części
 }
 
 type table struct {
@@ -93,7 +94,7 @@ func load(lang string) *table {
 			t.exact[r[0]] = r[k]
 			continue
 		}
-		p, last := pattern{to: r[k]}, 0
+		p, last := pattern{to: r[k], open: strings.HasPrefix(r[0], "{") && r[0][1] != '#' && !strings.Contains(r[0], " · ")}, 0
 		var re strings.Builder
 		re.WriteString("(?s)^")
 		lit := func(s string) {
@@ -151,7 +152,7 @@ func (t *table) direct(s string, d int) (string, bool) {
 		if !strings.Contains(s, p.lit) {
 			continue
 		}
-		if m := p.re.FindStringSubmatch(s); m != nil {
+		if m := p.re.FindStringSubmatch(s); m != nil && !(p.open && strings.Contains(m[1], " · ")) {
 			return reHole.ReplaceAllStringFunc(p.to, func(h string) string { return t.or(m[int(h[len(h)-2]-'0')+1], d+1) }), true
 		}
 	}

@@ -679,10 +679,11 @@ func (d *demo) resources() string {
 			items = append(items, fmt.Sprintf(`{"vmid":%s,"name":"%s","type":"lxc","node":"pve1","status":"stopped","maxcpu":%.0f,"maxmem":%.0f,"maxdisk":%.0f}`, c.id, c.name, z[0], z[1]*1073741824, z[2]*1073741824))
 			continue
 		}
-		items = append(items, fmt.Sprintf(`{"vmid":%s,"name":"%s","type":"lxc","node":"pve1","status":"running","cpu":%.4f,"maxcpu":%.0f,"mem":%.0f,"maxmem":%.0f,"disk":%.0f,"maxdisk":%.0f,"netin":%.0f,"netout":%.0f,"diskread":%.0f,"diskwrite":%.0f,"uptime":%d}`,
-			c.id, c.name, wave(f, 0.005*f, 0.04*f), z[0], wave(f*2, z[1]*1073741824*0.3, z[1]*1073741824*0.2), z[1]*1073741824, z[2]*1073741824*(0.15+0.05*f), z[2]*1073741824,
+		items = append(items, fmt.Sprintf(`{"vmid":%s,"name":"%s","type":"lxc","node":"pve1","status":"running"%s,"cpu":%.4f,"maxcpu":%.0f,"mem":%.0f,"maxmem":%.0f,"disk":%.0f,"maxdisk":%.0f,"netin":%.0f,"netout":%.0f,"diskread":%.0f,"diskwrite":%.0f,"uptime":%d}`,
+			c.id, c.name, map[bool]string{true: `,"lock":"backup"`}[c.id == "102"], wave(f, 0.005*f, 0.04*f), z[0], wave(f*2, z[1]*1073741824*0.3, z[1]*1073741824*0.2), z[1]*1073741824, z[2]*1073741824*(0.15+0.05*f), z[2]*1073741824,
 			n*f*180000, n*f*60000, n*f*20000, n*f*90000, 86400*int(f)))
 	}
+	items = append(items, `{"type":"storage","storage":"pbs","plugintype":"pbs","node":"pve1","status":"available","disk":780000000000,"maxdisk":1000000000000}`)
 	items = append(items, `{"vmid":1001,"name":"homeassistant","type":"qemu","node":"pve1","status":"running","cpu":0.03,"maxcpu":2,"mem":2400000000,"maxmem":4294967296,"disk":0,"maxdisk":34359738368,"netin":`+fmt.Sprintf("%.0f", n*400000)+`,"netout":`+fmt.Sprintf("%.0f", n*120000)+`,"diskread":0,"diskwrite":`+fmt.Sprintf("%.0f", n*50000)+`,"uptime":345600}`)
 	return "[" + strings.Join(items, ",") + "]"
 }

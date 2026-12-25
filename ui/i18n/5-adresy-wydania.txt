@@ -67,3 +67,24 @@ Nowa wersja nie wstała – Baldur wrócił do poprzedniej. {0} ¦ The new versi
 brak agenta ¦ no agent ¦ kein Agent ¦ no hay agente
 brak logowania kluczem ¦ no key login ¦ keine Anmeldung per Schlüssel ¦ sin acceso con clave
 brak strumienia ¦ no stream ¦ kein Stream ¦ sin flujo
+Układ pulpitu ¦ Dashboard layout ¦ Layout der Übersicht ¦ Disposición del panel
+Wygląd ¦ Appearance ¦ Aussehen ¦ Apariencia
+jak motyw ¦ same as the theme ¦ wie das Design ¦ igual que el tema
+tryb ciemny ¦ dark mode ¦ dunkler Modus ¦ modo oscuro
+tryb jasny ¦ light mode ¦ heller Modus ¦ modo claro
+Kolory przebiegu i logów ¦ Output and log colours ¦ Farben für Ausgabe und Logs ¦ Colores de salida y registros
+Kolory terminala ¦ Terminal colours ¦ Terminalfarben ¦ Colores del terminal
+Wykresy i gęstość ¦ Charts and density ¦ Diagramme und Dichte ¦ Gráficos y densidad
+Wszystko tutaj zmienia się od razu, bez zapisywania. Każde urządzenie pamięta swoje. ¦ Everything here changes immediately, without saving. Each device keeps its own. ¦ Alles hier ändert sich sofort, ohne Speichern. Jedes Gerät merkt sich seine Einstellungen. ¦ Aquí todo cambia al momento, sin guardar. Cada dispositivo recuerda lo suyo.
+Wszystko tutaj zmienia się od razu, bez zapisywania. Zapamiętane w tym oknie. ¦ Everything here changes immediately, without saving. Remembered in this window. ¦ Alles hier ändert sich sofort, ohne Speichern. In diesem Fenster gemerkt. ¦ Aquí todo cambia al momento, sin guardar. Se recuerda en esta ventana.
+prosto do Baldura, z pominięciem reverse proxy ¦ straight to Baldur, bypassing the reverse proxy ¦ direkt zu Baldur, am Reverse Proxy vorbei ¦ directo a Baldur, sin pasar por el proxy inverso
+przeglądarka może zapytać o dostęp do sieci lokalnej ¦ the browser may ask for access to the local network ¦ der Browser fragt evtl. nach Zugriff auf das lokale Netz ¦ el navegador puede pedir acceso a la red local
+trwa backup ¦ backup running ¦ Backup läuft ¦ backup en curso
+okna: zajęty RAM ¦ windows: RAM in use ¦ Fenster: belegter RAM ¦ ventanas: RAM en uso
+dym: CPU ¦ smoke: CPU ¦ Rauch: CPU ¦ humo: CPU
+skrzynie: zajęte miejsce na kopie ¦ chests: backup space in use ¦ Truhen: belegter Backup-Platz ¦ cofres: espacio de copias ocupado
+Ruch na karcie sieciowej hosta: Internet i sieć domowa razem. Dioda = maszyna. ¦ Traffic on the host's network card: Internet and home network together. One LED = one machine. ¦ Verkehr auf der Netzwerkkarte des Hosts: Internet und Heimnetz zusammen. Eine LED = eine Maschine. ¦ Tráfico en la tarjeta de red del host: Internet y red local juntos. Un LED = una máquina.
+Piwnica: Proxmox Backup Server ¦ Cellar: Proxmox Backup Server ¦ Keller: Proxmox Backup Server ¦ Sótano: Proxmox Backup Server
+do maszyny ¦ to the machine ¦ zur Maschine ¦ hacia la máquina
+z maszyny ¦ from the machine ¦ von der Maschine ¦ desde la máquina
+zajęte {0}% ¦ {0}% used ¦ {0} % belegt ¦ {0} % ocupado

@@ -166,7 +166,7 @@ karta PVE z kontenerami, PBS i hosty obok ¦ PVE card with containers, PBS and h
 C · Zadanie na żywo ¦ C · Live job ¦ C · Laufender Auftrag ¦ C · Tarea en directo
 kolejka i przebieg aktualizacji na pierwszym planie ¦ queue and update output up front ¦ Warteschlange und Update-Ausgabe im Vordergrund ¦ cola y salida de la actualización en primer plano
 D · Nabrzeże ¦ D · Quayside ¦ D · Hafenzeile ¦ D · Muelle
-domki z maszynami na górze, pod spodem lista jak w A ¦ machines as houses on top, the list from A below ¦ Maschinen als Häuser oben, darunter die Liste wie in A ¦ máquinas como casas arriba y la lista de A debajo
+domki z maszynami na górze, pod spodem lista jak w A ¦ machines as houses on top, the list from A below ¦ Maschinen als Häuser oben; die Liste darunter ist dieselbe wie in A ¦ máquinas como casas arriba y la lista de A debajo
 Nabrzeże (układ D) ¦ Quayside (layout D) ¦ Hafenzeile (Layout D) ¦ Muelle (diseño D)
 Tło z pogody i pory dnia ¦ Background from weather and time of day ¦ Hintergrund nach Wetter und Tageszeit ¦ Fondo según el tiempo y la hora
 Ruch sieciowy (kropki) ¦ Network traffic (dots) ¦ Netzwerkverkehr (Punkte) ¦ Tráfico de red (puntos)
