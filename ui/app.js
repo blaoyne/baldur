@@ -548,8 +548,25 @@ function mainView(phone) {
 }
 
 function noteBanner() {
-  if (!S.self || !S.self.note || U.noteHidden) return '';
-  return `<div class="banner badb"><span>${esc(S.self.note)}</span><div class="grow"></div><button class="btn sm" data-act="hideNote">Zamknij</button></div>`;
+  if (!S.self || !S.self.note || U.noteHidden) return certBanner();
+  return certBanner() + `<div class="banner badb"><span>${esc(S.self.note)}</span><div class="grow"></div><button class="btn sm" data-act="hideNote">Zamknij</button></div>`;
+}
+// certyfikat kończy się niedługo – pasek na pulpicie
+const certTxt = c => c.days < 0 ? `certyfikat ${c.name} wygasł · adresów: ${c.n}` : `certyfikat ${c.name} – zostało dni: ${c.days} · adresów: ${c.n}`;
+function certBanner() {
+  const cs = ((S.svc || {}).certs || []).filter(c => c.days <= S.svc.warnDays);
+  return cs.length ? `<div class="banner ${cs.some(c => c.days < 0) ? 'badb' : 'warnb'}" data-key="certs"><div class="col" style="gap:2px">${cs.map(c => `<span>${esc(certTxt(c))}</span>`).join('')}</div><div class="grow"></div><button class="btn sm" data-act="view" data-v="monitoring">Szczegóły</button></div>` : '';
+}
+// sekcja Monitoringu: adresy usług; te, które nie odpowiadają – pierwsze
+function svcCard() {
+  const v = S.svc || {}, l = (v.list || []).slice().sort((a, b) => (a.at && !a.ok ? 0 : 1) - (b.at && !b.ok ? 0 : 1));
+  if (!l.length) return '';
+  const down = l.filter(s => s.at && !s.ok).length;
+  return `<section class="card col" style="gap:10px" data-key="svc"><div class="row"><div class="lab">Adresy usług</div>
+      ${v.at ? `<span class="pill ${down ? 'bad' : 'ok'}">${down ? `nie odpowiada: ${down}` : 'odpowiadają wszystkie'}</span><span class="mut" style="font-size:12.5px">sprawdzone ${hhmm(v.at)}</span>` : ''}<div class="grow"></div>
+      <button class="btn sm start" data-act="svcCheck" ${v.busy ? 'disabled' : ''}>${v.busy ? spin : I('play', 's')}Sprawdź adresy</button></div>
+    <div class="chips">${l.map(s => `<a class="svc ${!s.at ? '' : s.ok ? 'ok' : 'down'}" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" data-key="${esc(s.url)}" title="${esc(s.machine || 'bez przypisanej maszyny')}"><i></i><b data-nt>${esc(s.name)}</b><span class="mut">${!s.at ? '' : s.ok ? s.ms + ' ms' : esc(s.err)}</span></a>`).join('')}</div>
+    ${(v.certs || []).length ? `<div class="mut" style="font-size:12.5px">${v.certs.map(c => `<div class="${c.days < 0 ? 'bad' : c.days <= v.warnDays ? 'sec' : ''}">${c.days <= v.warnDays ? esc(certTxt(c)) : `certyfikat ${esc(c.name)} ważny do ${new Date(c.end * 1000).toLocaleDateString('pl-PL')} · adresów: ${c.n}`}</div>`).join('')}</div>` : ''}</section>`;
 }
 function jobStrip() {
   return ''; // zakończone zadanie zostaje w okienku na dole, aż się je zamknie
@@ -1294,6 +1311,7 @@ function viewMonitor() {
     ${!m ? `<div class="card empty">${spin} pobieram stan z ${esc(S.cfg.Pve)}…</div>` : ''}
     ${(S.terms || []).length ? `<section class="card col" style="gap:8px" data-key="oterms"><div class="lab">Otwarte terminale</div><div class="chips">${S.terms.map(t => `<span class="kopen" data-key="o${esc(t.id)}"><button class="btn sm go" data-act="termResume" data-id="${esc(t.id)}">${I('term', 's')}${esc(termName(t.target, t.title))}</button><button class="btn sm ico" data-act="termClose" data-id="${esc(t.id)}" title="Zamknij terminal" aria-label="Zamknij ${esc(termName(t.target, t.title))}">${I('x', 's')}</button></span>`).join('')}</div></section>` : ''}
     ${node.length + run.length ? `<div class="mgrid ${monLay()}">${node.concat(run).map(monCard).join('')}</div>` : ''}
+    ${svcCard()}
     ${S.targets.filter(t => t !== S.cfg.Pve).length ? `<section class="card col" style="gap:8px" data-key="hosts"><div class="lab">Hosty poza Proxmoxem</div><div class="ktiles">${S.targets.filter(t => t !== S.cfg.Pve).map(t => { const s = statusOf(t), ok = s && !s.err, kind = t === S.cfg.Pbs ? 'PBS' : 'HOST'; return `<button class="ktile" data-key="h${esc(t)}" data-act="openGuest" data-kind="host" data-id="0" data-t="${esc(t)}" data-name="${esc(hostName(t))}" title="Karta hosta: stan, terminal, dysk, restart"><span class="kico">${I('pulse')}</span><span class="col" style="gap:2px;min-width:0;align-items:flex-start"><span class="row" style="gap:7px;flex-wrap:nowrap"><span class="kind k-${kind}">${kind}</span><b>${esc(hostName(t))}</b></span><small>${ok ? 'działa ' + dur(s.kv.uptime) + ' · obciążenie ' + esc((s.kv.load || '').split(' ')[0]) : s ? '<span class="bad">brak połączenia</span>' : '–'}</small></span></button>`; }).join('')}</div></section>` : ''}
     ${off.length ? `<section class="card col" style="gap:8px"><div class="lab">Zatrzymane</div><div class="chips">${off.map(x => `<span class="pill ghost big"><span class="mono" style="font-size:11px">${x.type === 'lxc' ? 'CT' : 'VM'} ${esc(x.id)}</span>${esc(x.name)}</span>`).join('')}</div></section>` : ''}
     ${m && !m.api ? `<div class="banner info"><span>Wpisz token API Proxmoxa w Ustawieniach, a kliknięcie w maszynę pokaże historię z Proxmoxa (doba, tydzień, rok), zasilanie, migawki i backupy.</span><div class="grow"></div><button class="btn sm" data-act="view" data-v="ustawienia">Ustawienia</button></div>` : ''}
@@ -1716,7 +1734,7 @@ function openLog(name) { U.logName = name; U.logM = ''; call('readLog', { name }
 // formularz ustawień: kopia powstaje dopiero przy pierwszej zmianie (wcześniej pokazujemy aktualne S.cfg),
 // więc po zapisie nie zostaje stara kopia, która udaje niezapisane zmiany
 const MASK = '••••••••', SECRETS = ['PveToken', 'NtfyToken', 'PushToken', 'PushUser'];
-const GROUPS = { m: ['Pve', 'Pbs', 'Extra', 'Exclude', 'Snapshot', 'Autoremove'], api: ['PveAPI', 'PveToken', 'PveNode', 'PvePin', 'BackupSto'] };
+const GROUPS = { s: ['Services', 'ProxyOn'], m: ['Pve', 'Pbs', 'Extra', 'Exclude', 'Snapshot', 'Autoremove'], api: ['PveAPI', 'PveToken', 'PveNode', 'PvePin', 'BackupSto'] };
 function F() { return U.form || (U.form = Object.assign({}, S.cfg)); }
 function cfgDiff(keys) { const f = U.form; if (!f) return false; return (keys || Object.keys(f)).some(k => (f[k] ?? '') !== (S.cfg[k] ?? '')); }
 const notifyKeys = () => Object.keys(S.cfg).filter(k => /^(Sched|Notify|Ntfy|Push|PublicURL|TimeZone)/.test(k));
@@ -1765,6 +1783,7 @@ function viewSettings() {
     <div class="lab">Gęstość</div>
     <div class="seg" style="margin:0;align-self:flex-start">${[['zwarta', 'Zwarta – więcej na ekranie'], ['normalna', 'Normalna – większe odstępy']].map(([v, t]) => `<button class="${dense() === v ? 'on' : ''}" data-act="dense" data-v="${v}">${t}</button>`).join('')}</div>
     <div class="mut" style="font-size:12.5px">Wszystko tutaj zmienia się od razu, bez zapisywania; motyw (ciemny / jasny) – przełącznik w menu. ${isWindow() ? 'Zapamiętane w tym oknie.' : 'Każde urządzenie pamięta swoje.'}</div></section>
+    ${viewSvcSet(f)}
     ${viewAPI(f)}
     ${viewNotify(f)}
     <section class="card col"><div class="row"><div class="lab">Logowanie kluczem</div><div class="grow"></div><button class="btn sm" data-act="testKeys" ${b ? 'disabled' : ''}>${I('key', 's')}Sprawdź wszystkie</button></div>
@@ -1778,6 +1797,20 @@ function viewSettings() {
     ${isWeb() ? viewAccess() : ''}
     </div>
     ${dirty ? `<div class="savebar"><span>${I('save', 's')}Niezapisane zmiany w ustawieniach</span><div class="grow"></div><button class="btn" data-act="formReset">Cofnij</button><button class="btn go" data-act="saveCfg">Zapisz</button></div>` : ''}`;
+}
+
+// ---------------------------------------------------------------- ustawienia: adresy usług
+function viewSvcSet(f) {
+  const l = (S.svc || {}).list || [], free = l.filter(s => !s.machine), ms = machines().filter(m => m.name);
+  const dirty = cfgDiff(GROUPS.s);
+  return `<section class="card col" style="gap:14px"><div class="lab">Adresy usług</div>
+    <div class="mut" style="font-size:13px">Baldur otwiera adresy przed aktualizacją maszyny i po niej, i mówi, co przestało odpowiadać. Codzienne sprawdzenie pilnuje też końca certyfikatów (ostrzega od 21 dni).</div>
+    <div class="field"><label for="f-Services">Adresy, po jednym w linii: adres i maszyna</label><textarea id="f-Services" class="inp mono" rows="8" data-act="form" data-k="Services" spellcheck="false" autocapitalize="off" style="padding:10px;font-size:12.5px;line-height:1.55;resize:vertical" placeholder="films.example.com media&#10;git.example.com http://git.example.com:3000">${esc(f.Services || '')}</textarea>
+      <small>maszyna: nazwa, IP albo cały cel z reverse proxy – Baldur dopasuje ją sam</small></div>
+    <div class="field" style="max-width:420px"><label for="f-ProxyOn">Reverse proxy działa na</label><select id="f-ProxyOn" class="inp" data-act="form" data-k="ProxyOn"><option value="">– nie podano –</option>${ms.map(m => `<option value="${esc(m.name)}" data-nt ${f.ProxyOn === m.name ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}${f.ProxyOn && !ms.some(m => m.name === f.ProxyOn) ? `<option value="${esc(f.ProxyOn)}" data-nt selected>${esc(f.ProxyOn)}</option>` : ''}</select>
+      <small>po aktualizacji tej maszyny i hosta PVE Baldur sprawdzi wszystkie adresy</small></div>
+    ${l.length && !dirty ? `<div class="mut" style="font-size:12.5px">dopasowane do maszyn: ${l.length - free.length} z ${l.length}${free.length ? `<br><span>bez maszyny (tylko podgląd):</span> <span data-nt>${free.map(s => esc(s.name)).join(', ')}</span>` : ''}</div>` : ''}
+    <div class="row"><div class="grow"></div>${saveBtns('s')}</div></section>`;
 }
 
 // ---------------------------------------------------------------- ustawienia: API Proxmoxa
@@ -1913,14 +1946,29 @@ async function tfAct(kind) {
 }
 
 // ---------------------------------------------------------------- o programie
+// nowe wydanie na GitHubie – pytamy tylko po kliknięciu
+function relRow() {
+  const r = U.rel, can = isWeb() && S.self && S.self.can;
+  return `<div class="col" style="gap:8px"><div class="row"><button class="btn" data-act="relCheck" ${U.relBusy ? 'disabled' : ''}>${U.relBusy ? spin : I('sync')}Sprawdź, czy jest nowa wersja</button>
+      ${r && r.err ? `<span class="pill bad">${esc(r.err)}</span>` : r && !r.newer ? `<span class="pill ok">${I('check')}masz najnowszą wersję</span>` : !r ? '<span class="mut" style="font-size:12.5px">pyta GitHuba tylko po kliknięciu</span>' : ''}</div>
+    ${r && r.newer ? `<div class="banner okb" style="align-items:flex-start"><div class="col" style="gap:4px;flex:1 1 320px"><b>Jest nowa wersja ${esc(r.version)}</b><span class="mut" style="font-size:12.5px">${esc(r.date)}</span>${r.items.length ? `<ul style="margin:4px 0 0;padding-left:18px;color:var(--tx2);font-size:13px" data-nt>${r.items.slice(0, 8).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>
+      ${can ? `<button class="btn go" data-act="relGet" ${busy() ? 'disabled' : ''}>${I('dl')}Pobierz i zainstaluj…</button>` : `<button class="btn" data-act="relPage">Otwórz stronę wydania</button>`}</div>` : ''}</div>`;
+}
+function relGet() {
+  const name = `Baldur ${U.rel.version}`;
+  U.modal = { type: 'update', phase: 'fetch', name }; render();
+  rawCall('fetchUpdate').then(i => { if (U.modal && U.modal.type === 'update') U.modal = { type: 'update', phase: 'ready', name, info: i }; })
+    .catch(e => { U.modal = { type: 'update', phase: 'error', name, err: e.message || String(e) }; }).finally(render);
+}
 function viewAbout() {
   const self = S.self || {};
-  return `<section class="card" style="padding:34px"><div class="about"><img src="${IMG.logo}" alt="Baldur – zarządzanie serwerami">
+  return `<section class="card" style="padding:34px"><div class="about"><img src="${IMG.logo}" alt="Baldur">
     <div class="col" style="gap:16px"><div class="brand" style="padding:0">${word().replace(/class="word/g, 'style="height:44px" class="word')}</div>
       <div class="row"><span class="pill acc big">wersja ${esc(S.version)}</span>${isWeb() ? `<span class="pill ghost big">${esc(S.selfHost)} · Linux</span>` : isWindow() ? '<span class="pill ghost big">Windows · okno</span>' : '<span class="pill ghost big">podgląd</span>'}</div>
       <div style="color:var(--tx2);max-width:600px;line-height:1.6">Aktualizacje po SSH: host Proxmox VE, Proxmox Backup Server, kontenery LXC i inne maszyny z Debianem lub Ubuntu. Najjaśniejszy z bogów, którego nic nie mogło zranić – pilnuje, żeby serwery były zdrowe.</div>
       ${isWeb() ? `<div class="col" style="gap:8px"><div class="row"><button class="btn" data-act="pickFile" ${self.can ? '' : 'disabled'}>${I('ul')}Wgraj nową wersję…</button><span class="mut" style="font-size:12.5px">${self.can ? 'albo upuść paczkę baldur-server-*.tar.gz w dowolnym miejscu okna' : esc(self.why || '')}</span></div>
         <input id="upfile" type="file" accept=".gz,.tgz,application/gzip" hidden data-act="upfile"></div>` : ''}
+      ${relRow()}
       <div class="row"><button class="btn" data-act="repOpen">${I('bug')}Zgłoś błąd…</button><span class="mut" style="font-size:12.5px">przygotuje raport z ukrytymi nazwami, adresami i hasłami; Baldur sam niczego nie wysyła</span></div>
       <div class="col mut" style="font-size:12.5px;gap:3px"><span>Ultima Tytus Łukaszewicz (Blåøyne) · licencja MIT</span><span><a href="${esc(S.repo)}" target="_blank" rel="noopener" data-act="repo">${esc(S.repo.replace('https://', ''))}</a></span><span>ustawienia: ${esc(S.cfgFile)}</span><span>logi: ${esc(S.logDir)}</span></div>
     </div></div></section>
@@ -1971,6 +2019,7 @@ function uploadFile(f) {
 }
 function updateModal(m) {
   const head = `<h2>${m.phase === 'apply' ? 'Aktualizuję Baldura…' : 'Zaktualizować Baldura?'}</h2>`;
+  if (m.phase === 'fetch') return `${head}<div class="row">${spin}<span>Pobieram z GitHuba i sprawdzam ${esc(m.name)}…</span></div>`;
   if (m.phase === 'upload') return `${head}<div class="row">${spin}<span>Wysyłam i sprawdzam ${esc(m.name)} (${(m.size / 1e6).toFixed(1)} MB)…</span></div>`;
   if (m.phase === 'error') return `${head}<div class="banner badb">${esc(m.err)}</div><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Zamknij</button></div>`;
   const i = m.info;
@@ -2210,7 +2259,7 @@ document.addEventListener('click', e => {
         U.form = null; U.sel = null; U.monAt = 0; U.mon = null; render();
         // nowy token – od razu sprawdź, czy działa
         if (tokenChanged && f.PveToken) { U.apiTesting = true; U.apiTest = null; render(); call('testAPI', { cfg: f }).then(r => { U.apiTest = r; }).catch(e => { U.apiTest = { err: e.message || String(e) }; }).finally(() => { U.apiTesting = false; render(); }); }
-      });
+      }).catch(() => {}); // błąd pokazał już act()
       break;
     }
     case 'testKeys': act('testKeys'); break;
@@ -2273,6 +2322,10 @@ document.addEventListener('click', e => {
     case 'trustCert': F().PvePin = el.dataset.v; U.apiTest = null; render(); document.querySelector('[data-act=testAPI]') && document.querySelector('[data-act=testAPI]').click(); break;
     case 'formSet': F()[el.dataset.k] = el.dataset.v; render(); break;
     case 'haHelp': U.haHelp = !U.haHelp; render(); break;
+    case 'svcCheck': act('checkServices').catch(() => {}); break;
+    case 'relCheck': U.relBusy = true; U.rel = null; render(); rawCall('latestRelease').then(r => { U.rel = r; }).catch(e => { U.rel = { err: e.message || String(e) }; }).finally(() => { U.relBusy = false; render(); }); break;
+    case 'relGet': relGet(); break;
+    case 'relPage': openRepo('/releases/latest'); break;
     case 'testNotify': U.testing = true; render(); act('testNotify', { cfg: F() }, 'Powiadomienie wysłane ✓').finally(() => { U.testing = false; render(); }); break;
     case 'allChanges': U.allChanges = !U.allChanges; render(); break;
     case 'pickFile': document.getElementById('upfile').click(); break;

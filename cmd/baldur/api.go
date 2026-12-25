@@ -141,6 +141,19 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 		return a.PlanInstall(arg.Sel)
 	case "install":
 		return nil, a.Install(arg.Sel)
+	case "checkServices":
+		go a.CheckServices()
+		return nil, nil
+	case "latestRelease":
+		return selfupd.Latest(core.Repo, core.Version)
+	case "fetchUpdate":
+		if a.Mode != "web" {
+			return nil, errors.New("samoaktualizacja tylko w wersji na serwerze")
+		}
+		if a.Busy() {
+			return nil, errors.New("trwa zadanie – zaktualizuj Baldura, gdy się skończy")
+		}
+		return selfupd.Fetch(core.Repo, core.Version)
 	case "applyUpdate":
 		if a.Mode != "web" {
 			return nil, errors.New("samoaktualizacja tylko w wersji na serwerze")

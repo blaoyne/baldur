@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.1.0 · 2026-12-25
+- Service addresses (Settings): Baldur opens them before and after updating a machine and tells you what stopped responding. The list with response times is in Monitoring.
+- Expiring certificates: a warning on the dashboard from 21 days, and in the daily notification.
+- About → Check for a new version: asks GitHub only when you click, shows what is new, downloads the package, verifies its SHA-256 and installs it after you confirm.
+- New logo without Polish text, on the sign-in and About pages.
+
 ## 4.0.0 · 2026-12-25
 - First public release: source code, documentation in English and Polish, automated tests and builds.
 - “Report a bug” opens the form on GitHub. Baldur copies the masked report to the clipboard and puts only its version in the link; it sends nothing by itself.

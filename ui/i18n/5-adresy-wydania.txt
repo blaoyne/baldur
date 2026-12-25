@@ -1,0 +1,46 @@
+# adresy usług, certyfikaty, nowe wydania
+Adresy usług ¦ Service addresses ¦ Dienstadressen ¦ Direcciones de servicios
+odpowiadają wszystkie ¦ all respond ¦ alle antworten ¦ responden todas
+nie odpowiada: {#0} ¦ not responding: {0} ¦ antwortet nicht: {0} ¦ sin respuesta: {0}
+Sprawdź adresy ¦ Check addresses ¦ Adressen prüfen ¦ Comprobar direcciones
+sprawdzam adresy ¦ checking addresses ¦ prüfe Adressen ¦ comprobando direcciones
+bez przypisanej maszyny ¦ no machine assigned ¦ keiner Maschine zugeordnet ¦ sin máquina asignada
+certyfikat {0} ważny do {1} · adresów: {#2} ¦ certificate {0} valid until {1} · addresses: {2} ¦ Zertifikat {0} gültig bis {1} · Adressen: {2} ¦ certificado {0} válido hasta {1} · direcciones: {2}
+certyfikat {0} – zostało dni: {#1} · adresów: {#2} ¦ certificate {0} – days left: {1} · addresses: {2} ¦ Zertifikat {0} – verbleibende Tage: {1} · Adressen: {2} ¦ certificado {0} – días restantes: {1} · direcciones: {2}
+certyfikat {0} wygasł · adresów: {#1} ¦ certificate {0} has expired · addresses: {1} ¦ Zertifikat {0} ist abgelaufen · Adressen: {1} ¦ certificado {0} caducado · direcciones: {1}
+Baldur: kończy się certyfikat ¦ Baldur: certificate expiring ¦ Baldur: Zertifikat läuft ab ¦ Baldur: certificado a punto de caducar
+Baldur otwiera adresy przed aktualizacją maszyny i po niej, i mówi, co przestało odpowiadać. Codzienne sprawdzenie pilnuje też końca certyfikatów (ostrzega od 21 dni). ¦ Baldur opens the addresses before and after updating a machine and tells you what stopped responding. The daily check also watches certificate expiry (warns from 21 days). ¦ Baldur öffnet die Adressen vor und nach dem Update einer Maschine und meldet, was nicht mehr antwortet. Die tägliche Prüfung achtet auch auf ablaufende Zertifikate (Warnung ab 21 Tagen). ¦ Baldur abre las direcciones antes y después de actualizar una máquina y avisa de lo que dejó de responder. La comprobación diaria vigila también la caducidad de los certificados (avisa desde 21 días).
+Adresy, po jednym w linii: adres i maszyna ¦ Addresses, one per line: address and machine ¦ Adressen, eine pro Zeile: Adresse und Maschine ¦ Direcciones, una por línea: dirección y máquina
+maszyna: nazwa, IP albo cały cel z reverse proxy – Baldur dopasuje ją sam ¦ machine: name, IP or the full target from the reverse proxy – Baldur matches it itself ¦ Maschine: Name, IP oder das ganze Ziel aus dem Reverse Proxy – Baldur ordnet sie selbst zu ¦ máquina: nombre, IP o el destino completo del proxy inverso; Baldur la asocia solo
+Reverse proxy działa na ¦ Reverse proxy runs on ¦ Reverse Proxy läuft auf ¦ El proxy inverso corre en
+– nie podano – ¦ – not set – ¦ – nicht angegeben – ¦ – sin indicar –
+po aktualizacji tej maszyny i hosta PVE Baldur sprawdzi wszystkie adresy ¦ after updating this machine or the PVE host, Baldur checks all addresses ¦ nach dem Update dieser Maschine oder des PVE-Hosts prüft Baldur alle Adressen ¦ tras actualizar esta máquina o el host PVE, Baldur comprueba todas las direcciones
+dopasowane do maszyn: {#0} z {#1} ¦ matched to machines: {0} of {1} ¦ Maschinen zugeordnet: {0} von {1} ¦ asociadas a máquinas: {0} de {1}
+bez maszyny (tylko podgląd): ¦ no machine (view only): ¦ ohne Maschine (nur Anzeige): ¦ sin máquina (solo vista):
+adresy usług, linia {#0}: ma być adres i ewentualnie maszyna, np. app.example.com media ¦ service addresses, line {0}: expected an address and optionally a machine, e.g. app.example.com media ¦ Dienstadressen, Zeile {0}: erwartet wird eine Adresse und optional eine Maschine, z. B. app.example.com media ¦ direcciones de servicios, línea {0}: se espera una dirección y, si quieres, una máquina, p. ej. app.example.com media
+adresy usług: najwyżej 200 ¦ service addresses: at most 200 ¦ Dienstadressen: höchstens 200 ¦ direcciones de servicios: 200 como máximo
+{0}: adresy przed aktualizacją – odpowiada {#1} z {#2} ¦ {0}: addresses before the update – {1} of {2} respond ¦ {0}: Adressen vor dem Update – {1} von {2} antworten ¦ {0}: direcciones antes de actualizar – responden {1} de {2}
+nie odpowiadały już przed aktualizacją: {0} ¦ not responding even before the update: {0} ¦ antworteten schon vor dem Update nicht: {0} ¦ ya no respondían antes de actualizar: {0}
+{0}: adresy po aktualizacji – odpowiadają wszystkie ({#1}) ✓ ¦ {0}: addresses after the update – all respond ({1}) ✓ ¦ {0}: Adressen nach dem Update – alle antworten ({1}) ✓ ¦ {0}: direcciones tras actualizar – responden todas ({1}) ✓
+nie odpowiadają po aktualizacji: {0} ¦ not responding after the update: {0} ¦ antworten nach dem Update nicht: {0} ¦ no responden tras actualizar: {0}
+odmowa połączenia ¦ connection refused ¦ Verbindung abgelehnt ¦ conexión rechazada
+Sprawdź, czy jest nowa wersja ¦ Check for a new version ¦ Nach neuer Version suchen ¦ Buscar una versión nueva
+pyta GitHuba tylko po kliknięciu ¦ asks GitHub only when you click ¦ fragt GitHub nur auf Klick ¦ consulta GitHub solo al pulsar
+masz najnowszą wersję ¦ you have the latest version ¦ du hast die neueste Version ¦ tienes la última versión
+masz już najnowszą wersję ¦ you already have the latest version ¦ du hast schon die neueste Version ¦ ya tienes la última versión
+Jest nowa wersja {0} ¦ New version available: {0} ¦ Neue Version verfügbar: {0} ¦ Hay una versión nueva: {0}
+Pobierz i zainstaluj… ¦ Download and install… ¦ Herunterladen und installieren… ¦ Descargar e instalar…
+Otwórz stronę wydania ¦ Open the release page ¦ Release-Seite öffnen ¦ Abrir la página de la versión
+Pobieram z GitHuba i sprawdzam {0}… ¦ Downloading {0} from GitHub and checking it… ¦ {0} wird von GitHub geladen und geprüft… ¦ Descargando {0} de GitHub y comprobándolo…
+brak połączenia z GitHubem: {0} ¦ no connection to GitHub: {0} ¦ keine Verbindung zu GitHub: {0} ¦ sin conexión con GitHub: {0}
+GitHub chwilowo odmawia (za dużo zapytań z tego adresu) – spróbuj za godzinę ¦ GitHub refuses for now (too many requests from this address) – try again in an hour ¦ GitHub lehnt vorübergehend ab (zu viele Anfragen von dieser Adresse) – in einer Stunde erneut versuchen ¦ GitHub rechaza por ahora (demasiadas peticiones desde esta dirección): prueba en una hora
+na GitHubie nie ma jeszcze żadnego wydania ¦ there is no release on GitHub yet ¦ auf GitHub gibt es noch kein Release ¦ aún no hay ninguna versión en GitHub
+GitHub odpowiedział: {0} ¦ GitHub answered: {0} ¦ GitHub antwortete: {0} ¦ GitHub respondió: {0}
+nieczytelna odpowiedź GitHuba ¦ unreadable response from GitHub ¦ unlesbare Antwort von GitHub ¦ respuesta ilegible de GitHub
+w wydaniu nie ma paczki dla tego serwera albo pliku SHA256SUMS ¦ the release has no package for this server or no SHA256SUMS file ¦ im Release fehlt das Paket für diesen Server oder die Datei SHA256SUMS ¦ la versión no incluye paquete para este servidor o falta SHA256SUMS
+w SHA256SUMS nie ma sumy tej paczki ¦ SHA256SUMS has no checksum for this package ¦ SHA256SUMS enthält keine Prüfsumme für dieses Paket ¦ SHA256SUMS no contiene la suma de este paquete
+pobieranie przerwane: {0} ¦ download interrupted: {0} ¦ Download abgebrochen: {0} ¦ descarga interrumpida: {0}
+paczka jest podejrzanie duża ¦ the package is suspiciously large ¦ das Paket ist verdächtig groß ¦ el paquete es sospechosamente grande
+suma SHA-256 pobranej paczki się nie zgadza – niczego nie podmieniono ¦ the SHA-256 checksum of the package does not match – nothing was replaced ¦ die SHA-256-Prüfsumme des Pakets stimmt nicht – nichts wurde ersetzt ¦ la suma SHA-256 del paquete no coincide: no se ha sustituido nada
+wersja w paczce nie zgadza się z wydaniem – niczego nie podmieniono ¦ the version in the package does not match the release – nothing was replaced ¦ die Version im Paket passt nicht zum Release – nichts wurde ersetzt ¦ la versión del paquete no coincide con la publicada: no se ha sustituido nada
+suma SHA-256 zgodna z SHA256SUMS z wydania ¦ SHA-256 checksum matches SHA256SUMS of the release ¦ SHA-256-Prüfsumme stimmt mit SHA256SUMS des Releases überein ¦ la suma SHA-256 coincide con SHA256SUMS de la versión

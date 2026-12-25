@@ -39,6 +39,8 @@ type Config struct {
 	PublicURL  string `json:"PublicURL,omitempty"`  // adres Baldura do kliknięcia w powiadomieniu
 	// nowe w 3.15
 	TimeZone string `json:"TimeZone,omitempty"` // "Europe/Berlin"; "" = strefa systemu
+	Services string `json:"Services,omitempty"` // adresy usług, po jednym w linii: „adres maszyna”
+	ProxyOn  string `json:"ProxyOn,omitempty"`  // maszyna z reverse proxy (po jej aktualizacji sprawdzane są wszystkie adresy)
 	Lang     string `json:"Lang,omitempty"`     // pl, en, de, es – powiadomienia (i cały program w oknie Windows); w przeglądarce każde urządzenie ma swój
 	Birthday string `json:"Birthday,omitempty"` // "DD.MM" – ozdoby na Nabrzeżu
 	// nowe w 3.3 – API Proxmoxa (token): historia, zasilanie, migawki, backupy
@@ -123,7 +125,7 @@ func Load() (Config, bool, error) {
 	str("Layout", &c.Layout)
 	str("Theme", &c.Theme)
 	str("Font", &c.Font)
-	for k, p := range map[string]*string{"TimeZone": &c.TimeZone, "Birthday": &c.Birthday, "Lang": &c.Lang, "SchedOn": &c.SchedOn, "SchedAt": &c.SchedAt, "NotifyHA": &c.NotifyHA, "NotifyNtfy": &c.NotifyNtfy,
+	for k, p := range map[string]*string{"TimeZone": &c.TimeZone, "Birthday": &c.Birthday, "Lang": &c.Lang, "Services": &c.Services, "ProxyOn": &c.ProxyOn, "SchedOn": &c.SchedOn, "SchedAt": &c.SchedAt, "NotifyHA": &c.NotifyHA, "NotifyNtfy": &c.NotifyNtfy,
 		"NtfyToken": &c.NtfyToken, "PushToken": &c.PushToken, "PushUser": &c.PushUser,
 		"PveAPI": &c.PveAPI, "PveToken": &c.PveToken, "PveNode": &c.PveNode, "PvePin": &c.PvePin, "BackupSto": &c.BackupSto, "NotifyMode": &c.NotifyMode, "NotifyJobs": &c.NotifyJobs, "NotifyTerm": &c.NotifyTerm, "CtKeys": &c.CtKeys, "PublicURL": &c.PublicURL} {
 		str(k, p)

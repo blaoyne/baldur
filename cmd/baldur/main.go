@@ -89,6 +89,9 @@ func main() {
 		run = dm
 		core.FakeAPI = dm.api
 		core.ShellFunc = dm.shell
+		core.FakeProbe = demoProbe
+		cfg.Services = demoServices
+		cfg.ProxyOn = "proxy"
 		first = false
 		cfg.Pve, cfg.Pbs = "root@pve1.example.com", "root@pbs.example.com"
 		cfg.Extra = "admin@nas1.example.com"
@@ -275,12 +278,19 @@ func sendJobNotice(app *core.App, j core.Job) {
 			return
 		}
 		title, body, prio, todo := core.Summary(app.Machines())
-		if !todo && c.NotifyMode != "zawsze" {
+		certs, due := app.CertNotice()
+		if !todo && !due && c.NotifyMode != "zawsze" {
 			return
+		}
+		if len(certs) > 0 {
+			body += "\n" + strings.Join(certs, "\n")
+			if !todo {
+				title, prio = "Baldur: kończy się certyfikat", 4
+			}
 		}
 		m = notify.Msg{Title: title, Body: body, Prio: prio, Tags: []string{"baldur"}}
 	case "upgrade", "install", "tool", "reboot", "create":
-		if c.NotifyJobs != "1" {
+		if c.NotifyJobs != "1" && len(j.Broken()) == 0 { // usługa, która nie wstała po aktualizacji – zawsze
 			return
 		}
 		m = notify.Msg{Title: "Baldur: " + j.Title, Body: j.Result, Prio: 3, Tags: []string{"baldur"}}

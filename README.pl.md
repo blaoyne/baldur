@@ -1,3 +1,5 @@
+<p align="center"><img src="ui/img/login.jpg" width="280" alt="Baldur"></p>
+
 # Baldur
 
 Aktualizacje i podgląd domowego Proxmoxa na jednej stronie: host Proxmox VE, Proxmox Backup Server, kontenery LXC
@@ -12,6 +14,7 @@ i inne maszyny z Debianem albo Ubuntu. Baldur łączy się po SSH i nie instaluj
 - **Aktualizacje:** sprawdzenie, plan na sucho, snapshot przed każdym kontenerem, przebieg na żywo, wybrane pakiety, historia
 - **Bezpieczny przebieg:** tam, gdzie Baldur ma roota, aktualizacja to osobne zadanie systemd. Przeżywa zerwanie połączenia
   i restart Baldura, a nie ruszy, gdyby miała usunąć `proxmox-ve` albo `proxmox-backup-server`
+- **Usługi:** sprawdza Twoje adresy przed aktualizacją i po niej, ostrzega o kończących się certyfikatach
 - **Podgląd:** zużycie na żywo, historia z API Proxmoxa, migawki, backupy, opcje kontenerów i hosta
 - **Narzędzia:** sprzątanie, naprawa apt, dziennik, Oh My Zsh, terminal, mapa dysku, testy prędkości, kreator kontenera
 - **Powiadomienia:** Home Assistant, ntfy, Pushover

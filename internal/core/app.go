@@ -22,7 +22,7 @@ import (
 	"github.com/blaoyne/baldur/internal/sshx"
 )
 
-const Version = "4.0.0"
+const Version = "4.1.0"
 
 // Repo – strona projektu (odnośniki „O programie” i zgłoszenie błędu)
 const Repo = "https://github.com/blaoyne/baldur"
@@ -55,6 +55,8 @@ type QItem struct {
 	Started  int64    `json:"started"`
 	Finished int64    `json:"finished"`
 	Count    int      `json:"count"`
+	Pre      []string `json:"pre,omitempty"`    // adresy, które odpowiadały przed aktualizacją
+	Broken   []string `json:"broken,omitempty"` // …a po niej już nie
 }
 
 type Job struct {
@@ -71,6 +73,21 @@ type Job struct {
 	Ok       bool     `json:"ok"`
 	LogFile  string   `json:"logFile"`
 	Sched    bool     `json:"sched,omitempty"` // uruchomione przez harmonogram
+}
+
+// Broken – adresy, które przestały odpowiadać po aktualizacji
+func (j *Job) Broken() []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, q := range j.Queue {
+		for _, u := range q.Broken {
+			if !seen[u] {
+				seen[u] = true
+				out = append(out, u)
+			}
+		}
+	}
+	return out
 }
 
 func (j *Job) item(key string) *QItem {
@@ -95,6 +112,7 @@ type App struct {
 	terms    terms
 	disk     diskBox
 	speed    speedBox
+	svc      svcBox // adresy usług
 	apiC     *pveapi.Client
 	apiKey   string
 	emit     func() // „stan się zmienił” – okno pobiera State()
@@ -182,6 +200,7 @@ func New(cfg config.Config, firstRun bool, run Runner, emit func()) *App {
 	a := &App{cfg: cfg, firstRun: firstRun, run: run, emit: emit, status: map[string]*HostStatus{},
 		keyOk: map[string]string{}, ctx: ctx, cancel: cancel, log: applog.New(config.LogDir()), Mode: "window"}
 	a.loadSnap()
+	a.loadSvc()
 	return a
 }
 
@@ -219,6 +238,7 @@ func (a *App) State() json.RawMessage {
 		"shell":      ShellFunc != nil,
 		"disk":       a.diskState(),
 		"speed":      a.speedState(),
+		"svc":        a.svcStateLocked(),
 		"job":        a.job,
 		"keyOk":      a.keyOk,
 		"targets":    a.cfg.Targets(),
@@ -766,6 +786,7 @@ func (a *App) doCheck(j *Job) {
 	if bad > 0 {
 		res += fmt.Sprintf(" · %d z błędem", bad)
 	}
+	a.CheckServices() // przed końcem zadania – powiadomienie ma wtedy aktualne daty certyfikatów
 	a.endJob(j, bad == 0, res)
 }
 
@@ -1151,6 +1172,20 @@ func (a *App) runQueue(j *Job, pick []*Machine, mode string, lists map[string]st
 				at = a.remoteRunning(host, arg)
 			}
 		}
+		var pre []string
+		if mode != "tool" {
+			if at == "" {
+				pre = a.svcBefore(j, m)
+			}
+			a.mu.Lock()
+			if q := j.item(m.Key); q != nil {
+				if at != "" { // podpięcie do trwającego zadania: stan sprzed niego zapisany w kolejce
+					pre = q.Pre
+				}
+				q.Pre = pre
+			}
+			a.mu.Unlock()
+		}
 		a.saveJob(j, pick, mode, lists, i, done, at)
 		var r []*Machine
 		ev := a.liveEvents(j, m.Target, false)
@@ -1185,6 +1220,16 @@ func (a *App) runQueue(j *Job, pick []*Machine, mode string, lists map[string]st
 		}
 		a.mu.Unlock()
 		done = append(done, r...)
+		if broken := a.svcAfter(j, m, pre); len(broken) > 0 {
+			a.mu.Lock()
+			if q := j.item(m.Key); q != nil {
+				q.Broken = broken
+			}
+			a.mu.Unlock()
+		}
+		if a.ctx.Err() != nil {
+			return
+		}
 	}
 	a.clearJob()
 	a.mu.Lock()
@@ -1274,7 +1319,11 @@ func (a *App) runQueue(j *Job, pick []*Machine, mode string, lists map[string]st
 	if reboot > 0 {
 		res += fmt.Sprintf(" · %d czeka na restart", reboot)
 	}
-	a.endJob(j, bad == 0, res)
+	broken := j.Broken()
+	if len(broken) > 0 {
+		res += " · nie odpowiadają po aktualizacji: " + a.svcNames(broken)
+	}
+	a.endJob(j, bad == 0 && len(broken) == 0, res)
 	go a.Refresh()
 }
 
@@ -1580,6 +1629,9 @@ func (a *App) SaveConfig(c config.Config) error {
 		c.Layout = "lista"
 	}
 	c = a.ResolveSecrets(c)
+	if _, err := ParseServices(c.Services); err != nil {
+		return err
+	}
 	if c.PveAPI != "" && !strings.HasPrefix(c.PveAPI, "https://") {
 		return errors.New("adres API Proxmoxa ma wyglądać tak: https://pve1.example.com:8006")
 	}
@@ -1628,6 +1680,9 @@ func (a *App) SaveConfig(c config.Config) error {
 	}
 	a.mu.Unlock()
 	ApplyTimeZone(c.TimeZone)
+	if old.Services != c.Services {
+		go a.CheckServices()
+	}
 	err := c.Save()
 	a.changed()
 	return err

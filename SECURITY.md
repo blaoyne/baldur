@@ -24,9 +24,11 @@ Baldur gets your servers. So:
 
 ## What leaves your network
 
-Baldur has no telemetry and does not check for new versions. It connects out only for features you use:
+Baldur has no telemetry. It connects out only for features you use:
 
 - notifications: ntfy, Pushover or your Home Assistant
+- new versions: `github.com`, only when you click “Check for a new version”; the package must match the SHA-256 in the release
+- service addresses: the addresses you list in Settings, before and after updates and once a day
 - speed tests: Ookla, Hetzner, Cloudflare
 - Oh My Zsh: `github.com`, from the chosen machine
 - weather in the Quayside layout: your browser asks Open-Meteo, only after you allow location

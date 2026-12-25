@@ -690,3 +690,13 @@ tr.rowdet>td{background:var(--card2);padding:4px 14px 14px!important;border-top:
 .modal.rep{width:min(880px,100%)}
 .modal.rep textarea{width:100%;height:min(48vh,460px);font-size:12px;line-height:1.5;resize:vertical;white-space:pre-wrap;padding:10px 12px}
 .toast .linkbtn{margin-left:8px;text-decoration:underline;color:inherit}
+
+/* adresy usług */
+.svc{display:inline-flex;align-items:center;gap:8px;padding:6px 11px;border:1px solid var(--line2);border-radius:9px;background:var(--card);color:var(--tx);text-decoration:none;font-size:13px;max-width:100%}
+.svc:hover{border-color:var(--mut)}
+.svc i{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}
+.svc b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.svc span{font-size:12px;white-space:nowrap}
+.svc.ok i{background:var(--ok)}
+.svc.down{border-color:color-mix(in srgb,var(--bad) 50%,var(--line2));background:var(--badbg)}
+.svc.down i{background:var(--bad)}.svc.down span{color:var(--bad)}
