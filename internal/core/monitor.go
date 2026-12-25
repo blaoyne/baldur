@@ -79,7 +79,8 @@ type MonState struct {
 	Items []*MonItem `json:"items"`
 	Error string     `json:"error,omitempty"`
 	Vault *MonVault  `json:"vault,omitempty"`
-	API   bool       `json:"api"` // jest token – karta maszyny działa
+	WAN   *float64   `json:"wan,omitempty"` // ping hosta do Internetu w ms; -1 = brak odpowiedzi, brak pola = nie mierzono
+	API   bool       `json:"api"`           // jest token – karta maszyny działa
 }
 
 type monPrev struct {
@@ -94,8 +95,8 @@ type monitor struct {
 	hist  map[string][]MonPoint
 }
 
-// Monitor – świeży stan (najwyżej co 8 s naprawdę pyta Proxmoxa; częstsze wywołania dostają ostatni)
-func (a *App) Monitor() (MonState, error) {
+// Monitor – wan: zmierz też ping do Internetu (tylko nabrzeże go pokazuje). Świeży stan (najwyżej co 8 s naprawdę pyta Proxmoxa; częstsze wywołania dostają ostatni)
+func (a *App) Monitor(wan bool) (MonState, error) {
 	a.mu.Lock()
 	if a.mon == nil {
 		a.mon = &monitor{prev: map[string]monPrev{}, hist: map[string][]MonPoint{}}
@@ -137,7 +138,8 @@ func (a *App) Monitor() (MonState, error) {
 		return MonState{}, errors.New("Proxmox odpowiedział czymś, czego Baldur nie rozumie")
 	}
 	// ruch sieciowy hosta: /cluster/resources go nie podaje – liczniki fizycznych kart z /sys (to samo połączenie SSH)
-	if rx, tx, ok := a.nodeNet(ctx, pve); ok {
+	rx, tx, rtt, ok := a.nodeNet(ctx, pve, wan)
+	if ok {
 		for i := range raw {
 			if raw[i].Type == "node" {
 				raw[i].NetIn, raw[i].NetOut = rx, tx
@@ -148,7 +150,7 @@ func (a *App) Monitor() (MonState, error) {
 
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	st := MonState{At: now.Unix(), Items: []*MonItem{}, API: a.cfg.PveToken != "" || FakeAPI != nil}
+	st := MonState{At: now.Unix(), Items: []*MonItem{}, WAN: rtt, API: a.cfg.PveToken != "" || FakeAPI != nil}
 	for _, r := range raw {
 		if r.Template.String() == "1" {
 			continue
@@ -208,15 +210,33 @@ func (a *App) Monitor() (MonState, error) {
 
 const nodeNetCmd = `for i in /sys/class/net/*; do [ -e "$i/device" ] && echo "@net ${i##*/} $(cat $i/statistics/rx_bytes) $(cat $i/statistics/tx_bytes)"; done; true`
 
+// pingCmd – trzy szybkie pingi z hosta do 1.1.1.1, a gdy milczy, do 8.8.8.8; bez programu ping nie wypisuje nic
+const pingCmd = `
+if command -v ping >/dev/null 2>&1; then
+	p() { ping -n -q -c 3 -i 0.2 -W 1 "$1" 2>/dev/null | sed -n 's#^r[a-z-]* min/avg[^=]*= [^/]*/\([0-9.]*\)/.*#\1#p'; }
+	r=$(p 1.1.1.1); [ -n "$r" ] || r=$(p 8.8.8.8)
+	echo "@rtt ${r:--1}"
+fi; true`
+
 // nodeNet – suma bajtów odebranych i wysłanych przez fizyczne karty sieciowe hosta PVE
-func (a *App) nodeNet(ctx context.Context, pve string) (rx, tx float64, ok bool) {
+func (a *App) nodeNet(ctx context.Context, pve string, wan bool) (rx, tx float64, rtt *float64, ok bool) {
 	if pve == "" {
-		return 0, 0, false
+		return 0, 0, nil, false
 	}
-	c, cancel := context.WithTimeout(ctx, 6*time.Second)
+	cmd := nodeNetCmd
+	if wan {
+		cmd += pingCmd
+	}
+	c, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	_, err := a.run.Run(c, pve, nodeNetCmd, nil, func(l string) {
+	_, err := a.run.Run(c, pve, cmd, nil, func(l string) {
 		f := strings.Fields(l)
+		if len(f) == 2 && f[0] == "@rtt" {
+			if v, err := strconv.ParseFloat(f[1], 64); err == nil {
+				rtt = &v
+			}
+			return
+		}
 		if len(f) != 4 || f[0] != "@net" {
 			return
 		}
@@ -226,5 +246,5 @@ func (a *App) nodeNet(ctx context.Context, pve string) (rx, tx float64, ok bool)
 			rx, tx, ok = rx+r, tx+t, true
 		}
 	})
-	return rx, tx, ok && err == nil
+	return rx, tx, rtt, ok && err == nil
 }

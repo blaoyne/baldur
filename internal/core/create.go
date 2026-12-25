@@ -32,14 +32,14 @@ type CreateInfo struct {
 }
 
 const createInfoCmd = `n=$(hostname)
-j() { pvesh get "$@" --output-format json 2>/dev/null | tr -d '\n'; echo; }
-echo "@j nextid $(j /cluster/nextid)"
-echo "@j rstore $(j /nodes/$n/storage --content rootdir --enabled 1)"
-echo "@j bridges $(j /nodes/$n/network --type any_bridge)"
-echo "@j jobs $(j /cluster/backup)"
-echo "@j res $(j /cluster/resources --type vm)"
+j() { printf '@j %s ' "$1"; shift; pvesh get "$@" --output-format json 2>/dev/null | tr -d '\n'; printf '\n'; }
+j nextid /cluster/nextid
+j rstore /nodes/$n/storage --content rootdir --enabled 1
+j bridges /nodes/$n/network --type any_bridge
+j jobs /cluster/backup
+j res /cluster/resources --type vm
 for s in $(pvesh get /nodes/$n/storage --content vztmpl --enabled 1 --output-format json 2>/dev/null | grep -o '"storage":"[^"]*"' | cut -d'"' -f4); do
-	echo "@j tmpl $(j /nodes/$n/storage/$s/content --content vztmpl)"
+	j tmpl /nodes/$n/storage/$s/content --content vztmpl
 done
 grep -h '^net[0-9]*:' /etc/pve/lxc/*.conf 2>/dev/null | grep -o 'ip=[0-9.]*' | sed 's/^ip=/@ip /'
 true`

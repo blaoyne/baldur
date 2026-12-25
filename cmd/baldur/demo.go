@@ -143,22 +143,8 @@ func (d *demo) Run(ctx context.Context, spec, cmd string, stdin []byte, out func
 		out("@end")
 		return 0, nil
 	}
-	if strings.Contains(cmd, "/dns --output-format json") {
-		out("@name pve1")
-		out(`@j dns {"dns1":"192.168.50.1","dns2":"1.1.1.1","search":"example.com"}`)
-		out(`@j time {"timezone":"Europe/Berlin","time":1798143000,"localtime":1798146600}`)
-		out(`@j config {"description":"Główny host domowy","digest":"x"}`)
-		return 0, nil
-	}
 	if strings.Contains(cmd, "pvesh set /nodes/") {
 		d.sleep(ctx, 500)
-		return 0, nil
-	}
-	if strings.Contains(cmd, "/config --output-format json") {
-		out(`@j config {"arch":"amd64","cores":2,"features":"nesting=1","hostname":"docker","memory":4096,"swap":512,"net0":"name=eth0,bridge=vmbr0,gw=192.168.50.1,hwaddr=BC:24:11:AA:BB:CC,ip=192.168.50.52/24,type=veth","onboot":1,"rootfs":"local-zfs:subvol-102-disk-0,size=32G","startup":"order=2","tags":"prod","description":"SolViking – stary serwer","unprivileged":1}`)
-		out(`@j status {"status":"running"}`)
-		out(`@j bridges [{"iface":"vmbr0"},{"iface":"vmbr1"}]`)
-		out("@cpus 12")
 		return 0, nil
 	}
 	if strings.HasPrefix(cmd, "pct set ") || strings.HasPrefix(cmd, "pct resize ") {
@@ -168,7 +154,7 @@ func (d *demo) Run(ctx context.Context, spec, cmd string, stdin []byte, out func
 		}
 		return 0, nil
 	}
-	if strings.Contains(cmd, "@j nextid") {
+	if strings.Contains(cmd, "/cluster/nextid") {
 		d.sleep(ctx, 500)
 		for _, l := range []string{
 			`@j nextid "120"`,
@@ -213,6 +199,9 @@ func (d *demo) Run(ctx context.Context, spec, cmd string, stdin []byte, out func
 		s := float64(time.Now().Unix())
 		out(fmt.Sprintf("@net enp8s0 %.0f %.0f", s*180000+math.Sin(s/40)*9e6, s*42000))
 		out(fmt.Sprintf("@net eno4 %.0f %.0f", s*30000, s*15000+math.Sin(s/25)*2e6))
+		if strings.Contains(cmd, "ping") {
+			out(fmt.Sprintf("@rtt %.3f", 12+2*math.Sin(s/30)))
+		}
 		return 0, nil
 	}
 	if strings.HasPrefix(cmd, "pvesh get /cluster/resources") {
@@ -765,6 +754,14 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 		})
 	case p == "/cluster/backup-info/not-backed-up":
 		return js([]map[string]any{{"vmid": 103, "name": "dns", "type": "lxc"}, {"vmid": 105, "name": "vpn", "type": "lxc"}})
+	case strings.HasSuffix(p, "/config") && len(parts) == 5 && method == "GET":
+		return json.RawMessage(`{"arch":"amd64","cores":2,"features":"nesting=1","hostname":"docker","memory":4096,"swap":512,"net0":"name=eth0,bridge=vmbr0,gw=192.168.50.1,hwaddr=BC:24:11:AA:BB:CC,ip=192.168.50.52/24,type=veth","onboot":1,"rootfs":"local-zfs:subvol-102-disk-0,size=32G","startup":"order=2","tags":"prod","description":"Usługi domowe\n\nkopia co noc\n","unprivileged":1}`), nil
+	case strings.HasSuffix(p, "/dns"):
+		return js(map[string]string{"dns1": "192.168.50.1", "dns2": "1.1.1.1", "search": "example.com"})
+	case strings.HasSuffix(p, "/time"):
+		return js(map[string]any{"timezone": "Europe/Berlin", "time": now, "localtime": now + 3600})
+	case strings.HasSuffix(p, "/config") && len(parts) == 3 && method == "GET":
+		return js(map[string]string{"description": "Główny host domowy", "digest": "x"})
 	case strings.HasSuffix(p, "/status/current"):
 		return js(map[string]any{"status": "running"})
 	case strings.HasSuffix(p, "/storage") && method == "GET":

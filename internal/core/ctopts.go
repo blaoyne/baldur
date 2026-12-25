@@ -1,16 +1,15 @@
 package core
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 )
 
 // Opcje kontenera LXC: odczyt (pvesh … /config) i zmiana (pct set / pct resize) przez SSH na hoście PVE.
@@ -90,11 +89,11 @@ func kvJoin(first string, kv map[string]string, order []string) string {
 	return strings.Join(out, ",")
 }
 
-const ctOptsCmd = `n=$(hostname)
-echo "@j config $(pvesh get /nodes/$n/lxc/%d/config --output-format json 2>&1)"
-echo "@j status $(pvesh get /nodes/$n/lxc/%d/status/current --output-format json 2>/dev/null)"
-echo "@j bridges $(pvesh get /nodes/$n/network --type any_bridge --output-format json 2>/dev/null)"
-echo "@cpus $(nproc)"`
+func ctParts(id int) []pvePart {
+	p := "/lxc/" + strconv.Itoa(id)
+	return []pvePart{{name: "config", path: p + "/config"}, {name: "status", path: p + "/status/current"},
+		{name: "bridges", path: "/network"}, {name: "node", path: "/status", extra: true}}
+}
 
 func parseCtOpts(id int, lines []string) (*CtOpts, error) {
 	o := &CtOpts{ID: id, Bridges: []string{}}
@@ -157,10 +156,23 @@ func parseCtOpts(id int, lines []string) (*CtOpts, error) {
 			if json.Unmarshal([]byte(js), &c) == nil {
 				o.Running = c["status"] == "running"
 			}
+		case "node":
+			var c struct {
+				CPU struct {
+					CPUs int `json:"cpus"`
+				} `json:"cpuinfo"`
+			}
+			if json.Unmarshal([]byte(js), &c) == nil && c.CPU.CPUs > 0 {
+				o.HostCPUs = c.CPU.CPUs
+			}
 		case "bridges":
 			var b []map[string]any
 			if json.Unmarshal([]byte(js), &b) == nil {
 				for _, x := range b {
+					// karty fizyczne, bondy i VLAN-y nie nadają się na bridge kontenera
+					if ty, _ := x["type"].(string); ty != "" && ty != "bridge" && ty != "OVSBridge" && ty != "vnet" {
+						continue
+					}
 					if i, _ := x["iface"].(string); i != "" {
 						o.Bridges = append(o.Bridges, i)
 					}
@@ -172,6 +184,10 @@ func parseCtOpts(id int, lines []string) (*CtOpts, error) {
 	if !got {
 		return nil, errors.New("brak odpowiedzi z hosta Proxmox")
 	}
+	if o.Bridge != "" && !slices.Contains(o.Bridges, o.Bridge) { // obecny musi być na liście, nawet gdy hosta nie udało się o nią zapytać
+		o.Bridges = append(o.Bridges, o.Bridge)
+		sort.Strings(o.Bridges)
+	}
 	return o, nil
 }
 
@@ -179,10 +195,8 @@ func (a *App) ctOptsRead(id int) (*CtOpts, error) {
 	if id < 100 || id > 999999999 {
 		return nil, errors.New("nieprawidłowy numer kontenera")
 	}
-	ctx, cancel := context.WithTimeout(a.ctx, 25*time.Second)
-	defer cancel()
-	var lines []string
-	if _, err := a.run.Run(ctx, a.cfg.Pve, fmt.Sprintf(ctOptsCmd, id, id), nil, func(l string) { lines = append(lines, l) }); err != nil {
+	lines, err := a.pveRead(ctParts(id))
+	if err != nil {
 		return nil, err
 	}
 	return parseCtOpts(id, lines)

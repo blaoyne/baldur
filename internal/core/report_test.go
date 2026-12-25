@@ -73,7 +73,7 @@ func TestFirstRunEmpty(t *testing.T) {
 	if err := a.Check(); err == nil {
 		t.Fatal("sprawdzanie bez adresu hosta ruszyło")
 	}
-	if _, err := a.Monitor(); err == nil {
+	if _, err := a.Monitor(true); err == nil {
 		t.Fatal("monitoring bez adresu hosta ruszył")
 	}
 }

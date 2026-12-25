@@ -441,7 +441,7 @@ tr.kern td{color:var(--mut)}
 .qhost{display:flex;flex-wrap:wrap;gap:10px 30px;margin-left:auto}
 .qhost div{font-size:13px;color:#c9e0de}.qhost b{display:block;font-size:19px;line-height:1.2;color:#fff;font-family:var(--mono);font-weight:600}
 .qrow{overflow-x:auto;scrollbar-width:thin}
-.houses{display:grid;--lab:104px;align-items:end;padding:6px 0 0}
+.houses{display:grid;--lab:80px;align-items:end;padding:6px 0 0}
 .houses>*{min-width:0}
 .houses button{all:unset;cursor:pointer;display:block;text-align:center}
 .houses button:not([data-act]){cursor:default}
@@ -707,7 +707,7 @@ tr.rowdet>td{background:var(--card2);padding:4px 14px 14px!important;border-top:
 .seg.flags button.on{box-shadow:0 0 0 2px var(--sec)}
 .flag{width:30px;height:20px;border-radius:3px;display:block;box-shadow:0 0 0 1px color-mix(in srgb,var(--tx) 22%,transparent)}
 .flag.auto{width:22px;height:22px;box-shadow:none}
-@media (max-width:700px){.optwin .owhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.optwin .grow{display:none}.optwin .owhead .btn{grid-area:1/2}.optwin .owhead .mut{grid-column:1/-1}.optwin .owfoot .mut{flex-basis:100%}.optwin .owfoot .btn{flex:1}.optwin .owhead,.optwin .owbody,.optwin .owfoot{padding-left:14px;padding-right:14px}}
+@media (max-width:700px){.optwin .owhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.optwin .grow{display:none}.optwin .owhead .btn.ico{grid-area:1/2}.optwin .owhead .pvelink{grid-column:1/-1;justify-self:start}.optwin .owhead .mut{grid-column:1/-1}.optwin .owfoot .mut{flex-basis:100%}.optwin .owfoot .btn{flex:1}.optwin .owhead,.optwin .owbody,.optwin .owfoot{padding-left:14px;padding-right:14px}}
 
 /* menu: klik w puste miejsce paska też je zwija */
 .side{cursor:pointer}
@@ -727,13 +727,8 @@ tr.rowdet>td{background:var(--card2);padding:4px 14px 14px!important;border-top:
 .qpve{text-align:center}
 .houses .qpve>button svg{max-height:300px}
 :root[data-dense] .houses .qpve>button svg{max-height:250px}
-.houses .qpve .hlab{padding:21px 6px 0}
-.houses .qcel{width:100%}.houses .qcel svg{height:52px;width:100%}
-.houses .qpt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:24px}
-.houses .qpt .hname{display:inline;padding:0}
-.houses .qp{color:#c9b8f7;margin-left:12px}
-.houses .qcel[data-act]:hover rect:first-child{stroke:#caa57a}
-.qwan{fill:#fff;font:700 9px var(--sans)}
+.houses .qp{color:#c9b8f7}
+.houses .qcel[data-act]:hover .qst{fill:#6d7a83}
 .win{fill:#8fdcff}.wout{fill:#ffb066}
 .led{animation:led 1s steps(2) infinite}
 @keyframes led{0%{opacity:1}100%{opacity:.2}}
@@ -741,5 +736,17 @@ tr.rowdet>td{background:var(--card2);padding:4px 14px 14px!important;border-top:
 /* pas ziemi biegnie też pod pustym końcem rzędu */
 .houses{background:linear-gradient(#caa57a 0 5px,#0f3b43 5px) left bottom/100% var(--lab) no-repeat}
 .houses .hlab{white-space:nowrap}
-.quay .wsun,.quay .wmoon{left:46%;right:auto}
-.houses .qpt{font-size:12.5px}.houses .qp{margin-left:8px}
+.quay .wsun,.quay .wmoon{left:40%;right:auto}
+.wmoon.dim{opacity:.72;filter:drop-shadow(0 0 9px rgba(241,239,228,.45))}
+/* klikalne kafelki podsumowania */
+button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
+button.tile:hover{border-color:var(--accline);background:var(--hover)}
+button.tile:focus-visible{outline:2px solid var(--accline);outline-offset:2px}
+/* okno pomiaru prędkości na karcie maszyny */
+.modal.spwin{width:min(720px,100%);padding:0;gap:0;position:relative}
+.spwin .spcard{border:0;margin:0;padding:18px 20px}
+.spwin .spcard>.row:first-child{padding-right:44px}
+.spwin .spx{position:absolute;right:16px;top:17px}
+.qms{font:700 7px var(--mono)}
+/* stare wykresy zostają przygaszone, dopóki nie przyjdą nowe */
+.gch{display:contents}.gch.old>*{opacity:.4;transition:opacity .15s}

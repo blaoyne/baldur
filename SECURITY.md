@@ -31,4 +31,5 @@ Baldur has no telemetry. It connects out only for features you use:
 - service addresses: the addresses you list in Settings, before and after updates and once a day
 - speed tests: Ookla, Hetzner, Cloudflare
 - Oh My Zsh: `github.com`, from the chosen machine
+- ping in the Quayside layout: while it is on screen, the Proxmox host pings 1.1.1.1 (or 8.8.8.8 if that is silent) about every 10 seconds
 - weather in the Quayside layout: your browser asks Open-Meteo, only after you allow location

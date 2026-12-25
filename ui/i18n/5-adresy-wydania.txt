@@ -82,9 +82,20 @@ przeglądarka może zapytać o dostęp do sieci lokalnej ¦ the browser may ask 
 trwa backup ¦ backup running ¦ Backup läuft ¦ backup en curso
 okna: zajęty RAM ¦ windows: RAM in use ¦ Fenster: belegter RAM ¦ ventanas: RAM en uso
 dym: CPU ¦ smoke: CPU ¦ Rauch: CPU ¦ humo: CPU
-skrzynie: zajęte miejsce na kopie ¦ chests: backup space in use ¦ Truhen: belegter Backup-Platz ¦ cofres: espacio de copias ocupado
+fioletowe okienka: zajęte miejsce na kopie ¦ violet windows: backup space in use ¦ violette Fenster: belegter Backup-Platz ¦ ventanas violetas: espacio de copias ocupado
 Ruch na karcie sieciowej hosta: Internet i sieć domowa razem. Dioda = maszyna. ¦ Traffic on the host's network card: Internet and home network together. One LED = one machine. ¦ Verkehr auf der Netzwerkkarte des Hosts: Internet und Heimnetz zusammen. Eine LED = eine Maschine. ¦ Tráfico en la tarjeta de red del host: Internet y red local juntos. Un LED = una máquina.
 Piwnica: Proxmox Backup Server ¦ Cellar: Proxmox Backup Server ¦ Keller: Proxmox Backup Server ¦ Sótano: Proxmox Backup Server
 do maszyny ¦ to the machine ¦ zur Maschine ¦ hacia la máquina
 z maszyny ¦ from the machine ¦ von der Maschine ¦ desde la máquina
 zajęte {0}% ¦ {0}% used ¦ {0} % belegt ¦ {0} % ocupado
+Pokaż poprawki bezpieczeństwa ¦ Show security updates ¦ Sicherheitsupdates anzeigen ¦ Ver actualizaciones de seguridad
+Przejdź do restartów ¦ Go to restarts ¦ Zu den Neustarts ¦ Ir a los reinicios
+Prędkość ¦ Speed ¦ Tempo ¦ Velocidad
+Prędkość {0} ¦ Speed {0} ¦ Tempo {0} ¦ Velocidad {0}
+Mierzy łącze tej maszyny do Internetu (ok. pół minuty) ¦ Measures this machine's Internet connection (about half a minute) ¦ Misst die Internetverbindung dieser Maschine (etwa eine halbe Minute) ¦ Mide la conexión a Internet de esta máquina (medio minuto aprox.)
+wymaga uwagi ¦ needs attention ¦ braucht Aufmerksamkeit ¦ requiere atención
+są aktualizacje ¦ updates available ¦ Updates verfügbar ¦ hay actualizaciones
+w porządku ¦ all good ¦ alles in Ordnung ¦ todo en orden
+Otwórz w Proxmoxie ¦ Open in Proxmox ¦ In Proxmox öffnen ¦ Abrir en Proxmox
+Ping z hosta do Internetu: {0} ms ¦ Ping from the host to the Internet: {0} ms ¦ Ping vom Host ins Internet: {0} ms ¦ Ping del host a Internet: {0} ms
+Internet nie odpowiada na ping z hosta ¦ the Internet does not answer a ping from the host ¦ Internet antwortet nicht auf Ping vom Host ¦ Internet no responde al ping desde el host

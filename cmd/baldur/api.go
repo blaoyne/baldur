@@ -106,9 +106,9 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 	case "prepareHost":
 		return nil, a.PrepareHost(arg.Target, arg.Password)
 	case "monitor":
-		return a.Monitor()
+		return a.Monitor(arg.Kind == "wan")
 	case "guest":
-		return a.Guest(arg.Kind, arg.ID, arg.Range)
+		return a.Guest(arg.Kind, arg.ID, arg.Range, arg.Act)
 	case "guestAction":
 		upid, err := a.GuestAction(arg.Kind, arg.ID, arg.Act, arg.Snap, arg.Start)
 		return map[string]string{"upid": upid}, err

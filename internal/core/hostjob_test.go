@@ -107,7 +107,7 @@ func TestResumeAfterRestart(t *testing.T) {
 	}
 	// drugi start w czasie, gdy zadanie trwa, nie rusza (blokada na hoście)
 	b := New(a.cfg, false, r, nil)
-	defer b.Close()
+	defer func() { waitIdle(b); b.Close() }()
 	if !b.ResumeJob() {
 		t.Fatal("nie było czego wznawiać")
 	}

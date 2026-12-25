@@ -205,7 +205,7 @@ window.onBaldurState = st => {
   lastVersion = st.version;
   const wasSpeed = S && S.speed && S.speed.running;
   S = st;
-  if (wasSpeed && !(S.speed && S.speed.running) && U.view === 'siec') spLoad(); // pomiar się skończył
+  if (wasSpeed && !(S.speed && S.speed.running) && (U.view === 'siec' || U.spWin)) spLoad(); // pomiar się skończył
   if (first) { applyTheme(); applyFont(); viewRestore(); if (S.firstRun) U.view = 'ustawienia'; }
   if (U.modal && U.modal.type === 'update' && U.modal.phase === 'apply' && S.version === U.modal.info.version) { U.modal = null; toast('Baldur ' + S.version + ' działa ✓', true); }
   // świeży kontener chodzi zwykle w UTC: gdy strefy jeszcze nie ustawiono, Baldur dostaje ją z tej przeglądarki
@@ -504,7 +504,7 @@ function render() {
   else if (lay === 'karty' && !U.jobShown) html = `<div class="app"><main class="main">${headerB()}${body}</main></div>`;
   else html = `<div class="app">${side()}<main class="main">${body}</main></div>`;
   html += taskPanel();
-  html += optsWin();
+  html += optsWin() + speedWin();
   if (U.modal) html += modal();
   if (U.drop) html += dropOverlay();
   if (U.toast) html += `<div class="toast ${U.toast.ok ? 'ok' : ''}" role="status">${esc(U.toast.msg)}${U.toast.ok ? '' : ' <button class="linkbtn" data-act="repOpen">Zgłoś błąd</button>'}</div>`;
@@ -640,12 +640,15 @@ function headPills() {
     ${S.cfg.SchedOn === '1' ? `<span class="pill ghost" title="codzienne sprawdzenie (czas serwera ${esc(S.serverTZ || '')})">${I('rot')}codziennie ${esc(S.cfg.SchedAt)}</span>` : ''}
     ${S.refreshing ? `<span class="pill ghost">${spin}odświeżam stan</span>` : st.length ? (bad ? `<span class="pill bad">${I('x')}${bad} bez połączenia</span>` : `<span class="pill acc">● wszystkie maszyny odpowiadają</span>`) : ''}`;
 }
+// kafelek podsumowania; niezerowy prowadzi tam, gdzie widać szczegóły
+const TILETIP = { pakiety: 'Pokaż pakiety', bezp: 'Pokaż poprawki bezpieczeństwa', restarty: 'Przejdź do restartów' };
+const tileTag = (to, n, cls, body) => n > 0 ? `<button class="card tile ${cls}" data-act="tile" data-v="${to}" title="${TILETIP[to]}">${body}</button>` : `<div class="card tile ${cls}">${body}</div>`;
 function tiles(t) {
   return `<section class="tiles" aria-label="Podsumowanie">
     <div class="card tile"><div class="ti">${I('up')}</div><div><div class="lab">Do aktualizacji</div><div class="v">${t.n} <small>z ${t.all}</small></div></div></div>
-    <div class="card tile plain"><div class="ti">${I('box')}</div><div><div class="lab">Pakiety</div><div class="v">${t.pk}</div></div></div>
-    <div class="card tile ${t.sec ? 'warn' : 'plain'}"><div class="ti">${I('shield')}</div><div><div class="lab ${t.sec ? 'sec' : ''}">Bezpieczeństwa</div><div class="v ${t.sec ? 'sec' : ''}">${t.sec}</div></div></div>
-    <div class="card tile ${t.reboot ? 'rb' : 'plain'}"><div class="ti">${I('rot')}</div><div><div class="lab">Czeka na restart</div><div class="v ${t.reboot ? 'sec' : 'ok'}">${t.reboot}</div></div></div>
+    ${tileTag('pakiety', t.pk, 'plain', `<div class="ti">${I('box')}</div><div><div class="lab">Pakiety</div><div class="v">${t.pk}</div></div>`)}
+    ${tileTag('bezp', t.sec, t.sec ? 'warn' : 'plain', `<div class="ti">${I('shield')}</div><div><div class="lab ${t.sec ? 'sec' : ''}">Bezpieczeństwa</div><div class="v ${t.sec ? 'sec' : ''}">${t.sec}</div></div>`)}
+    ${tileTag('restarty', t.reboot, t.reboot ? 'rb' : 'plain', `<div class="ti">${I('rot')}</div><div><div class="lab">Czeka na restart</div><div class="v ${t.reboot ? 'sec' : 'ok'}">${t.reboot}</div></div>`)}
   </section>`;
 }
 
@@ -731,8 +734,8 @@ function viewPhone() {
   }).join('');
   return `${checkBanner()}<section class="tiles" aria-label="Podsumowanie">
       <div class="card tile"><div class="lab">Do akt.</div><div class="v">${t.n}</div></div>
-      <div class="card tile ${t.sec ? 'warn' : ''}"><div class="lab ${t.sec ? 'sec' : ''}">Bezp.</div><div class="v ${t.sec ? 'sec' : ''}">${t.sec}</div></div>
-      <div class="card tile"><div class="lab">Restart</div><div class="v ${t.reboot ? 'sec' : 'ok'}">${t.reboot}</div></div></section>
+      ${tileTag('bezp', t.sec, t.sec ? 'warn' : '', `<div class="lab ${t.sec ? 'sec' : ''}">Bezp.</div><div class="v ${t.sec ? 'sec' : ''}">${t.sec}</div>`)}
+      ${tileTag('restarty', t.reboot, '', `<div class="lab">Restart</div><div class="v ${t.reboot ? 'sec' : 'ok'}">${t.reboot}</div>`)}</section>
     <div class="mcards">${cards || '<div class="card empty">Brak wyników – sprawdź aktualizacje (przycisk na górze).</div>'}</div>
     ${t.n ? `<div class="pbtn"><button class="btn go" data-act="upgradeSel" ${b || !sel.size ? 'disabled' : ''}>${I('up')}Aktualizuj zaznaczone (${sel.size})</button></div>` : ''}`;
 }
@@ -1091,8 +1094,9 @@ function monPoll(force) {
   if (!['monitoring', 'maszyna', 'siec', 'pulpit'].includes(U.view) || document.visibilityState === 'hidden') return;
   if (U.monBusy || (!force && U.mon && Date.now() - U.monAt < 9500)) return;
   U.monBusy = true;
-  call('monitor').then(r => { U.mon = r; U.monErr = ''; }).catch(e => { U.monErr = e.message || String(e); })
-    .finally(() => { U.monBusy = false; U.monAt = Date.now(); if (['monitoring', 'siec', 'pulpit'].includes(U.view)) render(); });
+  const wan = U.view === 'pulpit' && S.cfg.Layout === 'nabrzeze' && !isPhone(); // ping tylko tam, gdzie widać LCD
+  call('monitor', { kind: wan ? 'wan' : '' }).then(r => { U.mon = r; U.monErr = ''; }).catch(e => { U.monErr = e.message || String(e); })
+    .finally(() => { U.monBusy = false; U.monAt = Date.now(); if (['monitoring', 'siec', 'pulpit'].includes(U.view)) render(); if (U.toReb) toReboots(true); });
 }
 const rateFmt = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB/s' : b >= 1024 ? Math.round(b / 1024) + ' KB/s' : Math.round(b) + ' B/s';
 // para szybkości jedną jednostką: „18 / 6 KB/s”
@@ -1187,6 +1191,7 @@ function wxLayer(x) {
   let h = '';
   if (x.t === 'noc' && clearish) h += '<i class="wstars"></i>';
   if (x.w === 'pogodnie' || x.w === 'troche') h += x.t === 'noc' ? moonSvg(x.moon, x.south) : '<i class="wsun"></i>';
+  else if (x.t === 'noc' && (x.w === 'chmury' || x.w === 'snieg')) h += moonSvg(x.moon, x.south).replace('wmoon', 'wmoon dim'); // prześwituje zza chmur
   for (let k = 0; k < n; k++) h += `<i class="wcloud" style="top:${58 + k * 19 % 58}px;animation-duration:${70 + k * 23}s;animation-delay:${-k * 31}s;scale:${(0.8 + k % 3 * 0.25).toFixed(2)}"></i>`;
   if (x.w === 'deszcz' || x.w === 'burza') h += '<i class="wrain"></i>';
   if (x.w === 'snieg') h += '<i class="wsnow"></i><i class="wsnow b"></i>';
@@ -1212,22 +1217,41 @@ function netLane(n, all, sc, any) {
   if (n && netOn()) { mk(netDots(n.now.netIn || 0), 'pin', sc.pve, sc.sw); mk(netDots(n.now.netOut || 0), 'pout', sc.pve, sc.sw); }
   return h || netOn() ? `<div class="qlane" aria-hidden="true">${h}</div>` : '';
 }
+// retro LCD z opóźnieniem WAN: zielony – dobrze, bursztynowy – od 50 ms, czerwony z kreskami – brak Internetu, zgaszony – nie zmierzono
+const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', '-': 'g' };
+function lcd(ms) {
+  const none = ms == null, down = !none && ms < 0, x0 = 36.5, y0 = 117, ink = '#1c2a12';
+  const bg = none ? '#59664a' : down ? '#d9694f' : ms >= 50 ? '#e0b04a' : '#a9c46c';
+  const txt = none ? '   ' : down ? '---' : String(Math.max(1, Math.min(999, Math.round(ms)))).padStart(3);
+  const at = (x, y) => ({ a: `M${x + 1} ${y}h5`, b: `M${x + 7} ${y + 1}v4.2`, c: `M${x + 7} ${y + 7.2}v4.2`, d: `M${x + 1} ${y + 12.4}h5`, e: `M${x} ${y + 7.2}v4.2`, f: `M${x} ${y + 1}v4.2`, g: `M${x + 1} ${y + 6.2}h5` });
+  let on = '', off = '';
+  [...txt].forEach((ch, i) => { const p = at(x0 + 5 + i * 10.5, y0 + 3.3); for (const k of 'abcdefg') if ((SEG[ch] || '').includes(k)) on += p[k]; else off += p[k]; });
+  return `<rect x="${x0}" y="${y0}" width="52" height="19" rx="1.5" fill="#0c1418"/><rect x="${x0 + 1.5}" y="${y0 + 1.5}" width="49" height="16" rx=".8" fill="${bg}"/><path d="M${x0 + 1.5} ${y0 + 3}h49" stroke="#000" stroke-width="3" opacity=".12"/>
+    <g fill="none" stroke="${ink}" stroke-width="1.7" stroke-linecap="round"><path d="${off}" opacity=".13"/><path d="${on || 'M0 0'}"${down ? ' class="led"' : ''}/></g><text x="${x0 + 48.5}" y="${y0 + 15.5}" text-anchor="end" class="qms" fill="${ink}">ms</text>`;
+}
 // słup z linią WAN i szafa ze switchem: dioda = maszyna (zielona działa, miga przy ruchu, ciemna wyłączona)
 function cabinet(n, all) {
-  const W1 = 'M-6 34Q5 44 18 37Q34 62 52 84', W2 = 'M-6 41Q5 51 18 44Q32 69 52 90', busyNet = m => m.now && (m.now.netIn || 0) + (m.now.netOut || 0) > 2048;
+  const W1 = 'M-6 34Q5 44 18 37Q34 62 52 76', W2 = 'M-6 41Q5 51 18 44Q32 69 52 81', busyNet = m => m.now && (m.now.netIn || 0) + (m.now.netOut || 0) > 2048;
   const wan = (c, cls, p, rev) => { let h = ''; const d = 2.6 / (1 + c * .15); for (let k = 0; k < c; k++) h += `<circle r="2.6" class="${cls}"><animateMotion dur="${d.toFixed(2)}s" begin="-${(k * d / c).toFixed(2)}s" repeatCount="indefinite" path="${p}"${rev ? ' keyPoints="1;0" keyTimes="0;1" calcMode="linear"' : ''}/></circle>`; return h; };
   const led = all.slice(0, 16), per = led.length > 8 ? 8 : Math.max(led.length, 6), two = led.length > 8;
   let l = '';
   for (let k = 0; k < (two ? 16 : per); k++) {
-    const m = led[k], on = m && m.status === 'running', x = 39 + k % per * (48 / per), y = two ? 104 + Math.floor(k / 8) * 13 : 108, w = 48 / per - 1.4;
-    l += `<rect x="${x.toFixed(1)}" y="${y + 4.5}" width="${w.toFixed(1)}" height="6" rx=".8" fill="#26343d"/><rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="3" rx=".8" fill="${on ? '#5fe39a' : '#33424c'}"${on && busyNet(m) ? ` class="led" style="animation-duration:${(.6 + k * 37 % 11 / 10).toFixed(1)}s;animation-delay:-${(k * 53 % 17 / 10).toFixed(1)}s"` : ''}/>`;
+    const m = led[k], on = m && m.status === 'running', x = 39 + k % per * (48 / per), y = two ? 92.500 + Math.floor(k / 8) * 11 : 98, w = 48 / per - 1.4;
+    l += `<rect x="${x.toFixed(1)}" y="${y + 4.2}" width="${w.toFixed(1)}" height="5" rx=".8" fill="#26343d"/><rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="3" rx=".8" fill="${on ? '#5fe39a' : '#33424c'}"${on && busyNet(m) ? ` class="led" style="animation-duration:${(.6 + k * 37 % 11 / 10).toFixed(1)}s;animation-delay:-${(k * 53 % 17 / 10).toFixed(1)}s"` : ''}/>`;
   }
   return `<svg viewBox="0 0 100 150" aria-hidden="true"><path d="M18 150V28M9 35h18M9 42h18" stroke="#5a4030" stroke-width="3.2" fill="none"/><path d="${W1}${W2}" stroke="#93a8b4" stroke-width="1" fill="none"/>
-    <text x="30" y="32" class="qwan">WAN</text><path d="M52 82v13" stroke="#93a8b4" stroke-width="2.6"/><rect x="32" y="93" width="61" height="5" rx="1.5" fill="#12343a"/><rect x="34" y="97" width="57" height="49" rx="1.5" fill="#5b707d"/><rect x="36.500" y="100" width="52" height="32" rx="1.5" fill="#0c1418"/>${l}
-    <path d="M40 137h45M40 141h45" stroke="#3b4d58" stroke-width="1.6"/><rect x="31" y="146" width="63" height="4" fill="#8b959b"/>${netOn() && n ? wan(netDots(n.now.netIn || 0), 'win', W1) + wan(netDots(n.now.netOut || 0), 'wout', W2, true) : ''}</svg>`;
+    <path d="M52 74v13" stroke="#93a8b4" stroke-width="2.6"/><rect x="32" y="84" width="61" height="5" rx="1.5" fill="#12343a"/><rect x="34" y="88" width="57" height="58" rx="1.5" fill="#5b707d"/><rect x="36.500" y="91" width="52" height="23.500" rx="1.5" fill="#0c1418"/>${l}
+    ${lcd(U.mon && U.mon.wan)}<path d="M40 139.500h45M40 142.500h45" stroke="#3b4d58" stroke-width="1.4"/><rect x="31" y="146" width="63" height="4" fill="#8b959b"/>${netOn() && n ? wan(netDots(n.now.netIn || 0), 'win', W1) + wan(netDots(n.now.netOut || 0), 'wout', W2, true) : ''}</svg>`;
+}
+// chorągiewka: zielona – w porządku, żółta – są aktualizacje albo czeka restart, czerwona – host nie odpowiada albo ostatnie sprawdzenie się nie udało
+function pveFlag(n) {
+  const st = pveStatus(), m = machines().find(x => x.kind === 'PVE');
+  if (U.monErr || (st && st.err) || (m && m.failed) || n.status !== 'online') return ['#e2483d', 'wymaga uwagi'];
+  if (m && (m.count > 0 || m.reboot)) return ['#f2c230', m.count > 0 ? 'są aktualizacje' : 'czeka na restart'];
+  return ['#3fb765', 'w porządku'];
 }
 // dom hosta PVE: największy; okna = RAM, dym z dwóch kominów = CPU
-function pveHouse(n, snow, hol) {
+function pveHouse(n, snow, hol, base) {
   const cx = 155, dark = '#12343a', roof = snow ? '#f2f6f8' : dark, lit = Math.max(1, Math.min(18, Math.round(n.now.mem / Math.max(n.maxMem, 1) * 18))), p = Math.min(5, Math.ceil(n.now.cpu * 20));
   let smoke = '', w = '';
   for (let k = 0; k < p; k++) smoke += `<circle cx="${k % 2 ? 266 : 44}" cy="110" r="${(5 + p * .6).toFixed(1)}" style="animation-delay:${(-k * 5 / p).toFixed(2)}s"/>`;
@@ -1235,18 +1259,21 @@ function pveHouse(n, snow, hol) {
   for (const y of [252, 220, 186]) for (const x of [22, 54, 235, 267]) pos.push([x, y]);
   for (const y of [186, 154]) for (const x of [113, 144.5, 176]) pos.push([x, y]);
   pos.sort((a, b) => b[1] - a[1] || a[0] - b[0]).forEach(([x, y], k) => { w += `<rect x="${x}" y="${y}" width="21" height="17" fill="${k < lit ? '#ffe39c' : '#0f3b43'}" stroke="#fff" stroke-width="2"/><path d="M${x + 10.5} ${y}v17" stroke="#fff" stroke-width="1.6"/>`; });
-  return `<svg viewBox="0 0 310 290" aria-hidden="true"><g class="smoke">${smoke}</g><path d="M36 112h17v40H36zM257 112h17v40h-17z" fill="#6b3a2c"/><path d="M10 166h290v124H10z" fill="#b4742f"/><path d="M1 168L32 136H278L309 168z" fill="${roof}"/>
+  return `<svg viewBox="0 0 310 ${base ? 316 : 290}" aria-hidden="true"><g class="smoke">${smoke}</g><path d="M36 112h17v40H36zM257 112h17v40h-17z" fill="#6b3a2c"/><path d="M10 166h290v124H10z" fill="#b4742f"/><path d="M1 168L32 136H278L309 168z" fill="${roof}"/>
     <path d="M93 290V106L155 66L217 106V290z" fill="#c98436"/><path d="M83 108L155 65L227 108" fill="none" stroke="${roof}" stroke-width="9"/>
-    ${hol === 'maj3' ? '' : `<path d="M${cx} 62V8" stroke="#d9e2e6" stroke-width="3"/><path d="M156 10h44l-10 11 10 11h-44z" fill="#e8873a"/>`}
+    <path d="M${cx} 62V8" stroke="#d9e2e6" stroke-width="3"/><path d="M156 10h44l-10 11 10 11h-44z" fill="${pveFlag(n)[0]}"/>
     <circle cx="${cx}" cy="124" r="15" fill="#f6efdc" stroke="${dark}" stroke-width="4"/><path d="M155 124v-9M155 124l7 3.500" stroke="${dark}" stroke-width="2.4" stroke-linecap="round"/>${w}
-    <path d="M136 290V244a19 19 0 0 1 38 0V290z" fill="#3b2415" stroke="#fff" stroke-width="2.4"/><path d="M155 226V290" stroke="#fff" stroke-width="1.4"/><circle cx="150" cy="260" r="2" fill="#ffe39c"/><circle cx="160" cy="260" r="2" fill="#ffe39c"/><path d="M123 284h64v6h-64z" fill="#cfd8d6"/>${hol ? `<g transform="translate(82.500 -37) scale(1.45)">${holHouse(hol, 99, 0)}</g>` : ''}</svg>`;
+    <path d="M136 290V244a19 19 0 0 1 38 0V290z" fill="#3b2415" stroke="#fff" stroke-width="2.4"/><path d="M155 226V290" stroke="#fff" stroke-width="1.4"/><circle cx="150" cy="260" r="2" fill="#ffe39c"/><circle cx="160" cy="260" r="2" fill="#ffe39c"/><path d="M123 284h64v6h-64z" fill="#cfd8d6"/>${hol && hol !== 'maj3' ? `<g transform="translate(82.500 -37) scale(1.45)">${holHouse(hol, 99, 0)}</g>` : ''}${base || ''}</svg>`;
 }
-// piwnica = PBS: jedna półka, skrzynie = zajęte miejsce magazynu kopii
-function cellar(v) {
-  const full = v ? Math.round(v.used / v.size * 10) : 0;
+// piwnica = PBS: podmurówka domu hosta; świecące okienka = zajęte miejsce magazynu kopii (dziesiąte części)
+function cellar(v, attrs, title) {
+  const full = v && v.used > 0 ? Math.max(1, Math.round(v.used / v.size * 10)) : 0;
   let s = '';
-  for (let k = 0; k < 10; k++) { const x = 13 + k * 28.6; s += k < full ? `<path d="M${x} 20h25v20h-25z" fill="#6a55a0" stroke="#b9a6ee" stroke-width="1.6"/><path d="M${x} 28h25M${x + 9.5} 28v5h6v-5" stroke="#b9a6ee" stroke-width="1.4" fill="none"/>` : `<path d="M${x} 20h25v20h-25z" fill="none" stroke="#7a858f" stroke-width="1.2" stroke-dasharray="3 3"/>`; }
-  return `<svg viewBox="0 0 310 48" aria-hidden="true"><rect x="2" y="2" width="306" height="44" rx="3" fill="#2a3138" stroke="#6d7680" stroke-width="4"/><path d="M80 4h150l45 40H35z" fill="#ffd98a" opacity=".1"/><path d="M155 3v6" stroke="#caa57a" stroke-width="2"/><circle cx="155" cy="11" r="3.6" fill="#ffe39c"/>${s}<path d="M9 42h292" stroke="#caa57a" stroke-width="3.6"/></svg>`;
+  for (let k = 0; k < 10; k++) {
+    const x = (k < 5 ? 10 : 84) + k * 22;
+    s += `<path d="M${x} 312v-8.500a8.500 8.500 0 0 1 17 0v8.500z" fill="${k < full ? '#a98cf0' : '#1b252c'}" stroke="#aeb9c0" stroke-width="1.6"/><path d="M${x + 5.7} 297v15M${x + 11.3} 297v15" stroke="#3a454d" stroke-width="1.5"/>`;
+  }
+  return `<g class="qcel"${attrs}><title>${title}</title><path class="qst" d="M4 288h302v28H4z" fill="#59646c"/><path d="M2 286h306v5H2z" fill="#79858d"/>${s}</g><path d="M132 290h46v9h5v9h5v8h-66v-8h5v-9h5z" fill="#cfd8d6"/><path d="M127 299h56M122 308h66" stroke="#98a4a8" stroke-width="1.4"/>`;
 }
 // ---------------------------------------------------------------- Nabrzeże: drobne akcenty okolicznościowe
 // święta 24–30.12, sylwester 31.12–1.01, Wielkanoc (niedziela i poniedziałek), 3 maja, 11 listopada i urodziny (data z Ustawień)
@@ -1351,19 +1378,19 @@ function quay(node, guests) {
   const snow = wx && wx.w === 'snieg', mOf = k => machines().find(x => x.kind === k), up = m => m && m.count > 0 ? ` <b class="hupd${m.security ? ' sec' : ''}" title="do aktualizacji">↑${m.count}</b>` : m && m.reboot ? ' <b class="hupd">restart</b>' : '';
   const vault = U.mon && U.mon.vault, pbs = S.cfg.Pbs, pbsN = pbs ? hostName(pbs) : vault ? vault.name : '', pc = vault ? Math.round(vault.used / vault.size * 100) + '%' : '';
   const net = n && n.hist && n.hist.some(p => p.netIn || p.netOut) ? rate2(n.now.netIn, n.now.netOut) : '';
-  const cab = `<button data-key="switch" data-act="view" data-v="siec" title="Ruch na karcie sieciowej hosta: Internet i sieć domowa razem. Dioda = maszyna.">${cabinet(n, all)}<span class="hlab"><span class="hname">switch</span>${net ? '↓↑ ' + net : ''}</span></button>`;
-  const host1 = n ? `<div class="qpve" data-key="pve"><button${api ? ` data-act="openGuest" data-kind="node" data-id="0" data-name="${esc(n.name)}"` : ''} title="${esc(n.name)} · CPU ${(n.now.cpu * 100).toFixed(0)}% · RAM ${gb(n.now.mem)} z ${gb(n.maxMem)} GB">${pveHouse(n, snow, hol)}</button><span class="hlab">${pbsN ? `<button class="qcel"${pbs ? ` data-act="openGuest" data-kind="host" data-id="0" data-t="${esc(pbs)}" data-name="${esc(hostName(pbs))}"` : ''} title="Piwnica: Proxmox Backup Server${pc ? ` · zajęte ${pc}` : ''}">${cellar(vault)}</button>` : ''}<span class="qpt"><span class="hname">${esc(n.name)}</span>${up(mOf('PVE'))}${pbsN ? ` <span class="hname qp">${esc(pbsN)}</span>${up(mOf('PBS'))}${pc && tot <= 13 ? ` <span>${pc}</span>` : ''}` : ''}</span></span></div>` : '';
+  const cab = `<button data-key="switch" data-act="view" data-v="siec" title="${U.mon && U.mon.wan != null ? (U.mon.wan < 0 ? 'Internet nie odpowiada na ping z hosta' : `Ping z hosta do Internetu: ${U.mon.wan.toFixed(1)} ms`) + ' · ' : ''}Ruch na karcie sieciowej hosta: Internet i sieć domowa razem. Dioda = maszyna.">${cabinet(n, all)}<span class="hlab"><span class="hname">switch</span>${net ? '↓↑ ' + net : ''}</span></button>`;
+  const host1 = n ? `<div class="qpve" data-key="pve"><button${api ? ` data-act="openGuest" data-kind="node" data-id="0" data-name="${esc(n.name)}"` : ''} title="${esc(n.name)}: ${pveFlag(n)[1]} · CPU ${(n.now.cpu * 100).toFixed(0)}% · RAM ${gb(n.now.mem)} z ${gb(n.maxMem)} GB">${pveHouse(n, snow, hol, pbsN ? cellar(vault, pbs ? ` data-act="openGuest" data-kind="host" data-id="0" data-t="${esc(pbs)}" data-name="${esc(hostName(pbs))}"` : '', `Piwnica: Proxmox Backup Server${pc ? ` · zajęte ${pc}` : ''}`) : '')}<span class="hlab"><span class="hname">${esc(n.name)}</span>${[up(mOf('PVE')), pbsN ? `<b class="qp">${esc(pbsN)}</b>${up(mOf('PBS'))}${pc && tot <= 13 ? ' ' + pc : ''}` : ''].filter(Boolean).join(' · ')}</span></button></div>` : '';
   return `<section class="quay${wx ? ' sky t-' + wx.t + ' w-' + wx.w : ''}">${wxLayer(wx)}${holSky(hol, night)}<div class="qtop">${api && n ? `<button class="qhostbtn" data-act="openGuest" data-kind="node" data-id="0" data-name="${esc(n.name)}" title="Stan hosta: wykresy, sieć, magazyny, zadania, opcje"><b class="qname">${esc(n.name)}${holTag(hol)}</b><span>Proxmox VE · działa ${dur(n.uptime)} · stan i opcje ${I('chevr', 's')}</span></button>` : `<div><b class="qname">${esc(n ? n.name : (S.cfg.Pve || '').split('@')[1] || 'pve1')}${holTag(hol)}</b><span>${n ? 'Proxmox VE · działa ' + dur(n.uptime) : ''}</span></div>`}<div class="qhost">${host}</div></div>
     <div class="qrow">${rows.map((row, ri) => {
       const sc = { off: ri ? 0 : off, tot, sw: ri ? 0 : 0.62, pve: ri ? 0 : 1 + PW / 2, at: i => (ri ? 0 : off) + i + 0.5 };
-      return `<div class="houses" data-key="rz${ri}" style="${ri ? '--lab:78px;' : ''}grid-template-columns:${ri ? '' : `${fr(1)} ${n ? fr(PW) : ''}`} repeat(${ri ? tot : row.length || 1},${fr(1)})${ri || tot - off - row.length < .01 || rows.length === 1 ? '' : ' ' + fr((tot - off - row.length).toFixed(2))};min-width:${Math.round(tot * (tot > 13 ? 84 : 100))}px"><i class="qtrees b"></i><i class="qtrees"></i>${ri ? '' : cab + host1}${row.map((m, i) => {
+      return `<div class="houses" data-key="rz${ri}" style="grid-template-columns:${ri ? '' : `${fr(1)} ${n ? fr(PW) : ''}`} repeat(${ri ? tot : row.length || 1},${fr(1)})${ri || tot - off - row.length < .01 || rows.length === 1 ? '' : ' ' + fr((tot - off - row.length).toFixed(2))};min-width:${Math.round(tot * (tot > 13 ? 84 : 100))}px"><i class="qtrees b"></i><i class="qtrees"></i>${ri ? '' : cab + host1}${row.map((m, i) => {
       const on = m.status === 'running', pend = pendingFor({ kind: m.type, id: m.id });
       const mm = m.type === 'lxc' && machines().find(x => x.kind === 'CT' && String(x.id) === String(m.id)), upd = mm && mm.count > 0 ? mm.count : 0;
       const click = api ? ` data-act="openGuest" data-kind="${m.type}" data-id="${esc(m.id)}" data-name="${esc(m.name)}"` : '';
       return `<button data-key="h${esc(m.id)}"${click} aria-label="${esc(m.name)}, ${on ? 'działa' : 'wyłączona'}" title="${esc(m.type === 'qemu' ? 'VM' : 'CT')} ${esc(m.id)} · CPU ${(m.now.cpu * 100).toFixed(0)}% · RAM ${gb(m.now.mem)} z ${gb(m.maxMem)} GB${on ? ' · sieć ↓↑ ' + rateTxt(m.now.netIn || 0, m.now.netOut || 0) : ''}">${house(m, HCOL[(ri * cap + i) % HCOL.length], snow, hol, i)}<span class="hlab"><span class="hname">${esc(m.name)}</span>${pend ? esc(pend.label) + '…' : on ? esc(m.id) + (upd ? ` · <b class="hupd${mm.security ? ' sec' : ''}">${tot > 13 ? '↑' + upd : upd + ' do akt.'}</b>` : mm && mm.reboot ? ' · <b class="hupd">restart</b>' : '') : 'wyłączona'}</span></button>`;
     }).join('')}${netLane(ri ? null : n, row, sc, n)}${ri ? '' : holQuay(hol, row.length || 1, sc)}</div>`;
     }).join('')}</div>
-    <div class="qkey">${netOn() ? '<span><i class="kdot in"></i>do maszyny</span><span><i class="kdot out"></i>z maszyny</span>' : ''}${n && all.some(m => m.backup || (pendingFor({ kind: m.type, id: m.id }) || {}).label === ACT_LABEL.backup) ? '<span><i class="kdot bak"></i>trwa backup</span>' : ''}<span>okna: zajęty RAM</span><span>dym: CPU</span>${vault ? '<span>skrzynie: zajęte miejsce na kopie</span>' : ''}</div></section>`;
+    <div class="qkey">${netOn() ? '<span><i class="kdot in"></i>do maszyny</span><span><i class="kdot out"></i>z maszyny</span>' : ''}${n && all.some(m => m.backup || (pendingFor({ kind: m.type, id: m.id }) || {}).label === ACT_LABEL.backup) ? '<span><i class="kdot bak"></i>trwa backup</span>' : ''}<span>okna: zajęty RAM</span><span>dym: CPU</span>${vault ? '<span>fioletowe okienka: zajęte miejsce na kopie</span>' : ''}</div></section>`;
 }
 function monCard(it) {
   const run = it.status === 'running' || it.status === 'online';
@@ -1427,14 +1454,34 @@ function viewMonitor() {
 
 // ---------------------------------------------------------------- karta maszyny (API Proxmoxa)
 const RANGES = [['hour', 'godzina'], ['day', 'doba'], ['week', 'tydzień'], ['month', 'miesiąc'], ['year', 'rok']];
-function guestLoad() {
+// Karta maszyny ładuje się częściami, każda pokazuje się, gdy tylko przyjdzie. Wykresy pamiętane są dla każdego okresu:
+// powrót do obejrzanego jest natychmiastowy, a świeże dane dochodzą w tle. force – po zadaniu, nie czekaj na trwające pytanie.
+const GPARTS = ['rrd', 'info', 'backups'];
+const guestBusy = g => Object.keys(g.busy || {}).some(k => g.busy[k] > 0);
+function guestLoad(parts, force) {
   const g = U.guest;
-  if (!g || U.guestBusy) return;
-  U.guestBusy = true;
-  const key = g.kind + g.id + g.range;
-  call('guest', { kind: g.kind, id: +g.id, range: g.range }).then(r => { if (U.guest && U.guest.kind + U.guest.id + U.guest.range === key) { U.guest.data = r; U.guest.err = ''; U.guest.at = Date.now(); } })
-    .catch(e => { if (U.guest) U.guest.err = e.message || String(e); })
-    .finally(() => { U.guestBusy = false; if (U.view === 'maszyna') render(); });
+  if (!g || g.kind === 'host') return;
+  g.data = g.data || {}; g.rrdC = g.rrdC || {}; g.busy = g.busy || {}; g.seq = g.seq || {}; g.errs = g.errs || {};
+  g.at = g.at || Date.now();
+  for (const p of parts || GPARTS) {
+    const range = g.range, k = p === 'rrd' ? 'rrd:' + range : p;
+    if (g.busy[k] > 0 && !force) continue;
+    g.busy[k] = (g.busy[k] || 0) + 1;
+    const n = g.seq[k] = (g.seq[k] || 0) + 1;
+    call('guest', { kind: g.kind, id: +g.id, range, act: p }).then(r => {
+      if (g.seq[k] !== n) return; // przyszła nowsza odpowiedź
+      if (p === 'rrd') { g.rrdC[range] = { rrd: r.rrd, peak: r.peak }; g.at = Date.now(); if (g.range === range) { g.shown = range; g.err = ''; } }
+      else { delete r.rrd; g.errs[p] = r.errors || {}; delete r.errors; Object.assign(g.data, r); if (p === 'backups') g.bakAt = Date.now(); }
+    }).catch(e => { const m = e.message || String(e); if (p === 'rrd') { if (g.range === range) g.err = m; } else g.errs[p] = p === 'info' ? { snapshots: m, tasks: m } : { backups: m }; })
+      .finally(() => { g.busy[k]--; if (U.guest === g && U.view === 'maszyna') render(); });
+  }
+}
+// co 30 s wykresy, migawki i zadania; backupy rzadziej – ich lista z PBS potrafi iść kilka sekund
+function guestTick() {
+  const g = U.guest;
+  if (U.view !== 'maszyna' || !g || !g.at || Date.now() - g.at < 30000) return;
+  g.at = Date.now();
+  guestLoad(Date.now() - (g.bakAt || 0) > 300000 ? GPARTS : ['rrd', 'info']);
 }
 const rrd = d => ((d && d.rrd) || []).filter(p => p && p.time);
 function fmtT(t, range) {
@@ -1550,9 +1597,9 @@ function viewGuest() {
   const g = U.guest;
   if (!g) { U.view = 'monitoring'; return viewMonitor(); }
   if (g.kind === 'host') return viewHost(g);
-  if (!g.data && !g.err && !U.guestBusy) setTimeout(guestLoad, 0);
+  if (!g.data) guestLoad();
   const live = U.mon && U.mon.items.find(x => (g.kind === 'node' ? x.type === 'node' : String(x.id) === String(g.id)));
-  const d = g.data || {};
+  const shown = g.rrdC[g.range] ? g.range : g.shown, d = Object.assign({}, g.data, g.rrdC[shown], { errors: Object.assign({}, g.errs.info, g.errs.backups) });
   const st = live ? live.status : (d.status && d.status.status) || '?';
   const run = st === 'running' || st === 'online';
   const kind = g.kind === 'node' ? 'PVE' : g.kind === 'lxc' ? 'CT ' + g.id : 'VM ' + g.id;
@@ -1560,7 +1607,7 @@ function viewGuest() {
   // maszyna wirtualna, do której Baldur łączy się też po SSH (np. PBS) – terminal i dysk przez to połączenie
   const sshT = g.kind === 'qemu' ? S.targets.find(t => t !== S.cfg.Pve && hostName(t) === g.name) : '';
   const tgt = g.kind === 'node' ? 'host:' + S.cfg.Pve : g.kind === 'lxc' ? 'ct:' + g.id : sshT ? 'host:' + sshT : '';
-  const tools = tgt ? `${run ? termBtn(tgt) : ''}${run ? `<button class="btn" data-act="diskOpen" data-t="${esc(tgt)}" data-n="${esc(g.name)}">${I('pie')}Dysk</button>` : ''}${g.kind === 'lxc' ? `<button class="btn" data-act="ctOpen">${I('cog')}Opcje</button>` : ''}${g.kind === 'node' ? `<button class="btn" data-act="noOpen">${I('cog')}Opcje</button>` : ''}${g.kind === 'node' ? '' : '<span class="vsep"></span>'}` : '';
+  const tools = tgt ? `${run ? termBtn(tgt) : ''}${run ? `<button class="btn" data-act="diskOpen" data-t="${esc(tgt)}" data-n="${esc(g.name)}">${I('pie')}Dysk</button><button class="btn" data-act="spOpen" data-t="${esc(tgt)}" data-n="${esc(g.name)}" title="Mierzy łącze tej maszyny do Internetu (ok. pół minuty)">${I('gauge')}Prędkość</button>` : ''}${g.kind === 'lxc' ? `<button class="btn" data-act="ctOpen">${I('cog')}Opcje</button>` : ''}${g.kind === 'node' ? `<button class="btn" data-act="noOpen">${I('cog')}Opcje</button>` : ''}${g.kind === 'node' ? '' : '<span class="vsep"></span>'}` : '';
   const actions = tools + (g.kind === 'node' ? '' : run ? `${b('shutdown', 'power', 'Wyłącz')}${b('reboot', 'rot', 'Restart')}${b('stop', 'stop', 'Zatrzymaj', 'danger')}` : b('start', 'play', 'Uruchom', 'go'));
   const snaps = ((d.snapshots) || []).filter(s => s.name !== 'current').sort((a, b) => (b.snaptime || 0) - (a.snaptime || 0));
   const backups = ((d.backups) || []).sort((a, b) => b.ctime - a.ctime);
@@ -1571,17 +1618,17 @@ function viewGuest() {
   return `<div class="top"><button class="btn sm" data-act="view" data-v="monitoring">${I('back', 's')}Monitoring</button><span class="kind ${g.kind === 'node' ? 'k-PVE' : g.kind === 'qemu' ? 'k-VM' : ''}">${esc(kind)}</span><h1>${esc(g.name)}</h1>
       <span class="pill ${run ? 'ok' : 'ghost'}">${run ? '● działa' + (live ? ' ' + dur(live.uptime) : '') : esc(st)}</span>${pend ? `<span class="pill acc">${spin}${esc(pend.label)}…</span>` : ''}<div class="grow"></div>${actions}</div>
     ${g.err ? `<div class="banner badb">${esc(g.err)}</div>` : ''}
-    <div class="row"><div class="seg" style="margin:0">${RANGES.map(([v, t]) => `<button class="${g.range === v ? 'on' : ''}" data-act="grange" data-v="${v}">${t}</button>`).join('')}</div>${U.guestBusy ? spin : ''}<span class="mut" style="font-size:12px">historia z Proxmoxa (RRD)${g.at ? ' · ' + new Date(g.at).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''}</span></div>
-    ${g.data ? guestCharts(d, g.kind, g.range) : `<div class="card empty">${spin} pobieram…</div>`}
-    ${g.kind !== 'node' && g.data ? `<div class="gcols">
+    <div class="row"><div class="seg" style="margin:0">${RANGES.map(([v, t]) => `<button class="${g.range === v ? 'on' : ''}" data-act="grange" data-v="${v}">${t}</button>`).join('')}</div>${guestBusy(g) ? spin : ''}<span class="mut" style="font-size:12px">historia z Proxmoxa (RRD)${g.at ? ' · ' + new Date(g.at).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''}</span></div>
+    ${shown ? `<div class="gch${shown !== g.range ? ' old' : ''}">${guestCharts(d, g.kind, shown)}</div>` : g.err ? '' : `<div class="card empty">${spin} pobieram…</div>`}
+    ${g.kind !== 'node' ? `<div class="gcols">
       <section class="card col"><div class="row"><div class="lab">Migawki</div><div class="grow"></div><input class="inp mono" data-act="snapName" value="${esc(U.snapName || defSnap)}" style="width:190px;min-height:32px" aria-label="Nazwa migawki"><button class="btn sm" data-act="gact" data-a="snapshot" ${pend ? 'disabled' : ''}>${I('cam', 's')}Zrób migawkę</button></div>
-        ${soft.snapshots ? `<div class="sec" style="font-size:12.5px">${esc(soft.snapshots)}</div>` : snaps.length ? snaps.map(s => `<div class="row" style="gap:8px;font-size:13px" data-key="s${esc(s.name)}"><b class="mono">${esc(s.name)}</b><span class="mut">${s.snaptime ? new Date(s.snaptime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</span><span class="mut" style="white-space:normal">${esc((s.description || '').trim())}</span><div class="grow"></div><button class="btn sm" data-act="gact" data-a="rollback" data-s="${esc(s.name)}" ${pend ? 'disabled' : ''}>Cofnij do…</button><button class="btn sm" data-act="gact" data-a="delsnapshot" data-s="${esc(s.name)}" ${pend ? 'disabled' : ''}>Usuń</button></div>`).join('') : '<div class="mut" style="font-size:13px">brak migawek</div>'}
+        ${soft.snapshots ? `<div class="sec" style="font-size:12.5px">${esc(soft.snapshots)}</div>` : snaps.length ? snaps.map(s => `<div class="row" style="gap:8px;font-size:13px" data-key="s${esc(s.name)}"><b class="mono">${esc(s.name)}</b><span class="mut">${s.snaptime ? new Date(s.snaptime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</span><span class="mut" style="white-space:normal">${esc((s.description || '').trim())}</span><div class="grow"></div><button class="btn sm" data-act="gact" data-a="rollback" data-s="${esc(s.name)}" ${pend ? 'disabled' : ''}>Cofnij do…</button><button class="btn sm" data-act="gact" data-a="delsnapshot" data-s="${esc(s.name)}" ${pend ? 'disabled' : ''}>Usuń</button></div>`).join('') : d.snapshots ? '<div class="mut" style="font-size:13px">brak migawek</div>' : `<div class="mut">${spin}</div>`}
       </section>
       <section class="card col"><div class="row"><div class="lab">Backupy (${esc(S.cfg.BackupSto || 'pbs')})</div><div class="grow"></div><button class="btn sm" data-act="gact" data-a="backup" ${pend ? 'disabled' : ''}>${I('save', 's')}Zrób backup</button></div>
-        ${soft.backups ? `<div class="sec" style="font-size:12.5px">${esc(soft.backups)}</div>` : backups.length ? `<div class="lgrid" style="grid-template-columns:auto auto auto minmax(0,1fr)">${backups.slice(0, 10).map(x => `<div class="lrow" data-key="b${esc(x.volid)}"><span>${new Date(x.ctime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}</span><span class="mono mut" style="text-align:right">${gbFmt(x.size || 0)}</span><span class="row" style="gap:6px">${x.verification ? `<span class="pill ${x.verification.state === 'ok' ? 'ok' : 'sec'}">${x.verification.state === 'ok' ? 'zweryfikowany' : esc(x.verification.state)}</span>` : ''}${x.protected ? '<span class="pill acc">chroniony</span>' : ''}</span><span class="mut" style="white-space:normal">${esc(x.notes || '')}</span></div>`).join('')}</div>` + (backups.length > 10 ? `<div class="mut" style="font-size:12px">i ${backups.length - 10} starszych</div>` : '') : '<div class="mut" style="font-size:13px">brak backupów</div>'}
+        ${soft.backups ? `<div class="sec" style="font-size:12.5px">${esc(soft.backups)}</div>` : backups.length ? `<div class="lgrid" style="grid-template-columns:auto auto auto minmax(0,1fr)">${backups.slice(0, 10).map(x => `<div class="lrow" data-key="b${esc(x.volid)}"><span>${new Date(x.ctime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}</span><span class="mono mut" style="text-align:right">${gbFmt(x.size || 0)}</span><span class="row" style="gap:6px">${x.verification ? `<span class="pill ${x.verification.state === 'ok' ? 'ok' : 'sec'}">${x.verification.state === 'ok' ? 'zweryfikowany' : esc(x.verification.state)}</span>` : ''}${x.protected ? '<span class="pill acc">chroniony</span>' : ''}</span><span class="mut" style="white-space:normal">${esc(x.notes || '')}</span></div>`).join('')}</div>` + (backups.length > 10 ? `<div class="mut" style="font-size:12px">i ${backups.length - 10} starszych</div>` : '') : d.backups ? '<div class="mut" style="font-size:13px">brak backupów</div>' : `<div class="mut">${spin}</div>`}
       </section>
-      <section class="card col"><div class="lab">Ostatnie zadania</div>${tasksList(d.tasks)}</section></div>` : ''}
-    ${g.kind === 'node' && g.data ? `<section class="card col"><div class="lab">Ostatnie zadania na ${esc(g.name)}</div>${tasksList(d.tasks)}</section>` : ''}
+      <section class="card col"><div class="lab">Ostatnie zadania</div>${d.tasks || d.errors.tasks ? tasksList(d.tasks) : `<div class="mut">${spin}</div>`}</section></div>` : ''}
+    ${g.kind === 'node' && d.tasks ? `<section class="card col"><div class="lab">Ostatnie zadania na ${esc(g.name)}</div>${tasksList(d.tasks)}</section>` : ''}
     ${g.kind === 'node' && g.data ? nodeExtras(d) : ''}
     ${g.kind === 'node' && d.storage ? `<section class="card col"><div class="lab">Magazyny</div>${d.storage.filter(x => x.active).map(x => `<div><div class="stat"><span>${esc(x.storage)} <span class="dim">${esc(x.type)}</span></span><span class="mono">${tb(x.used || 0)} / ${tb(x.total || 0)}</span></div>${bar((x.used || 0) / (x.total || 1))}</div>`).join('')}</section>` : ''}`;
 }
@@ -1593,7 +1640,7 @@ function trackTask(upid, info) {
   U.ptasks = U.ptasks || {};
   const t = U.ptasks[upid] = Object.assign({ upid, started: Date.now(), log: [], open: true }, info);
   render();
-  const finish = () => { U.monAt = 0; monPoll(true); if (U.guest) { U.guest.data = null; guestLoad(); } render(); };
+  const finish = () => { U.monAt = 0; monPoll(true); guestLoad(null, true); render(); };
   const poll = () => call('task', { upid }).then(r => {
     const s = r.status || {};
     t.log = (r.log || []).map(l => l.t).filter(x => x != null && x !== 'no content');
@@ -1644,7 +1691,7 @@ function ctApply() {
   m.busy = true; render();
   call('ctApply', { opts: c.f }).then(r => {
     U.modal = null; toast(`CT ${c.id}: zapisano ${r.changes.length} ${plural(r.changes.length, 'zmianę', 'zmiany', 'zmian')}${r.changes.some(x => x.restart) ? ' – część zadziała po restarcie kontenera' : ''} ✓`, true);
-    U.ct = null; U.monAt = 0; monPoll(true); if (U.guest) { U.guest.data = null; guestLoad(); }
+    U.ct = null; U.monAt = 0; monPoll(true); guestLoad(null, true);
   }).catch(e => { U.modal = null; c.err = e.message || String(e); render(); });
 }
 // okno opcji nad kartą maszyny: nagłówek i przyciski stoją, przewija się środek
@@ -1653,8 +1700,10 @@ function optsWin() {
   const b = U.guest.kind === 'lxc' ? ctCard() : U.guest.kind === 'node' ? noCard() : '';
   return b ? `<div class="modal-bg" data-key="opts">${b}</div>` : '';
 }
-const optsBox = (title, note, close, body, foot = '') => `<section class="modal optwin ctopts" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="row owhead"><h2>${esc(title)}</h2><span class="mut" style="font-size:12.5px">${note}</span><div class="grow"></div><button class="btn sm ico" data-act="${close}" aria-label="Zamknij opcje" title="Zamknij">${I('x', 's')}</button></div>
+const optsBox = (title, note, close, body, foot = '') => `<section class="modal optwin ctopts" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="row owhead"><h2>${esc(title)}</h2><span class="mut" style="font-size:12.5px">${note}</span><div class="grow"></div>${pveLink(close === 'ctClose' ? 'lxc/' + U.guest.id : 'node/' + U.guest.name)}<button class="btn sm ico" data-act="${close}" aria-label="Zamknij opcje" title="Zamknij">${I('x', 's')}</button></div>
     <div class="owbody">${body}</div>${foot}</section>`;
+// panel Proxmoxa w nowej karcie, od razu na tej maszynie (osadzić się go nie da – Proxmox tego zabrania)
+const pveLink = id => { const u = /^https:\/\/[^/]+/.exec(S.cfg.PveAPI || S.apiURL || ''); return u ? `<a class="btn sm pvelink" href="${esc(u[0])}/#v1:0:=${encodeURIComponent(id)}" target="_blank" rel="noopener">Otwórz w Proxmoxie</a>` : ''; };
 function ctCard() {
   const c = U.ct, g = U.guest;
   if (!c || !g || c.id !== +g.id) return '';
@@ -1797,6 +1846,8 @@ function viewTools() {
 
 // ---------------------------------------------------------------- restarty
 // sekcja Monitoringu; na telefonie, gdy coś czeka na restart – na samej górze, żeby nie przewijać kart
+// przejście z kafelka: sekcja jest na dole Monitoringu, więc po dociągnięciu stanu maszyn przewija się jeszcze raz
+function toReboots(done) { const e = document.querySelector('[data-key="reboots"]'); if (e && U.view === 'monitoring') e.scrollIntoView({ block: 'center' }); if (done) U.toReb = false; }
 function rebootsCard() {
   const need = needReboot(), b = busy();
   const hosts = S.targets.filter(t => !need.some(m => m.kind !== 'CT' && m.target === t)).map(t => ({ t, kind: t === S.cfg.Pve ? 'PVE' : t === S.cfg.Pbs ? 'PBS' : 'HOST', s: statusOf(t) }));
@@ -2255,6 +2306,14 @@ document.addEventListener('click', e => {
   if (el.tagName === 'INPUT' && el.type !== 'checkbox') return;
   if (a === 'more' && e.target !== el && el.classList.contains('more')) { /* klik w środku arkusza – obsłuży przycisk */ }
   switch (a) {
+    case 'tile': {
+      const v = el.dataset.v;
+      U.jobBack = '';
+      if (v === 'restarty') { U.view = 'monitoring'; U.toReb = true; } else { U.view = 'pakiety'; U.pkgSec = v === 'bezp'; U.pkgQ = ''; U.pkgHost = ''; } // bez starych filtrów, żeby lista zgadzała się z liczbą
+      render(); const mn = document.querySelector('.main'); if (mn) mn.scrollTop = 0;
+      if (U.toReb) toReboots(!!U.mon);
+      break;
+    }
     case 'view': U.jobBack = ''; U.view = el.dataset.v; U.more = false; if (U.view !== 'ustawienia') { if (U.form && !cfgDiff()) U.form = null; U.sessLoaded = false; U.pw = null; } if (U.view === 'logi') U.logsLoaded = false; if (U.view === 'pulpit' && S.job && !S.job.running) U.hideJob = S.job.id; render(); document.querySelector('.main') && (document.querySelector('.main').scrollTop = 0); break;
     case 'more': if (e.target === el || el.tagName === 'BUTTON') { U.more = !U.more; render(); } break;
     case 'fold': { const k = el.dataset.k; store.set('baldur-dzial-' + k, foldOn(k, el.dataset.def) ? 'rozwiniety' : 'zwiniety'); render(); break; }
@@ -2333,6 +2392,11 @@ document.addEventListener('click', e => {
     case 'spStop': call('speedStop').catch(e => toast(e.message)); break;
     case 'lanStop': if (U.lanW && U.lanW.ctl) { U.lanW.stopped = true; U.lanW.ctl.abort(); } break;
     case 'spGo': U.spT = el.dataset.t; U.spH = null; U.jobBack = ''; U.view = 'siec'; render(); call('speedRun', { target: U.spT }).catch(e => toast(e.message)); break;
+    case 'spOpen':
+      U.spT = el.dataset.t; U.spH = null; U.spWin = { n: el.dataset.n }; spLoad(); render();
+      if (!(S.speed && S.speed.running)) call('speedRun', { target: U.spT }).catch(e => toast(e.message));
+      break;
+    case 'spClose': U.spWin = null; render(); break;
     case 'spRun': call('speedRun', { target: U.spT }).catch(e => toast(e.message)); break;
     case 'lanRun': lanRun(); break;
     case 'ncc': U.nc.f[el.dataset.k] = el.checked; render(); break;
@@ -2423,7 +2487,7 @@ document.addEventListener('click', e => {
     }
     case 'monSort': U.monSort = el.dataset.v; render(); break;
     case 'openGuest': U.guest = { kind: el.dataset.kind, id: el.dataset.id, name: el.dataset.name, t: el.dataset.t || '', range: (U.guest && U.guest.range) || 'hour' }; U.view = 'maszyna'; U.snapName = ''; render(); document.querySelector('.main') && (document.querySelector('.main').scrollTop = 0); break;
-    case 'grange': U.guest.range = el.dataset.v; U.guest.data = null; guestLoad(); render(); break;
+    case 'grange': U.guest.range = el.dataset.v; U.guest.err = ''; guestLoad(['rrd']); render(); break;
     case 'gact': {
       const g = U.guest, a = el.dataset.a;
       if (a === 'start' || a === 'backup') { doGuestAct(g, a); break; }
@@ -2486,6 +2550,7 @@ document.addEventListener('scroll', e => {
 }, true);
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (!U.modal && !ctDirty() && !noDirty()) U.ct = U.no = null; // niezapisanych zmian Esc nie wyrzuca
+    if (!U.modal) U.spWin = null;
     if (U.modal && U.modal.phase !== 'apply' && U.modal.phase !== 'upload') { if (U.modal.type === 'update') call('discardUpdate').catch(() => {}); U.modal = null; } U.more = false; render(); }
   if (e.key === 'F5' && !isWeb()) { e.preventDefault(); act('refresh'); }
   // wiersze i kafle klikalne myszą działają też z klawiatury (Enter / spacja)
@@ -2541,8 +2606,8 @@ if (window.matchMedia) { matchMedia('(max-width: 720px)').addEventListener('chan
 setInterval(() => {
   if (S && S.job && S.job.running) render();
   if (U.view === 'monitoring' || U.view === 'maszyna' || (U.view === 'pulpit' && S && S.cfg.Layout === 'nabrzeze')) monPoll(false);
-  if (U.view === 'siec' && S && S.speed && S.speed.running && S.speed.running === U.spT && !U.spLoading) spLoad(); // pomiar na żywo
-  if (U.view === 'maszyna' && U.guest && U.guest.at && Date.now() - U.guest.at > 30000) guestLoad();
+  if ((U.view === 'siec' || U.spWin) && S && S.speed && S.speed.running && S.speed.running === U.spT && !U.spLoading) spLoad(); // pomiar na żywo
+  guestTick();
   if (U.view === 'dysk' && U.disk && U.disk.d && U.disk.d.running && Date.now() - (U.disk.at || 0) > 2500) { U.disk.at = Date.now(); diskLoad(); }
   if (U.modal && U.modal.type === 'update' && U.modal.phase === 'apply' && !U.modal.slow && Date.now() - U.modal.at > 60000) { U.modal.slow = true; render(); }
 }, 1000);
@@ -2884,12 +2949,8 @@ function speedCard(o) {
     ${o.hist && o.hist.length > 1 ? `<details data-spk="${esc(o.key)}" ${U.spOpen && U.spOpen[o.key] ? 'open' : ''}><summary class="mut" style="font-size:12.5px;cursor:pointer">Poprzednie (${o.hist.length - 1})</summary><table class="tbl" style="margin-top:6px"><thead><tr><th>kiedy</th><th>${esc(o.dl)}</th><th>${esc(o.ul)}</th><th>RTT</th></tr></thead><tbody>${o.hist.slice(1).map(h => `<tr><td>${new Date(h.at * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td>${h.err ? `<td colspan="3" class="bad">${esc(h.err)}</td>` : `<td class="mono">${mbit(h.l / 1e6)} Mbit/s</td><td class="mono">${mbit(h.rr / 1e6)} Mbit/s</td><td class="mono">${h.rtt ? h.rtt.toFixed(1) + ' ms' : ''}</td>`}</tr>`).join('')}</tbody></table></details>` : ''}
   </section>`;
 }
-function viewSiec() {
-  const ts = konsolaTargets().filter(x => !x.off);
-  if (!U.spT || !ts.some(x => x.t === U.spT)) U.spT = ts.length ? ts[0].t : '';
-  if (U.spT && (!U.spH || U.spH.t !== U.spT) && !U.spLoading) spLoad();
-  if (!U.mon && !U.monBusy && !U.monErr) setTimeout(() => monPoll(true), 0);
-  const tgt = ts.find(x => x.t === U.spT), name = tgt ? tgt.name : '?';
+// maszyna U.spT ↔ Internet: w Sieci i w oknie na karcie maszyny
+function inetCard(name, pick) {
   const run = S.speed && S.speed.running, mine = run === U.spT;
   const h = U.spH && U.spH.t === U.spT ? U.spH.hist : [];
   // maszyna → Internet = wysyłanie (lewa), Internet → maszyna = pobieranie (prawa)
@@ -2903,12 +2964,20 @@ function viewSiec() {
     if (lv.ookla) return `Ookla · ${ph}${lv.server ? ' · ' + lv.server : ''} · ${Math.round((lv.prog || 0) * 100)}%${ph !== 'opóźnienie' ? ` · teraz ${mbit(ph === 'wysyłanie' ? lv.up / 1e6 : lv.down / 1e6)} Mbit/s` : ''}`;
     return `${ph} · ${((s || []).length / 2).toFixed(0)} z 11 s · teraz ${mbit(cur)} Mbit/s`;
   })() : '';
-  const inet = speedCard({ key: 'inet', title: `${name} ↔ Internet`, r: lv ? lr(lv) : mine ? null : h[0] ? lr(h[0]) : null, hist: mine ? [] : h.map(lr), live: lvTxt,
+  return speedCard({ key: 'inet', title: `${name} ↔ Internet`, r: lv ? lr(lv) : mine ? null : h[0] ? lr(h[0]) : null, hist: mine ? [] : h.map(lr), live: lvTxt,
     busy: mine, stop: 'spStop', dis: !!run && !mine, phase: (lv && U.spH && U.spH.phase) || 'mierzę…', act: 'spRun', dl: `${name} → Internet`, ul: `Internet → ${name}`,
     // szczegóły pomiaru pod kursorem; na wierzchu tylko link do wyniku i to, na co curl się skarżył
     how: (() => { const x = lv || h[0] || {}; return x.ookla ? `Ookla · serwer ${x.server || '?'}${x.isp ? ' · ' + x.isp : ''}` : 'Hetzner + Cloudflare · 4 strumienie'; })(),
-    note: (() => { const x = lv || h[0] || {}; return x.ookla ? (x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">wynik na speedtest.net</a>` : '') : [x.curld && !(x.up && x.down) ? `<span class="sec">curl pobieranie: ${esc(x.curld)}${x.curlu ? ` · wysyłanie: ${esc(x.curlu)}` : ''}</span>` : '', x.probe ? `<span class="sec">próby źródeł: ${esc(x.probe)}</span>` : ''].filter(Boolean).join(' · '); })(),
-    pick: `<select class="inp" data-act="spPick" style="max-width:230px;min-height:30px">${ts.map(x => `<option value="${esc(x.t)}" ${x.t === U.spT ? 'selected' : ''}>${esc(x.kind + ' ' + x.name)}</option>`).join('')}</select>` });
+    note: (() => { const x = lv || h[0] || {}; return x.ookla ? (x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">wynik na speedtest.net</a>` : '') : [x.curld && !(x.up && x.down) ? `<span class="sec">curl pobieranie: ${esc(x.curld)}${x.curlu ? ` · wysyłanie: ${esc(x.curlu)}` : ''}</span>` : '', x.probe && !(x.up && x.down) ? `<span class="sec">próby źródeł: ${esc(x.probe)}</span>` : ''].filter(Boolean).join(' · '); })(),
+    pick });
+}
+function viewSiec() {
+  const ts = konsolaTargets().filter(x => !x.off);
+  if (!U.spT || !ts.some(x => x.t === U.spT)) U.spT = ts.length ? ts[0].t : '';
+  if (U.spT && (!U.spH || U.spH.t !== U.spT) && !U.spLoading) spLoad();
+  if (!U.mon && !U.monBusy && !U.monErr) setTimeout(() => monPoll(true), 0);
+  const tgt = ts.find(x => x.t === U.spT), name = tgt ? tgt.name : '?';
+  const inet = inetCard(name, `<select class="inp" data-act="spPick" style="max-width:230px;min-height:30px">${ts.map(x => `<option value="${esc(x.t)}" ${x.t === U.spT ? 'selected' : ''}>${esc(x.kind + ' ' + x.name)}</option>`).join('')}</select>`);
   if (!isWindow() && !U.lanH && !U.lanLoading) { U.lanLoading = true; lanLoad(); }
   const lh = U.lanH || [], lw = U.lanW || {};
   const lan = !isWindow() ? speedCard({ key: 'lan', title: 'Ten komputer ↔ Baldur', r: lw.busy ? lw.live || null : lh[0], hist: lw.busy ? [] : lh,
@@ -2916,6 +2985,11 @@ function viewSiec() {
     how: 'prosto do Baldura, z pominięciem reverse proxy', empty: 'przeglądarka może zapytać o dostęp do sieci lokalnej' }).replace('</section>', U.lanErr ? `<div class="banner badb">${esc(U.lanErr)}</div></section>` : '</section>') : '';
   return `<div class="top"><h1>Sieć</h1></div>
     <div class="spgrid">${lan}${inet}</div>`;
+}
+// okno pomiaru na karcie maszyny: otwiera się i od razu mierzy; zamknięcie nie przerywa pomiaru
+function speedWin() {
+  if (!U.spWin || U.view !== 'maszyna' || !U.guest) return '';
+  return `<div class="modal-bg" data-key="spw"><div class="modal spwin" role="dialog" aria-modal="true" aria-label="Prędkość ${esc(U.spWin.n)}">${inetCard(U.spWin.n, '')}<button class="btn sm ico spx" data-act="spClose" aria-label="Zamknij" title="Zamknij">${I('x', 's')}</button></div></div>`;
 }
 function spLoad() {
   const t = U.spT; U.spLoading = true;

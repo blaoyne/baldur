@@ -29,11 +29,7 @@ type NodeOpts struct {
 	WOL       string `json:"wakeonlan"`
 }
 
-const nodeOptsCmd = `n=$(hostname)
-echo "@name $n"
-echo "@j dns $(pvesh get /nodes/$n/dns --output-format json 2>&1)"
-echo "@j time $(pvesh get /nodes/$n/time --output-format json 2>/dev/null)"
-echo "@j config $(pvesh get /nodes/$n/config --output-format json 2>/dev/null)"`
+var nodeParts = []pvePart{{name: "dns", path: "/dns"}, {name: "time", path: "/time"}, {name: "config", path: "/config"}}
 
 func parseNodeOpts(lines []string) (*NodeOpts, error) {
 	o := &NodeOpts{}
@@ -84,10 +80,8 @@ func parseNodeOpts(lines []string) (*NodeOpts, error) {
 }
 
 func (a *App) nodeOptsRead() (*NodeOpts, error) {
-	ctx, cancel := context.WithTimeout(a.ctx, 25*time.Second)
-	defer cancel()
-	var lines []string
-	if _, err := a.run.Run(ctx, a.cfg.Pve, nodeOptsCmd, nil, func(l string) { lines = append(lines, l) }); err != nil {
+	lines, err := a.pveRead(nodeParts)
+	if err != nil {
 		return nil, err
 	}
 	return parseNodeOpts(lines)

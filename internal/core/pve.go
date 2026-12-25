@@ -143,8 +143,10 @@ func gather(ctx context.Context, c *pveapi.Client, parts [][3]string) (map[strin
 	return out, nil
 }
 
-// Guest – karta maszyny: historia (średnia i szczyty), migawki, backupy, zadania. kind: lxc | qemu | node
-func (a *App) Guest(kind string, id int, rng string) (map[string]any, error) {
+// Guest – karta maszyny w częściach, żeby wykresy nie czekały na wolną listę backupów z PBS:
+// rrd – historia (średnia i szczyty), info – stan, migawki i zadania, backups – kopie, a dla hosta magazyny i harmonogram.
+// kind: lxc | qemu | node
+func (a *App) Guest(kind string, id int, rng, part string) (map[string]any, error) {
 	c := a.api()
 	if c == nil {
 		return nil, errors.New("brak API Proxmoxa – wpisz adres i token w Ustawieniach")
@@ -153,34 +155,49 @@ func (a *App) Guest(kind string, id int, rng string) (map[string]any, error) {
 		rng = "hour"
 	}
 	n := c.NodePath()
-	if kind == "node" {
+	g := n
+	if kind != "node" {
+		if (kind != "lxc" && kind != "qemu") || id < 100 {
+			return nil, errors.New("nieprawidłowa maszyna")
+		}
+		g = fmt.Sprintf("%s/%s/%d", n, kind, id)
+	}
+	switch part {
+	case "rrd":
 		return gather(a.ctx, c, [][3]string{
-			{"rrd", n + "/rrddata?cf=AVERAGE&timeframe=" + rng, ""},
-			{"peak", n + "/rrddata?cf=MAX&timeframe=" + rng, "opt"},
-			{"tasks", n + "/tasks?limit=20&source=all", "opt"},
-			{"storage", n + "/storage", "opt"},
-			{"node", n + "/status", "opt"},
-			{"network", n + "/network", "opt"},
-			{"jobs", "/cluster/backup", "opt"},
-			{"notbacked", "/cluster/backup-info/not-backed-up", "opt"},
+			{"rrd", g + "/rrddata?cf=AVERAGE&timeframe=" + rng, ""},
+			{"peak", g + "/rrddata?cf=MAX&timeframe=" + rng, "opt"},
+		})
+	case "info":
+		if kind == "node" {
+			return gather(a.ctx, c, [][3]string{
+				{"tasks", n + "/tasks?limit=20&source=all", "opt"},
+				{"node", n + "/status", "opt"},
+				{"network", n + "/network", "opt"},
+			})
+		}
+		return gather(a.ctx, c, [][3]string{
+			{"status", g + "/status/current", "opt"},
+			{"snapshots", g + "/snapshot", "opt"},
+			{"tasks", fmt.Sprintf("%s/tasks?limit=12&source=all&vmid=%d", n, id), "opt"},
+		})
+	case "backups":
+		if kind == "node" {
+			return gather(a.ctx, c, [][3]string{
+				{"storage", n + "/storage", "opt"},
+				{"jobs", "/cluster/backup", "opt"},
+				{"notbacked", "/cluster/backup-info/not-backed-up", "opt"},
+			})
+		}
+		bs := a.Config().BackupSto
+		if bs == "" {
+			bs = "pbs"
+		}
+		return gather(a.ctx, c, [][3]string{
+			{"backups", fmt.Sprintf("%s/storage/%s/content?content=backup&vmid=%d", n, url.PathEscape(bs), id), "opt"},
 		})
 	}
-	if (kind != "lxc" && kind != "qemu") || id < 100 {
-		return nil, errors.New("nieprawidłowa maszyna")
-	}
-	g := fmt.Sprintf("%s/%s/%d", n, kind, id)
-	bs := a.Config().BackupSto
-	if bs == "" {
-		bs = "pbs"
-	}
-	return gather(a.ctx, c, [][3]string{
-		{"rrd", g + "/rrddata?cf=AVERAGE&timeframe=" + rng, ""},
-		{"peak", g + "/rrddata?cf=MAX&timeframe=" + rng, "opt"},
-		{"status", g + "/status/current", "opt"},
-		{"snapshots", g + "/snapshot", "opt"},
-		{"backups", fmt.Sprintf("%s/storage/%s/content?content=backup&vmid=%d", n, url.PathEscape(bs), id), "opt"},
-		{"tasks", fmt.Sprintf("%s/tasks?limit=12&source=all&vmid=%d", n, id), "opt"},
-	})
+	return nil, errors.New("nieznana część karty maszyny")
 }
 
 // GuestAction – zasilanie, backup, migawki; zwraca numer zadania Proxmoxa (UPID)

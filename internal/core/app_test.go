@@ -116,19 +116,23 @@ func newTestApp(t *testing.T) (*App, *localRunner) {
 	cfg.Pve, cfg.Pbs, cfg.Extra = "root@pve", "", "admin@nas1"
 	a := New(cfg, false, r, nil)
 	t.Cleanup(func() {
-		// odświeżanie w tle (po aktualizacji) pisze jeszcze do katalogów testu – poczekaj na nie
-		for i := 0; i < 200; i++ {
-			a.mu.Lock()
-			busy := a.refresh
-			a.mu.Unlock()
-			if !busy {
-				break
-			}
-			time.Sleep(25 * time.Millisecond)
-		}
+		waitIdle(a)
 		a.Close()
 	})
 	return a, r
+}
+
+// waitIdle – odświeżanie w tle (po aktualizacji) pisze jeszcze do katalogów testu; poczekaj na nie przed sprzątaniem
+func waitIdle(a *App) {
+	for i := 0; i < 200; i++ {
+		a.mu.Lock()
+		busy := a.refresh
+		a.mu.Unlock()
+		if !busy {
+			return
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
 }
 
 func waitJob(t *testing.T, a *App) *Job {
@@ -478,7 +482,7 @@ func TestSummary(t *testing.T) {
 
 func TestMonitor(t *testing.T) {
 	a, _ := newTestApp(t)
-	st, err := a.Monitor()
+	st, err := a.Monitor(true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -492,7 +496,7 @@ func TestMonitor(t *testing.T) {
 		t.Fatal("pierwszy odczyt nie ma jeszcze szybkości")
 	}
 	// drugi odczyt od razu – z pamięci (bez pytania Proxmoxa)
-	st2, _ := a.Monitor()
+	st2, _ := a.Monitor(true)
 	if len(st2.Items[1].Hist) != 1 {
 		t.Fatal("częste wołanie ma brać ostatni wynik")
 	}
@@ -504,7 +508,7 @@ func TestMonitor(t *testing.T) {
 		a.mon.prev[k] = p
 	}
 	a.mu.Unlock()
-	st3, _ := a.Monitor()
+	st3, _ := a.Monitor(true)
 	ct := st3.Items[1]
 	if len(ct.Hist) != 2 || ct.Now.NetIn < 90000 || ct.Now.NetIn > 110000 || ct.Now.DiskW < 180000 {
 		t.Fatalf("szybkości: %+v", ct.Now)
@@ -584,7 +588,7 @@ func TestGuestActions(t *testing.T) {
 	if _, err := a.Task("UPID;rm"); err == nil {
 		t.Fatal("zły UPID przeszedł")
 	}
-	g, err := a.Guest("lxc", 101, "week")
+	g, err := a.Guest("lxc", 101, "week", "rrd")
 	if err != nil || g["rrd"] == nil {
 		t.Fatalf("guest: %v %v", g, err)
 	}
@@ -595,6 +599,16 @@ func TestGuestActions(t *testing.T) {
 		}
 		if !found {
 			t.Fatal("zakres nie trafił do zapytania")
+		}
+	}
+	// zmiana okresu nie może ruszać listy backupów – ta bywa wolna
+	calls = nil
+	if _, err := a.Guest("lxc", 101, "year", "rrd"); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range calls {
+		if !strings.Contains(c.p, "/rrddata") {
+			t.Fatalf("wykresy pytają też o %s", c.p)
 		}
 	}
 }

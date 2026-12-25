@@ -1,5 +1,21 @@
 # Changelog
 
+## 4.3.3 · 2026-12-25
+- Changing the period on the machine page loads only the charts. They no longer wait for the list of backups, the previous charts stay visible meanwhile, and a period you have already seen opens at once.
+
+## 4.3.2 · 2026-12-25
+- Container options open for machines with a multi-line note, and the bridge list is no longer empty.
+- Container and host options open much faster: with an API token they are read straight from the Proxmox API, without one the queries run in parallel.
+- Speed test of a machine's Internet connection on the machine page, in its own window.
+- Quay: the flag on the host house shows its state: green for fine, yellow for pending updates or a restart, red when the host does not respond or the last check failed.
+- Quay: a retro LCD on the switch cabinet shows the ping from the host to the Internet.
+- "Open in Proxmox" in the options window opens the Proxmox panel on that machine.
+
+## 4.3.1 · 2026-12-25
+- The Packages, Security and Pending restart tiles can be clicked when they are not zero.
+- Quay: the Proxmox Backup Server cellar is now the stone base of the host house; its lit windows show used backup space, and all labels are on one line.
+- Quay: the moon, in its current phase, also shows through on cloudy and snowy nights.
+
 ## 4.3.0 · 2026-12-25
 - Quay: the Proxmox VE host has its own house, the largest one, with a cellar for Proxmox Backup Server. Chests on the shelf show used backup space.
 - Quay: a switch cabinet with one LED per machine and a WAN line; dots on the wires show traffic of the host's network card.
