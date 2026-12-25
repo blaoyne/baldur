@@ -1,5 +1,8 @@
 # Dziennik zmian
 
+## 4.1.2 · 25.12.2026
+- Przetłumaczone teksty, które w innych językach zostały po polsku: okno aktualizacji, tworzenie kontenera, podpinanie do zadania, opcje hosta.
+
 ## 4.1.1 · 25.12.2026
 - Opcje kontenera i hosta otwierają się w osobnym oknie zamiast w karcie pośrodku strony.
 - Język w Ustawieniach wybiera się flagą; nazwa jest w dymku.

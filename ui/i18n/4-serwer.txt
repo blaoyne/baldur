@@ -234,7 +234,7 @@ program w paczce jest podejrzanie duży ¦ the program in the package is suspici
 w paczce nie ma programu baldur – to na pewno baldur-server-…-linux-amd64.tar.gz? ¦ the package has no baldur program – is it really baldur-server-…-linux-amd64.tar.gz? ¦ im Paket fehlt das Programm baldur – ist es wirklich baldur-server-…-linux-amd64.tar.gz? ¦ el paquete no contiene el programa baldur: ¿seguro que es baldur-server-…-linux-amd64.tar.gz?
 program z paczki się nie uruchamia (inny system albo procesor?) ¦ the program from the package does not run (different system or processor?) ¦ das Programm aus dem Paket startet nicht (anderes System oder anderer Prozessor?) ¦ el programa del paquete no arranca (¿otro sistema o procesador?)
 program z paczki to nie Baldur ¦ the program in the package is not Baldur ¦ das Programm im Paket ist nicht Baldur ¦ el programa del paquete no es Baldur
-program dla tego serwera, uruchamia się (baldur wersja → {0}) ¦ program for this server, it runs (baldur wersja → {0}) ¦ Programm für diesen Server, startet (baldur wersja → {0}) ¦ programa para este servidor, arranca (baldur wersja → {0})
+program dla tego serwera, uruchamia się (baldur wersja → {0}) ¦ program for this server, it runs (baldur version → {0}) ¦ Programm für diesen Server, startet (baldur version → {0}) ¦ programa para este servidor, arranca (baldur version → {0})
 nowsza niż obecna ({0}) ¦ newer than the current one ({0}) ¦ neuer als die aktuelle ({0}) ¦ más nueva que la actual ({0})
 STARSZA niż obecna ({0}) ¦ OLDER than the current one ({0}) ¦ ÄLTER als die aktuelle ({0}) ¦ MÁS ANTIGUA que la actual ({0})
 ta sama wersja ¦ same version ¦ dieselbe Version ¦ la misma versión

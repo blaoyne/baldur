@@ -57,6 +57,7 @@ func TestT(t *testing.T) {
 		{"en", "▸ Odświeżanie list pakietów (apt-get update)", "▸ Refreshing package lists (apt-get update)"},
 		{"en", "błąd: nas1 – złe hasło", "error: nas1 – wrong password"},
 		{"en", "Get:2 http://deb.debian.org/debian trixie", "Get:2 http://deb.debian.org/debian trixie"},
+		{"en", "paczka baldur-server-9.9.9-linux-amd64.tar.gz · 6.2 MB", "package baldur-server-9.9.9-linux-amd64.tar.gz · 6.2 MB"},
 		{"pl", "Pakiety", "Pakiety"},
 	} {
 		if r := T(c[0], c[1]); r != c[2] {

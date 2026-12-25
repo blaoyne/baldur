@@ -44,3 +44,26 @@ paczka jest podejrzanie duża ¦ the package is suspiciously large ¦ das Paket 
 suma SHA-256 pobranej paczki się nie zgadza – niczego nie podmieniono ¦ the SHA-256 checksum of the package does not match – nothing was replaced ¦ die SHA-256-Prüfsumme des Pakets stimmt nicht – nichts wurde ersetzt ¦ la suma SHA-256 del paquete no coincide: no se ha sustituido nada
 wersja w paczce nie zgadza się z wydaniem – niczego nie podmieniono ¦ the version in the package does not match the release – nothing was replaced ¦ die Version im Paket passt nicht zum Release – nichts wurde ersetzt ¦ la versión del paquete no coincide con la publicada: no se ha sustituido nada
 suma SHA-256 zgodna z SHA256SUMS z wydania ¦ SHA-256 checksum matches SHA256SUMS of the release ¦ SHA-256-Prüfsumme stimmt mit SHA256SUMS des Releases überein ¦ la suma SHA-256 coincide con SHA256SUMS de la versión
+paczka {0} · {1} MB ¦ package {0} · {1} MB ¦ Paket {0} · {1} MB ¦ paquete {0} · {1} MB
+wysłane ✓ ¦ sent ✓ ¦ gesendet ✓ ¦ enviado ✓
+podpięcie do zadania {0} ¦ reattaching to job {0} ¦ Wiederverbinden mit Aufgabe {0} ¦ reconexión a la tarea {0}
+… połączenie przerwane ({0}) – zadanie {1} trwa na hoście, podpinam się ponownie ¦ … connection lost ({0}) – job {1} is still running on the host, reattaching ¦ … Verbindung unterbrochen ({0}) – Aufgabe {1} läuft auf dem Host weiter, verbinde erneut ¦ … conexión perdida ({0}): la tarea {1} sigue en el host, reconectando
+Logowanie kluczem do {0} działa ✓ ¦ Key login to {0} works ✓ ¦ Anmeldung per Schlüssel an {0} funktioniert ✓ ¦ El acceso con clave a {0} funciona ✓
+root nie potrzebuje przygotowania ✓ ¦ root needs no preparation ✓ ¦ root braucht keine Vorbereitung ✓ ¦ root no necesita preparación ✓
+Gotowe ✓ – {0} może aktualizować bez hasła ¦ Done ✓ – {0} can update without a password ¦ Fertig ✓ – {0} kann ohne Passwort aktualisieren ¦ Listo ✓: {0} puede actualizar sin contraseña
+Tworzenie CT {0} ({1}, {2} GB na {3}) ¦ Creating CT {0} ({1}, {2} GB on {3}) ¦ CT {0} wird erstellt ({1}, {2} GB auf {3}) ¦ Creando CT {0} ({1}, {2} GB en {3})
+Dopisanie do zadania backupu {0} ¦ Adding to backup job {0} ¦ Aufnahme in den Backup-Job {0} ¦ Añadiendo a la tarea de backup {0}
+już jest ¦ already there ¦ bereits vorhanden ¦ ya está
+maszyny: {0} ¦ guests: {0} ¦ Gäste: {0} ¦ máquinas: {0}
+nie dopisano do backupu ¦ not added to the backup ¦ nicht ins Backup aufgenommen ¦ no se añadió al backup
+utworzony (nie uruchomiony) ¦ created (not started) ¦ erstellt (nicht gestartet) ¦ creado (sin iniciar)
+dysk (rootfs) ¦ disk (rootfs) ¦ Disk (rootfs) ¦ disco (rootfs)
+DNS: adresy IP ¦ DNS: IP addresses ¦ DNS: IP-Adressen ¦ DNS: direcciones IP
+nie ma takiej strefy czasowej ¦ no such time zone ¦ diese Zeitzone gibt es nicht ¦ no existe esa zona horaria
+opcje hosta {0} ¦ options of host {0} ¦ Optionen von Host {0} ¦ opciones del host {0}
+Proxmox odrzucił zmianę{0} ¦ Proxmox rejected the change{0} ¦ Proxmox hat die Änderung abgelehnt{0} ¦ Proxmox rechazó el cambio{0}
+nic nie wpisano od 2 godzin ¦ no input for 2 hours ¦ seit 2 Stunden keine Eingabe ¦ sin actividad desde hace 2 horas
+Nowa wersja nie wstała – Baldur wrócił do poprzedniej. {0} ¦ The new version did not start – Baldur went back to the previous one. {0} ¦ Die neue Version startete nicht – Baldur ist zur vorherigen zurückgekehrt. {0} ¦ La nueva versión no arrancó: Baldur volvió a la anterior. {0}
+brak agenta ¦ no agent ¦ kein Agent ¦ no hay agente
+brak logowania kluczem ¦ no key login ¦ keine Anmeldung per Schlüssel ¦ sin acceso con clave
+brak strumienia ¦ no stream ¦ kein Stream ¦ sin flujo

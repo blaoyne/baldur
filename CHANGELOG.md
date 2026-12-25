@@ -1,5 +1,8 @@
 # Changelog
 
+## 4.1.2 · 2026-12-25
+- Texts that stayed in Polish in the other languages are translated: the update window, creating a container, reattaching to a job, host options.
+
 ## 4.1.1 · 2026-12-25
 - Container and host options open in their own window instead of a card in the middle of the page.
 - Languages in Settings are chosen by flag; the name is in the tooltip.
