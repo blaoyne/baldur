@@ -1,0 +1,321 @@
+// Baldur – aktualizacje po SSH: host Proxmox VE, Proxmox Backup Server, kontenery LXC i inne maszyny.
+//
+//	baldur                         okno (Windows)
+//	baldur -serve 0.0.0.0:8791 -proxy 192.168.60.10   strona na LXC (za Nginx Proxy Managerem)
+//	baldur password                ustaw login i hasło do strony
+//	baldur klucz                   pokaż klucz publiczny SSH (utwórz, gdy go nie ma)
+//	baldur -demo -dev 127.0.0.1:8080   podgląd bez serwerów i bez logowania
+package main
+
+import (
+	"bufio"
+	"errors"
+	"flag"
+	"fmt"
+	"github.com/blaoyne/baldur"
+	"github.com/blaoyne/baldur/ui/i18n"
+	"io"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+	_ "time/tzdata" // strefy czasowe w pliku programu – kontener nie musi mieć pakietu tzdata
+
+	"golang.org/x/term"
+
+	"github.com/blaoyne/baldur/internal/config"
+	"github.com/blaoyne/baldur/internal/core"
+	"github.com/blaoyne/baldur/internal/notify"
+	"github.com/blaoyne/baldur/internal/selfupd"
+	"github.com/blaoyne/baldur/internal/sshx"
+	"github.com/blaoyne/baldur/internal/web"
+	"github.com/blaoyne/baldur/ui"
+)
+
+func main() {
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "password", "haslo", "hasło":
+			cmdPassword()
+			return
+		case "2fa-off", "2fa-wylacz", "2fa-wyłącz":
+			if err := web.NewAuth(config.Dir()).TOTPReset(); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+			fmt.Println(tr("Kod z aplikacji wyłączony ✓ – logowanie samym hasłem; włączysz go znów w Ustawieniach → Dostęp"))
+			return
+		case "key", "klucz":
+			cmdKey()
+			return
+		case "changelog", "zmiany":
+			if cliLang() == "pl" || os.Args[1] == "zmiany" {
+				fmt.Print(baldur.ChangelogPL)
+			} else {
+				fmt.Print(baldur.Changelog)
+			}
+			return
+		case "version", "wersja", "-v", "--version":
+			fmt.Println("Baldur", core.Version)
+			return
+		}
+	}
+	serve := flag.String("serve", "", tr("strona pod tym adresem, z logowaniem (np. 0.0.0.0:8791)"))
+	proxy := flag.String("proxy", "", tr("IP reverse proxy (tylko od niego brane są X-Real-IP / X-Forwarded-Proto)"))
+	dev := flag.String("dev", "", tr("podgląd w przeglądarce bez logowania (np. 127.0.0.1:8080) – tylko do testów"))
+	demo := flag.Bool("demo", false, tr("udawane serwery (do oglądania wyglądu)"))
+	flag.Parse()
+	if *demo {
+		// pokaz nie dotyka prawdziwych ustawień ani logów
+		if os.Getenv("BALDUR_HOME") == "" {
+			d, _ := os.MkdirTemp("", "baldur-demo")
+			os.Setenv("BALDUR_HOME", d)
+		}
+	}
+
+	cfg, first, err := config.Load()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, tr("ustawienia")+":", err)
+	}
+	core.ApplyTimeZone(cfg.TimeZone)
+	log.SetOutput(io.MultiWriter(os.Stderr, core.ServerLog)) // ostatnie linie trafiają do raportu błędu
+	sshx.KnownHostsFile = filepath.Join(config.Dir(), "known_hosts")
+
+	var run core.Runner
+	if *demo {
+		dm := newDemo()
+		run = dm
+		core.FakeAPI = dm.api
+		core.ShellFunc = dm.shell
+		first = false
+		cfg.Pve, cfg.Pbs = "root@pve1.example.com", "root@pbs.example.com"
+		cfg.Extra = "admin@nas1.example.com"
+		installKey = func(string, string, string) error { time.Sleep(time.Second); return nil }
+	} else {
+		pool := sshx.NewPool()
+		defer pool.CloseAll()
+		run = pool
+		core.ShellFunc = func(spec, cmd string, cols, rows int) (core.TermConn, error) {
+			sh, err := pool.Shell(spec, cmd, cols, rows)
+			if err != nil {
+				return nil, err
+			}
+			return sh, nil
+		}
+	}
+	notify := newNotifier()
+	app := core.New(cfg, first, run, notify.poke)
+	defer app.Close()
+
+	switch {
+	case *serve != "":
+		app.Mode = "web"
+	case *dev != "":
+		app.Mode = "dev"
+	}
+	// kolejka aktualizacji przerwana zamknięciem Baldura: podepnij się do zadania na hoście i dokończ
+	app.ResumeJob()
+	if app.Mode == "web" {
+		app.Self.Can, app.Self.Why = selfupd.Can()
+		app.Self.Note = selfupd.Startup(30 * time.Second)
+	}
+	app.OnJobDone = func(j core.Job) { sendJobNotice(app, j) }
+	go refreshLoop(app, notify, first)
+
+	if *serve != "" || *dev != "" {
+		addr := *serve
+		if addr == "" {
+			addr = *dev
+		}
+		srv := web.New(web.NewAuth(config.Dir()), web.Backend{
+			Dispatch:  func(m string, b []byte) (any, error) { return dispatch(app, m, b) },
+			State:     func() []byte { return app.State() },
+			Subscribe: notify.sub,
+			ReadLog:   app.ReadLog,
+			Page:      ui.WebPage,
+			LoginPage: ui.LoginPage,
+			Asset:     ui.Asset,
+			OnTerm:    func(title, ip string) { sendTermNotice(app, title, ip) },
+		}, *proxy)
+		if app.Mode == "web" {
+			srv.SetUpload(func(r io.Reader, name string) (any, error) {
+				if app.Busy() {
+					return nil, errors.New("trwa zadanie – wgraj nową wersję, gdy się skończy")
+				}
+				return selfupd.Stage(r, name, core.Version)
+			})
+		}
+		srv.NoAuth = *serve == ""
+		srv.SetSpeedLAN(filepath.Join(config.Dir(), "speed-lan.json"), addr, os.Getenv("BALDUR_LAN_IP"))
+		fmt.Printf("Baldur %s – http://%s\n", core.Version, addr)
+		hs := &http.Server{Addr: addr, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
+		if err := hs.ListenAndServe(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
+	runWindow(app, notify)
+}
+
+// refreshLoop – stan maszyn: gdy ktoś patrzy – co 5 min (opóźnienia co 10 s); gdy nikt – co 30 min,
+// żeby serwer na LXC nie męczył pve1 (status uruchamia apt-get -s w każdym kontenerze).
+func refreshLoop(app *core.App, nt *notifier, first bool) {
+	if !first {
+		app.Refresh()
+	}
+	last := time.Now()
+	// host z błędem połączenia (np. kontener wstał przed siecią) – ponawiany szybko: 15 s, 30 s, 1 min, potem co 2 min
+	retry, lastRetry := 15*time.Second, time.Now()
+	var lastSched time.Time
+	for range time.Tick(5 * time.Second) {
+		// harmonogram: raz na dobę o ustawionej godzinie (czas serwera); po starcie nadrabia dzisiejsze, jeśli przegapione
+		if c := app.Config(); c.SchedOn == "1" && !app.Busy() && time.Since(lastSched) > 10*time.Minute {
+			if h, m, ok := config.ParseHHMM(c.SchedAt); ok {
+				now := time.Now()
+				slot := time.Date(now.Year(), now.Month(), now.Day(), h, m, 0, 0, now.Location())
+				if !now.Before(slot) && app.LastTime() < slot.Unix() {
+					lastSched = now
+					_ = app.CheckScheduled()
+					continue
+				}
+			}
+		}
+		watching := nt.count() > 0 || app.Mode == "window"
+		every := 30 * time.Minute
+		if watching {
+			every = 5 * time.Minute
+		}
+		switch {
+		case time.Since(last) >= every:
+			app.Refresh()
+			last = time.Now()
+		case app.HasErrors():
+			if time.Since(lastRetry) >= retry {
+				app.RefreshFailed()
+				lastRetry = time.Now()
+				retry = min(retry*2, 2*time.Minute)
+			}
+		default:
+			retry = 15 * time.Second
+			if watching {
+				app.Ping()
+			}
+		}
+	}
+}
+
+// cliLang – język poleceń w terminalu: z LC_ALL / LC_MESSAGES / LANG, a bez nich angielski
+func cliLang() string {
+	for _, k := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
+		if v := os.Getenv(k); v != "" {
+			return i18n.FromHeader(v)
+		}
+	}
+	return "en"
+}
+
+func tr(s string) string { return i18n.T(cliLang(), s) }
+
+func cmdPassword() {
+	r := bufio.NewReader(os.Stdin)
+	fmt.Print("Login: ")
+	user, _ := r.ReadString('\n')
+	user = strings.TrimSpace(user)
+	read := func(p string) string {
+		fmt.Print(p)
+		if term.IsTerminal(int(os.Stdin.Fd())) {
+			b, _ := term.ReadPassword(int(os.Stdin.Fd()))
+			fmt.Println()
+			return string(b)
+		}
+		s, _ := r.ReadString('\n')
+		return strings.TrimRight(s, "\r\n")
+	}
+	p1 := read(tr("Hasło (min. 8 znaków)") + ": ")
+	p2 := read(tr("Powtórz hasło") + ": ")
+	if p1 != p2 {
+		fmt.Fprintln(os.Stderr, tr("Hasła się różnią."))
+		os.Exit(1)
+	}
+	if err := web.NewAuth(config.Dir()).SetPassword(user, p1); err != nil {
+		fmt.Fprintln(os.Stderr, tr(err.Error()))
+		os.Exit(1)
+	}
+	fmt.Println(tr("Zapisane ✓ (wszystkie urządzenia wylogowane)"))
+}
+
+func cmdKey() {
+	_, pub, err := sshx.PublicKey()
+	if err != nil {
+		h, _ := os.Hostname()
+		_, pub, err = sshx.GenerateKey("baldur@" + h)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	fmt.Println(pub)
+}
+
+// sendJobNotice – powiadomienie po zadaniu: po sprawdzeniu z harmonogramu (gdy jest coś do zrobienia
+// albo „zawsze”), po aktualizacji/instalacji/narzędziu/restarcie – jeśli włączone.
+func sendJobNotice(app *core.App, j core.Job) {
+	c := app.Config()
+	t := notifyTargets(c)
+	if !t.Any() {
+		return
+	}
+	var m notify.Msg
+	switch j.Kind {
+	case "check":
+		if !j.Sched {
+			return
+		}
+		title, body, prio, todo := core.Summary(app.Machines())
+		if !todo && c.NotifyMode != "zawsze" {
+			return
+		}
+		m = notify.Msg{Title: title, Body: body, Prio: prio, Tags: []string{"baldur"}}
+	case "upgrade", "install", "tool", "reboot", "create":
+		if c.NotifyJobs != "1" {
+			return
+		}
+		m = notify.Msg{Title: "Baldur: " + j.Title, Body: j.Result, Prio: 3, Tags: []string{"baldur"}}
+		if !j.Ok {
+			m.Prio = 4
+		}
+	default:
+		return
+	}
+	m.Click = c.PublicURL
+	for _, err := range notify.Send(t, localize(c.Lang, m)) {
+		log.Printf("notification: %v", err)
+	}
+}
+
+// localize – treść powiadomienia w języku z ustawień
+func localize(lang string, m notify.Msg) notify.Msg {
+	m.Title, m.Body, m.Open = i18n.T(lang, m.Title), i18n.T(lang, m.Body), i18n.T(lang, "Otwórz Baldura")
+	return m
+}
+
+func notifyTargets(c config.Config) notify.Targets {
+	return notify.Targets{HA: c.NotifyHA, Ntfy: c.NotifyNtfy, NtfyToken: c.NtfyToken, PushToken: c.PushToken, PushUser: c.PushUser}
+}
+
+// sendTermNotice – terminal to root na wszystkim: wpis w dzienniku i (domyślnie) powiadomienie
+func sendTermNotice(app *core.App, title, ip string) {
+	log.Printf("terminal: %s opened from %s", title, ip)
+	c := app.Config()
+	t := notifyTargets(c)
+	if !t.Any() || c.NotifyTerm == "0" {
+		return
+	}
+	m := notify.Msg{Title: "Baldur: otwarto terminal", Body: title + " · z adresu " + ip, Prio: 4, Tags: []string{"baldur", "terminal"}, Click: c.PublicURL}
+	for _, err := range notify.Send(t, localize(c.Lang, m)) {
+		log.Printf("notification: %v", err)
+	}
+}

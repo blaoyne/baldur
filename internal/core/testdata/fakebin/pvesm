@@ -1,0 +1,3 @@
+#!/bin/bash
+echo "Name Type Status Total Used Available %"
+echo "local-lvm lvmthin active 100000 58000 42000 58%"

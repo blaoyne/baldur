@@ -1,0 +1,13 @@
+Baldur – install – 2026-01-15 12:00:14
+12:00:14  ── admin@nas1.example.com  (run install self)
+12:00:14  log na serwerze: nas1:/home/admin/.baldur/logi/20260115-120000.log
+12:00:14  ▸ nas1
+12:00:14      nazwa: nas1
+12:00:14      system: Ubuntu 24.04.5 LTS
+12:00:21      pakiet libexpat1-dev  2.6.1-2ubuntu0.9 → 2.6.1-2ubuntu0.10  (Ubuntu:24.04/noble-security)
+12:00:21      pakiet libexpat1  2.6.1-2ubuntu0.9 → 2.6.1-2ubuntu0.10  (Ubuntu:24.04/noble-security)
+12:00:30      zaktualizowano: 2
+12:00:31  ── root@pve1.example.com  (run upgrade ct:101)
+12:00:31  ▸ CT 101 media
+12:00:35      pakiet curl  8.1 → 8.2
+12:00:40      zaktualizowano: 1

@@ -1,0 +1,32 @@
+# Security
+
+## Reporting a vulnerability
+
+Please do not open a public issue. Use **Security → Report a vulnerability** in this repository; only the maintainer sees it.
+Only the latest release receives fixes. This is a hobby project, so there is no guaranteed response time.
+
+## What Baldur can do
+
+Baldur holds an SSH key that gives it root on the Proxmox VE host, and through it on every container. Anyone who gets into
+Baldur gets your servers. So:
+
+- keep it on your home network or behind a VPN, never open to the Internet
+- use HTTPS through a reverse proxy and turn on the app code (2FA) in Settings
+- limit the key to the container's address with `from="…"` in `authorized_keys`
+- give the Proxmox API token only the permissions listed under “How to create a token”
+
+## What protects it
+
+- password hashed with bcrypt, optional TOTP with recovery codes, lockout after wrong passwords
+- opening a terminal asks for the password again (remembered for 15 minutes)
+- a changed SSH server key means the connection is refused; an untrusted Proxmox certificate must be approved by fingerprint
+- `-dev` has no sign-in and is meant only for `127.0.0.1`
+
+## What leaves your network
+
+Baldur has no telemetry and does not check for new versions. It connects out only for features you use:
+
+- notifications: ntfy, Pushover or your Home Assistant
+- speed tests: Ookla, Hetzner, Cloudflare
+- Oh My Zsh: `github.com`, from the chosen machine
+- weather in the Quayside layout: your browser asks Open-Meteo, only after you allow location

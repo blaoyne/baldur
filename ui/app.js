@@ -1,0 +1,2831 @@
+'use strict';
+// Baldur 3.1 – stan przychodzi z Go (onBaldurState), akcje idą przez call().
+// Rysowanie: cały widok jako HTML, ale wstawiany „morfem” – zmieniają się tylko różnice,
+// więc kręciołek się nie restartuje, przewinięcie zostaje, a log tylko dopisuje linie.
+
+const IMG = { wl: '__WORD_L__', wd: '__WORD_D__', bl: '__B_L__', bd: '__B_D__', ps: '__PENG_S__', logo: '__LOGO__' };
+const ZMIANY = __ZMIANY__, CHANGELOG = __CHANGELOG__;
+
+const call = (method, args) => rawCall(method, args).catch(e => { if (e.message !== 'potwierdź hasło') errAdd(method, e.message || e); throw e; });
+const rawCall = (method, args) => {
+  if (typeof window.baldurCall === 'function') {
+    return window.baldurCall(method, JSON.stringify(args || {})).then(r => r);
+  }
+  return fetch('/api/' + method, { method: 'POST', headers: { 'X-Baldur': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}), credentials: 'same-origin' })
+    .then(r => r.json()).then(r => {
+      if (r.login) { location.href = '/login'; throw new Error(r.error); }
+      if (r.error) throw new Error(r.error); return r.result;
+    });
+};
+// ostatnie błędy interfejsu (do raportu) – tylko w tej przeglądarce, najwyżej 50, powtórki zliczane
+const ERRK = 'baldur-bledy';
+const errList = () => { try { return JSON.parse(localStorage.getItem(ERRK) || '[]'); } catch (_) { return []; } };
+function errAdd(where, msg) {
+  try {
+    const l = errList(), m = String(msg || '?').slice(0, 600), p = l[l.length - 1], t = Date.now();
+    if (p && p.m === m && (p.w === where || t - p.t < 3000)) { p.n = (p.n || 1) + 1; p.t = t; } else l.push({ t, w: where, m, v: S ? S.version : '' });
+    localStorage.setItem(ERRK, JSON.stringify(l.slice(-50)));
+  } catch (_) {}
+}
+window.addEventListener('error', e => { if (e.message) errAdd('okno', e.error && e.error.stack ? e.error.stack : `${e.message} (${e.lineno}:${e.colno})`); });
+window.addEventListener('unhandledrejection', e => { const r = e.reason; errAdd('okno', r && (r.message || r.stack) || r); });
+const isWeb = () => S && S.mode === 'web';
+const isWindow = () => S && S.mode === 'window';
+function logout() { fetch('/logout', { method: 'POST', headers: { 'X-Baldur': '1' }, credentials: 'same-origin' }).finally(() => { location.href = '/login'; }); }
+
+let S = null;                       // stan z Go
+const U = {                         // stan okna
+  view: 'pulpit', sel: null, pkgQ: '', pkgHost: '', pkgSec: false, pkgGroup: false,
+  modal: null, toast: null, hideJob: 0, logs: [], logName: '', logText: '', logM: '', logWarn: false, form: null, openJob: false,
+  follow: true, onlyWarn: false, allLines: false, pick: new Map(), plan: null, more: false, drop: false,
+};
+
+// ---------------------------------------------------------------- motyw (per urządzenie; w oknie – w ustawieniach)
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+  set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (_) {} },
+};
+function theme() {
+  const t = isWindow() ? (S.cfg.Theme || '') : store.get('baldur-motyw');
+  if (t === 'jasny' || t === 'ciemny') return t;
+  return window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'jasny' : 'ciemny';
+}
+function applyTheme() {
+  const t = theme();
+  if (t === 'jasny') document.documentElement.dataset.theme = 'jasny'; else delete document.documentElement.dataset.theme;
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'jasny' ? '#F2F4F7' : '#0D1015';
+}
+function setTheme(t) {
+  if (isWindow()) { S.cfg.Theme = t; call('setTheme', { theme: t }).catch(() => {}); } else store.set('baldur-motyw', t);
+  applyTheme(); applyPal(); render();
+}
+applyTheme();
+// motywy kolorów: przebieg i logi („output”) oraz terminal – każde urządzenie swoje
+// a: 16 kolorów ANSI (czarny, czerwony, zielony, żółty, niebieski, magenta, cyjan, biały, potem jasne)
+const PALS = {
+  baldur: { n: 'Baldur', bg: '#0A0D11', fg: '#A9B3BF', fg2: '#C9D1DC', step: '#EEF1F5', dim: '#6C7684', t: '#5E6876', line: '#1C222A', line2: '#29313C', btn: '#151A21', orange: '#F3B26B', sel: '#3A4555',
+    a: ['#1B2028', '#E5737A', '#5FC48F', '#E2B85C', '#6FA8E8', '#C08CE0', '#5FC3C9', '#C9D1DC', '#5B6676', '#F08A90', '#7AD8A6', '#F0CB78', '#8DBDF2', '#D2A6EE', '#7DD6DB', '#EEF2F6'] },
+  'baldur-light': { n: 'Baldur jasny', l: 1, bg: '#F7F8FA', fg: '#4A5563', fg2: '#2B3440', step: '#0F1720', dim: '#7C8794', t: '#98A2AE', line: '#E4E8ED', line2: '#D3D9E0', btn: '#ECEFF3', orange: '#B4610F', sel: '#CFD9E6',
+    a: ['#1B2028', '#C4343C', '#1E7F4E', '#946200', '#2463B8', '#8440B5', '#0F7B83', '#5A6573', '#7C8794', '#C4343C', '#1E7F4E', '#946200', '#2463B8', '#8440B5', '#0F7B83', '#0F1720'] },
+  'solarized-dark': { n: 'Solarized Dark', nb: 1, bg: '#002B36', fg: '#839496', fg2: '#93A1A1', step: '#EEE8D5', dim: '#586E75', t: '#586E75', line: '#073642', line2: '#0E4A5A', btn: '#073642', orange: '#CB4B16', sel: '#073642',
+    a: ['#073642', '#DC322F', '#859900', '#B58900', '#268BD2', '#D33682', '#2AA198', '#EEE8D5', '#586E75', '#CB4B16', '#93A1A1', '#B58900', '#268BD2', '#6C71C4', '#2AA198', '#FDF6E3'] },
+  'solarized-light': { n: 'Solarized Light', l: 1, nb: 1, bg: '#FDF6E3', fg: '#657B83', fg2: '#586E75', step: '#073642', dim: '#93A1A1', t: '#93A1A1', line: '#EEE8D5', line2: '#DDD6C1', btn: '#EEE8D5', orange: '#CB4B16', sel: '#EEE8D5',
+    a: ['#073642', '#DC322F', '#859900', '#B58900', '#268BD2', '#D33682', '#2AA198', '#EEE8D5', '#657B83', '#CB4B16', '#586E75', '#B58900', '#268BD2', '#6C71C4', '#2AA198', '#002B36'] },
+  'gruvbox-light': { n: 'Gruvbox Light', l: 1, bg: '#FBF1C7', fg: '#504945', fg2: '#3C3836', step: '#282828', dim: '#8A7B6C', t: '#A89984', line: '#EBDBB2', line2: '#D5C4A1', btn: '#EBDBB2', orange: '#AF3A03', sel: '#D5C4A1',
+    a: ['#FBF1C7', '#CC241D', '#98971A', '#D79921', '#458588', '#B16286', '#689D6A', '#7C6F64', '#928374', '#9D0006', '#79740E', '#B57614', '#076678', '#8F3F71', '#427B58', '#3C3836'] },
+  'one-light': { n: 'One Light', l: 1, bg: '#FAFAFA', fg: '#383A42', fg2: '#2A2C33', step: '#1B1D23', dim: '#8E9099', t: '#A0A1A7', line: '#EAEAEB', line2: '#DBDBDC', btn: '#EAEAEB', orange: '#986801', sel: '#DCDCDD',
+    a: ['#383A42', '#E45649', '#50A14F', '#C18401', '#4078F2', '#A626A4', '#0184BC', '#A0A1A7', '#696C77', '#CA1243', '#3F8F3E', '#986801', '#3568D8', '#A626A4', '#0184BC', '#1B1D23'] },
+  gruvbox: { n: 'Gruvbox', bg: '#282828', fg: '#D5C4A1', fg2: '#EBDBB2', step: '#FBF1C7', dim: '#928374', t: '#7C6F64', line: '#3C3836', line2: '#504945', btn: '#3C3836', orange: '#FE8019', sel: '#504945',
+    a: ['#282828', '#CC241D', '#98971A', '#D79921', '#458588', '#B16286', '#689D6A', '#A89984', '#928374', '#FB4934', '#B8BB26', '#FABD2F', '#83A598', '#D3869B', '#8EC07C', '#EBDBB2'] },
+  nord: { n: 'Nord', bg: '#2E3440', fg: '#D8DEE9', fg2: '#E5E9F0', step: '#ECEFF4', dim: '#7B88A1', t: '#616E88', line: '#3B4252', line2: '#434C5E', btn: '#3B4252', orange: '#D08770', sel: '#434C5E',
+    a: ['#3B4252', '#BF616A', '#A3BE8C', '#EBCB8B', '#81A1C1', '#B48EAD', '#88C0D0', '#E5E9F0', '#4C566A', '#BF616A', '#A3BE8C', '#EBCB8B', '#81A1C1', '#B48EAD', '#8FBCBB', '#ECEFF4'] },
+  dracula: { n: 'Dracula', bg: '#282A36', fg: '#E2E2DC', fg2: '#F8F8F2', step: '#FFFFFF', dim: '#6272A4', t: '#6272A4', line: '#343746', line2: '#44475A', btn: '#343746', orange: '#FFB86C', sel: '#44475A',
+    a: ['#21222C', '#FF5555', '#50FA7B', '#F1FA8C', '#BD93F9', '#FF79C6', '#8BE9FD', '#F8F8F2', '#6272A4', '#FF6E6E', '#69FF94', '#FFFFA5', '#D6ACFF', '#FF92DF', '#A4FFFF', '#FFFFFF'] },
+  onedark: { n: 'One Dark', bg: '#282C34', fg: '#ABB2BF', fg2: '#C8CCD4', step: '#E6E6E6', dim: '#5C6370', t: '#5C6370', line: '#31353F', line2: '#3E4451', btn: '#31353F', orange: '#D19A66', sel: '#3E4451',
+    a: ['#282C34', '#E06C75', '#98C379', '#E5C07B', '#61AFEF', '#C678DD', '#56B6C2', '#ABB2BF', '#5C6370', '#E06C75', '#98C379', '#E5C07B', '#61AFEF', '#C678DD', '#56B6C2', '#FFFFFF'] },
+  monokai: { n: 'Monokai', bg: '#272822', fg: '#CFCFC2', fg2: '#F8F8F2', step: '#FFFFFF', dim: '#75715E', t: '#75715E', line: '#34352D', line2: '#49483E', btn: '#34352D', orange: '#FD971F', sel: '#49483E',
+    a: ['#272822', '#F92672', '#A6E22E', '#F4BF75', '#66D9EF', '#AE81FF', '#A1EFE4', '#F8F8F2', '#75715E', '#F92672', '#A6E22E', '#F4BF75', '#66D9EF', '#AE81FF', '#A1EFE4', '#F9F8F5'] },
+};
+// Wybór jest osobny dla trybu jasnego i ciemnego: przełączenie motywu zmienia też kolory przebiegu, logów i terminala.
+// nb: paleta, w której „jasne” kolory ANSI to szarości (Solarized) – znaczniki biorą wtedy kolory podstawowe.
+const PALDEF = { ciemny: 'baldur', jasny: 'baldur-light' };
+function palGet(kind, mode) {
+  mode = mode || theme();
+  const k = store.get(`baldur-${kind === 'term' ? 'term' : 'output'}-${mode}`);
+  if (PALS[k]) return k;
+  const old = store.get(kind === 'term' ? 'baldur-term-motyw' : 'baldur-output'); // wybór sprzed 3.14 – jeden na oba tryby
+  if (PALS[old] && !!PALS[old].l === (mode === 'jasny')) return old;
+  return PALDEF[mode];
+}
+const palOut = mode => palGet('out', mode), palTerm = mode => palGet('term', mode);
+function applyPal() {
+  const p = PALS[palOut()], st = document.documentElement.style, a = p.a, o = p.nb ? 0 : 8;
+  const v = { bg: p.bg, fg: p.fg, fg2: p.fg2, step: p.step, dim: p.dim, t: p.t, line: p.line, line2: p.line2, btn: p.btn, orange: p.orange,
+    red: a[1 + o], bred: a[1 + o], green: a[2 + o], yellow: a[3 + o], blue: a[4 + o], magenta: a[5 + o], cyan: a[6 + o] };
+  for (const k in v) st.setProperty('--o-' + k, v[k]);
+  const pt = palTerm();
+  st.setProperty('--x-bg', PALS[pt].bg);
+  // otwarte terminale dostają nowe kolory od razu – sesja zostaje ta sama
+  for (const s of Object.values(TM.s)) { try { s.term.options.theme = xtermTheme(pt); } catch (_) {} }
+}
+function xtermTheme(k) {
+  const p = PALS[k] || PALS.baldur, a = p.a, n = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white'];
+  const t = { background: p.bg, foreground: p.fg2, cursor: p.fg2, cursorAccent: p.bg, selectionBackground: p.sel };
+  n.forEach((c, i) => { t[c] = a[i]; t['bright' + c[0].toUpperCase() + c.slice(1)] = a[i + 8]; });
+  return t;
+}
+function setPal(kind, k, mode) {
+  store.set(`baldur-${kind === 'term' ? 'term' : 'output'}-${mode || theme()}`, k); applyPal();
+  render();
+}
+// próbka motywu: tło i kilka kolorów
+const palOrder = mode => Object.keys(PALS).sort((x, y) => (!!PALS[x].l === (mode === 'jasny') ? 0 : 1) - (!!PALS[y].l === (mode === 'jasny') ? 0 : 1));
+const palSwatch = (kind, k, cur, mode) => { const p = PALS[k], o = p.nb ? 0 : 8; return `<button class="palopt ${cur === k ? 'on' : ''}" data-act="pal" data-kind="${kind}" data-mode="${mode}" data-v="${k}" title="${esc(p.n)}"><span class="pv" style="background:${p.bg};color:${p.fg}"><i style="color:${p.a[2 + o]}">✓</i> <i style="color:${p.a[4 + o]}">apt</i> <i style="color:${p.a[3 + o]}">●</i><i style="color:${p.a[1 + o]}">●</i><i style="color:${p.a[5 + o]}">●</i></span><small>${esc(p.n)}</small></button>`; };
+const palPick = (kind, mode) => `<div class="pals">${palOrder(mode).map(k => palSwatch(kind, k, palGet(kind, mode), mode)).join('')}</div>`;
+// lista w Logach i w terminalu: zmienia wybór tylko dla trybu, który jest teraz włączony
+const palSelect = (kind) => { const m = theme(), cur = palGet(kind, m), grp = l => `<optgroup label="${l ? 'jasne' : 'ciemne'}">${Object.keys(PALS).filter(k => !!PALS[k].l === l).map(k => `<option value="${k}" ${cur === k ? 'selected' : ''}>${esc(PALS[k].n)}</option>`).join('')}</optgroup>`; return `<select class="inp palsel" data-act="palSel" data-kind="${kind}" title="Kolory w trybie ${m === 'jasny' ? 'jasnym' : 'ciemnym'} (drugi tryb ma własny wybór – w Ustawieniach)" aria-label="Kolory w trybie ${m === 'jasny' ? 'jasnym' : 'ciemnym'}">${m === 'jasny' ? grp(true) + grp(false) : grp(false) + grp(true)}</select>`; };
+// czcionka – jak motyw: każde urządzenie swoja, w oknie w ustawieniach
+const FONTS = [['', 'Obecna', 'systemowa (Segoe UI / Inter)'], ['atkinson', 'Atkinson Hyperlegible', 'najczytelniejsza, wyraźne cyfry i litery'], ['barlow', 'Barlow', 'techniczna, lekko zwężona'], ['dosis', 'Dosis', 'zaokrąglona, wąska']];
+function font() { const f = isWindow() ? (S.cfg.Font || '') : (store.get('baldur-czcionka') || ''); return FONTS.some(x => x[0] === f) ? f : ''; }
+function applyFont() { const f = font(); if (f) document.documentElement.dataset.font = f; else delete document.documentElement.dataset.font; }
+function setFont(f) {
+  if (isWindow()) { S.cfg.Font = f; if (U.form) U.form.Font = f; call('setFont', { font: f }).catch(e => toast(e.message)); } else store.set('baldur-czcionka', f);
+  applyFont(); render();
+}
+applyFont();
+// gęstość – zwarta (domyślnie) albo normalna; każde urządzenie swoja
+function dense() { return store.get('baldur-gestosc') === 'normalna' ? 'normalna' : 'zwarta'; }
+function applyDense() { if (dense() === 'zwarta') document.documentElement.dataset.dense = '1'; else delete document.documentElement.dataset.dense; }
+applyDense();
+// cieniowanie pod liniami wykresów – każde urządzenie swoje
+function shade() { return store.get('baldur-cien') === '0' ? '0' : '1'; }
+function applyShade() { if (shade() === '0') document.documentElement.dataset.noshade = '1'; else delete document.documentElement.dataset.noshade; }
+applyShade();
+// gradienty cieniowania wykresów: od osi (0) przezroczyste, ku górze skali (100) coraz mocniejsze – wspólne dla wszystkich wykresów
+document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${['cpu', 'mem', 'net', 'up', 'io'].map(c => `<linearGradient id="cg-${c}" gradientUnits="userSpaceOnUse" x1="0" y1="128" x2="0" y2="8"><stop offset="0" class="gs-${c}" stop-opacity=".02"/><stop offset="1" class="gs-${c}" stop-opacity=".42"/></linearGradient>`).join('')}</defs></svg>`);
+
+let lastVersion = null;
+// ekran przeżywa odświeżenie strony (F5) i przeładowanie po aktualizacji Baldura – pamiętany w tej karcie przeglądarki
+const VIEWS_KEPT = ['pulpit', 'pakiety', 'monitoring', 'siec', 'narzedzia', 'logi', 'ustawienia', 'o', 'maszyna'];
+function viewSave() {
+  try {
+    const v = VIEWS_KEPT.includes(U.view) ? U.view : (U.back && VIEWS_KEPT.includes(U.back) ? U.back : 'monitoring');
+    const g = U.guest ? { kind: U.guest.kind, id: U.guest.id, name: U.guest.name, t: U.guest.t || '', range: U.guest.range } : null;
+    sessionStorage.setItem('baldur-widok', JSON.stringify({ v: v === 'maszyna' && !g ? 'monitoring' : v, g, tool: U.tool || '', spT: U.spT || '' }));
+  } catch (_) {}
+}
+function viewRestore() {
+  try {
+    const o = JSON.parse(sessionStorage.getItem('baldur-widok') || 'null');
+    if (!o || !VIEWS_KEPT.includes(o.v)) return;
+    if (o.g && o.g.kind) U.guest = { kind: o.g.kind, id: o.g.id, name: o.g.name, t: o.g.t || '', range: o.g.range || 'hour' };
+    if (o.tool) U.tool = o.tool;
+    if (o.spT) U.spT = o.spT;
+    U.view = o.v === 'maszyna' && !U.guest ? 'monitoring' : o.v;
+  } catch (_) {}
+}
+window.onBaldurState = st => {
+  const first = S === null;
+  if (lastVersion && st.version && st.version !== lastVersion && st.mode === 'web') { location.reload(); return; } // nowa wersja serwera – nowa strona
+  lastVersion = st.version;
+  const wasSpeed = S && S.speed && S.speed.running;
+  S = st;
+  if (wasSpeed && !(S.speed && S.speed.running) && U.view === 'siec') spLoad(); // pomiar się skończył
+  if (first) { applyTheme(); applyFont(); viewRestore(); if (S.firstRun) U.view = 'ustawienia'; }
+  if (U.modal && U.modal.type === 'update' && U.modal.phase === 'apply' && S.version === U.modal.info.version) { U.modal = null; toast('Baldur ' + S.version + ' działa ✓', true); }
+  // świeży kontener chodzi zwykle w UTC: gdy strefy jeszcze nie ustawiono, Baldur dostaje ją z tej przeglądarki
+  if (first && !isWindow() && !S.cfg.TimeZone && S.tz === 'Local' || first && !isWindow() && !S.cfg.TimeZone && S.tz === 'UTC') { const z = browserTZ(); if (z) call('setTimeZone', { data: z }).catch(() => {}); }
+  if (first) { langCookie(); langReady = langApply().then(() => { if (!S.cfg.Lang) call('setLang', { data: LANG }).catch(() => {}); }); langReady.finally(() => { langReady = null; render(); }); }
+  else render();
+};
+let langReady = null;
+function browserTZ() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) { return ''; } }
+
+// ---------------------------------------------------------------- język
+// Źródłem jest polski; gotowy widok jest tłumaczony tuż przed wstawieniem (render → trDom), więc obejmuje też teksty z serwera.
+// Słownik i zasady dopasowania: ui/i18n (Go robi to samo dla powiadomień i strony logowania).
+const LANGK = 'baldur-jezyk', LANGS = [['pl', 'Polski', 'pl-PL'], ['en', 'English', 'en-GB'], ['de', 'Deutsch', 'de-DE'], ['es', 'Español', 'es-ES']];
+const LOC = l => (LANGS.find(x => x[0] === l) || LANGS[1])[2];
+let LANG = 'pl', TR = null;
+const langPick = () => { const l = isWindow() ? S.cfg.Lang : store.get(LANGK); return LANGS.some(x => x[0] === l) ? l : ''; };
+function langBrowser() { for (const l of navigator.languages || [navigator.language || '']) { const k = String(l).slice(0, 2).toLowerCase(); if (LANGS.some(x => x[0] === k)) return k; } return 'en'; }
+function langCookie() { try { const l = store.get(LANGK); document.cookie = `baldur-jezyk=${l || ''}; path=/; SameSite=Lax; max-age=${l ? 31536000 : 0}`; } catch (_) {} } // dla strony logowania
+async function langApply() {
+  const l = langPick() || langBrowser(), k = 'baldur-slownik', v = (S ? S.version : '') + ':' + l;
+  let d = [];
+  if (l !== 'pl') {
+    try { const c = JSON.parse(store.get(k) || 'null'); if (c && c.v === v) d = c.d; } catch (_) {}
+    if (!d.length) { d = await call('i18n', { data: l }).catch(() => []); if (d.length) store.set(k, JSON.stringify({ v, d })); }
+  }
+  LANG = l; TR = d.length ? trTable(d) : null;
+  document.documentElement.lang = l;
+}
+async function langSet(l) {
+  if (isWindow()) { S.cfg.Lang = l; act('setLang', { data: l }).catch(() => {}); } else { store.set(LANGK, l); langCookie(); }
+  await langApply(); render();
+}
+const HOLE = /\{#?(\d)\}/g, reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function trTable(d) {
+  const exact = new Map(), pats = [];
+  for (const [a, b] of d) {
+    if (!/\{#?\d\}/.test(a)) { exact.set(a, b); continue; }
+    let re = '^', last = 0, lit = '', size = 0;
+    const add = s => { re += reEsc(s); size += s.length; if (s.length > lit.length) lit = s; };
+    for (const m of a.matchAll(HOLE)) { add(a.slice(last, m.index)); re += m[0][1] === '#' ? '([\\d.,]+)' : '(.+?)'; last = m.index + m[0].length; }
+    add(a.slice(last));
+    pats.push({ re: new RegExp(re + '$', 's'), lit, size, to: b });
+  }
+  pats.sort((x, y) => y.size - x.size);
+  return { exact, pats, mem: new Map() };
+}
+let NTN = new Set(); // nazwy maszyn – „system” czy „logi” jako nazwa kontenera zostaje nazwą
+function ntNames() {
+  const n = new Set(machines().map(m => m.name));
+  for (const s of (S && S.status) || []) for (const r of s.res || []) if (r.name) n.add(r.name);
+  if (n.size !== NTN.size || [...n].some(x => !NTN.has(x))) { NTN = n; if (TR) TR.mem.clear(); }
+}
+function trDirect(s, d) {
+  const e = TR.exact.get(s);
+  if (e !== undefined) return NTN.has(s) ? null : e;
+  for (const p of TR.pats) {
+    if (!s.includes(p.lit)) continue;
+    const m = p.re.exec(s);
+    if (m) return p.to.replace(HOLE, (_, n) => { const r = trTry(m[+n + 1], d + 1); return r === null ? m[+n + 1] : r; });
+  }
+  return null;
+}
+function trTry(s, d) {
+  let c = s.trim();
+  if (!c || d > 6) return null;
+  const at = s.indexOf(c), pre = s.slice(0, at), post = s.slice(at + c.length);
+  c = c.replace(/\s+/g, ' ');
+  let r = trDirect(c, d);
+  if (r !== null) return pre + r + post;
+  for (const sp of [' · ', ', ', ' – ', ': ']) {
+    const f = c.split(sp);
+    if (f.length < 2) continue;
+    let hit = false;
+    for (let i = 0; i < f.length; i++) { const x = trTry(f[i], d + 1); if (x !== null) { f[i] = x; hit = true; } }
+    if (hit) return pre + f.join(sp) + post;
+  }
+  let m = /^([\s·●✓✗▸•+!,;:–…-]+)(.+)$/s.exec(c); // sam znacznik na początku („▸ …”, „· …”)
+  if (m && (r = trTry(m[2], d + 1)) !== null) return pre + m[1] + r + post;
+  m = /^([\s·●✓✗▸•+!(,;:–…-]*)(.*?)([\s·✓)…:,.;?–-]*)$/s.exec(c);
+  if (m && m[2] && m[2] !== c && (r = trTry(m[2], d + 1)) !== null) return pre + m[1] + r + m[3] + post;
+  m = /^([\d.,]+)\s(.+)$/.exec(c);
+  if (m && (r = trDirect(m[2], d + 1)) !== null) return pre + m[1] + ' ' + r + post;
+  return null;
+}
+function T(s) {
+  if (!TR || !s || !/\p{L}{2}|z/u.test(s)) return s;
+  let r = TR.mem.get(s);
+  if (r === undefined) {
+    const x = trTry(s, 0);
+    r = x === null ? s : x;
+    if (TR.mem.size > 20000) TR.mem.clear();
+    TR.mem.set(s, r);
+    if (x === null && window.baldurMiss) window.baldurMiss.add(s.trim());
+  }
+  return r;
+}
+const Tlines = s => TR ? String(s).split('\n').map(T).join('\n') : s;
+const TRATTR = ['title', 'placeholder', 'aria-label', 'alt', 'label'];
+function trDom(root) {
+  if (!TR) return;
+  ntNames();
+  const w = document.createTreeWalker(root, 5, { acceptNode: n => n.nodeType === 1 && (n.tagName === 'TEXTAREA' || n.tagName === 'STYLE' || n.hasAttribute('data-nt')) ? 2 : 1 });
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    if (n.nodeType === 3) {
+      const v = n.nodeValue, r = v.includes('\n') && v.trim().includes('\n') && n.parentNode.closest('pre,code') ? Tlines(v) : T(v);
+      if (r !== v) n.nodeValue = r;
+    } else for (const a of TRATTR) if (n.hasAttribute(a)) { const v = n.getAttribute(a), r = v.includes('\n') ? Tlines(v) : T(v); if (r !== v) n.setAttribute(a, r); }
+  }
+}
+
+// ---------------------------------------------------------------- pomocnicze
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const gb = b => (b / 1073741824).toFixed(1);
+const tb = b => b >= 1e12 ? (b / 1099511627776).toFixed(2) + ' TB' : gb(b) + ' GB';
+const pct = f => Math.round(f * 100);
+const barCls = f => f > 0.9 ? 'b' : f > 0.75 ? 'w' : '';
+const bar = f => `<div class="bar"><i class="${barCls(f)}" style="width:${Math.max(0, Math.min(100, pct(f)))}%"></i></div>`;
+const dur = s => { s = +s || 0; if (s < 60) return Math.max(0, Math.round(s)) + ' s'; const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), ss = Math.floor(s % 60); return d ? `${d} d ${h} h` : h ? `${h} h ${m} min` : `${m} min ${ss} s`; };
+// wszystkie godziny i daty w strefie Baldura (Ustawienia) – tak samo jak w logach z serwera, także gdy telefon jest w innej strefie
+for (const f of ['toLocaleString', 'toLocaleTimeString', 'toLocaleDateString']) {
+  const orig = Date.prototype[f];
+  Date.prototype[f] = function (loc, opt) { return orig.call(this, loc === 'pl-PL' ? LOC(LANG) : loc, Object.assign(S && S.tz && S.tz !== 'Local' ? { timeZone: S.tz } : {}, opt || {})); };
+}
+const hhmm = t => t ? new Date(t * 1000).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '';
+const ago = t => {
+  if (!t) return '–';
+  const s = Date.now() / 1000 - t;
+  if (s < 3600) return 'przed chwilą';
+  if (s < 86400) return Math.floor(s / 3600) + ' h temu';
+  const d = Math.floor(s / 86400);
+  return d === 1 ? 'wczoraj' : d + ' dni temu';
+};
+const plural = (n, a, b, c) => n === 1 ? a : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? b : c;
+const pk = n => n + ' ' + plural(n, 'pakiet', 'pakiety', 'pakietów');
+const mach = n => n + ' ' + plural(n, 'maszyna', 'maszyny', 'maszyn');
+const isSecPkg = p => /security/i.test(p.src || '');
+const isKernel = n => /^(linux-image|linux-headers|linux-modules|linux-generic|linux-signed|proxmox-kernel|pve-kernel|proxmox-default-kernel|linux-virtual|linux-kernel)/.test(n);
+const label = m => m.kind === 'CT' ? `CT ${m.id}` : m.kind;
+// pakiety, które aktualizacja usunie (apt-get dist-upgrade potrafi coś odinstalować) – pokazywane przed aktualizacją
+const removesLine = m => (m.removes || []).length ? `<span class="pill bad">${I('x')}usunie ${pk(m.removes.length)}</span> <span class="mono" style="font-size:12.5px">${m.removes.slice(0, 8).map(r => esc(r.name) + (r.old ? ` <span class="mut">${esc(r.old)}</span>` : '')).join(', ')}${m.removes.length > 8 ? ` +${m.removes.length - 8}` : ''}</span>` : '';
+// maszyna nazwana tak jak jej rodzaj („PBS pbs”) – w pastylce wystarczy sama nazwa
+const sameName = m => m.kind !== 'CT' && String(m.kind).toLowerCase() === String(m.name).toLowerCase();
+const kindPill = m => `<span class="kind k-${esc(m.kind)}">${esc(label(m))}</span>`;
+const word = () => `<img class="word wl" src="${IMG.wl}" alt="Baldur"><img class="word wd" src="${IMG.wd}" alt="Baldur">`;
+
+// ikony (kreska 1.9, styl lucide)
+const P = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+  rot: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+  file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/>',
+  cog: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
+  out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  up: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+  chevl: '<path d="m15 18-6-6 6-6"/><path d="m21 18-6-6 6-6" opacity=".45"/>',
+  chevr: '<path d="m9 18 6-6-6-6"/><path d="m3 18 6-6-6-6" opacity=".45"/>',
+  gauge: '<path d="M4.2 18a9 9 0 1 1 15.6 0"/><path d="m12 13 4.5-4.5"/><circle cx="12" cy="13" r="1.4"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  bug: '<path d="M8 9a4 4 0 0 1 8 0"/><rect x="7" y="9" width="10" height="11" rx="5"/><path d="M12 9v11M3 13h4M17 13h4M4 7l3 3M20 7l-3 3M4 20l3-3M20 20l-3-3"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  dl: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+  ul: '<path d="M12 21V9M7 14l5-5 5 5M5 3h14"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  minus: '<path d="M5 12h14"/>',
+  circle: '<circle cx="12" cy="12" r="8"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+  key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>',
+  back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
+  temp: '<path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/>',
+  grid4: '<path d="M3 4h4v4H3zM10 4h4v4h-4zM17 4h4v4h-4zM3 10h4v4H3zM10 10h4v4h-4zM17 10h4v4h-4zM3 16h4v4H3zM10 16h4v4h-4zM17 16h4v4h-4z"/>',
+  sync: '<path d="M21 12a9 9 0 0 1-15.4 6.4L3 16M3 12a9 9 0 0 1 15.4-6.4L21 8M21 3v5h-5M3 21v-5h5"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>',
+  archive: '<path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/>',
+  scroll: '<path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4M19 17V5a2 2 0 0 0-2-2H4M10 8h6M10 12h6"/>',
+  heal: '<path d="M10.5 20.5 3.5 13.5a4.95 4.95 0 1 1 7-7l7 7a4.95 4.95 0 1 1-7 7ZM8.5 8.5l7 7M12 10.5h.01M10.5 12h.01M13.5 12h.01M12 13.5h.01"/>',
+  tool: '<path d="M14.7 6.3a4 4 0 0 0 5 5L22 9a6 6 0 0 1-8.5 6.3L7 21.8a2.1 2.1 0 0 1-3-3l6.5-6.5A6 6 0 0 1 16.8 3.8z"/>',
+  chev: '<path d="m6 9 6 6 6-6"/>',
+  pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+  net: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8.2 10.9 7.6-3.8M8.2 13.1l7.6 3.8"/>',
+  term: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>',
+  home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+  pie: '<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
+  power: '<path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/>',
+  play: '<path d="M7 4v16l13-8z"/>',
+  cam: '<path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  save: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/>',
+};
+const I = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;
+const spin = '<span class="spin"></span>';
+
+function toast(msg, ok) { U.toast = { msg, ok }; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { U.toast = null; render(); }, ok ? 3500 : 7000); }
+function act(method, args, okMsg) {
+  return call(method, args).then(r => { if (okMsg) toast(okMsg, true); return r; }).catch(e => { toast(e.message || String(e)); throw e; });
+}
+
+// stan wyliczony
+function machines() { return (S && S.last) || []; }
+function statusOf(target) { return ((S && S.status) || []).find(s => s.target === target); }
+function pveStatus() { return S && statusOf(S.cfg.Pve); }
+function resOf(id) { const p = pveStatus(); return p && (p.res || []).find(r => String(r.vmid) === String(id)); }
+function lastApt(m) {
+  if (m.kind === 'CT') { const r = resOf(m.id); return r && r.updates && r.updates.lastApt; }
+  const s = statusOf(m.target); return s && +s.kv.lastapt;
+}
+function upgradable() { return machines().filter(m => m.count > 0 && !m.failed && !m.skipped); }
+function needReboot() { return machines().filter(m => m.reboot); }
+function selection() {
+  // po każdym nowym sprawdzeniu domyślnie zaznaczone wszystko, co ma aktualizacje
+  // (pulpit bywa rysowany w trakcie sprawdzania – wtedy wynik jeszcze się zmieni)
+  if (U.sel === null || U.selFor !== S.lastTime) { U.sel = new Set(upgradable().map(m => m.key)); U.selFor = S.lastTime; }
+  for (const k of [...U.sel]) if (!upgradable().some(m => m.key === k)) U.sel.delete(k);
+  return U.sel;
+}
+function totals() {
+  const up = upgradable();
+  return { n: up.length, all: machines().length, pk: up.reduce((a, m) => a + m.count, 0), sec: up.reduce((a, m) => a + m.security, 0), reboot: needReboot().length };
+}
+const busy = () => !!(S && S.job && S.job.running);
+const hasAPI = () => !!(S && S.cfg.PveToken) || !!(S && S.demoAPI);
+function jobVisible() { const j = S && S.job; return j && (j.running || j.id !== U.hideJob) && j.kind !== 'key' && j.kind !== 'prepare' ? j : null; }
+const isPhone = () => window.matchMedia && matchMedia('(max-width: 720px)').matches;
+
+// pastylka stanu maszyny
+function statePills(m) {
+  if (m.failed) return `<span class="pill bad" title="${esc(m.errors.join(' | '))}">${I('x')}błąd</span> <span class="bad" style="font-size:12.5px;white-space:normal">${esc(m.errors[0] || '')}</span>`;
+  if (m.skipped) return `<span class="mut" style="font-size:12.5px">${m.skipped === 'zatrzymany' ? 'zatrzymany – pomijam' : 'pominięty (' + esc(m.skipped) + ')'}</span>`;
+  if (m.count < 0) return '<span class="mut">?</span>';
+  if (m.count === 0) return `<span class="pill ok">${I('check')}aktualny</span>`;
+  return `<span class="pill up">${I('up')}${pk(m.count)}</span>${m.security ? ` <span class="pill sec">${I('shield')}${m.security} bezp.</span>` : ''}`;
+}
+
+// ---------------------------------------------------------------- morf DOM
+function syncAttrs(x, y) {
+  for (const at of [...x.attributes]) if (!y.hasAttribute(at.name)) x.removeAttribute(at.name);
+  for (const at of [...y.attributes]) if (x.getAttribute(at.name) !== at.value) x.setAttribute(at.name, at.value);
+  if (x.tagName === 'INPUT') {
+    if (x.type === 'checkbox' || x.type === 'radio') { const c = y.hasAttribute('checked'); if (x.checked !== c) x.checked = c; }
+    else if (x !== document.activeElement) { const v = y.getAttribute('value') || ''; if (x.value !== v) x.value = v; }
+  }
+  if (x.tagName === 'TEXTAREA' && x !== document.activeElement && x.value !== y.value) x.value = y.value;
+}
+function morph(from, to) {
+  const a = [...from.childNodes], b = [...to.childNodes];
+  for (let i = 0; i < b.length; i++) {
+    const nb = b[i], na = a[i];
+    if (!na) { from.appendChild(nb); continue; }
+    if (na.nodeType !== nb.nodeType || na.nodeName !== nb.nodeName || (na.nodeType === 1 && (na.getAttribute('data-key') !== nb.getAttribute('data-key') || na.tagName === 'INPUT' && na.type !== nb.type))) { from.replaceChild(nb, na); continue; }
+    if (na.nodeType !== 1) { if (na.nodeValue !== nb.nodeValue) na.nodeValue = nb.nodeValue; continue; }
+    syncAttrs(na, nb);
+    morph(na, nb);
+  }
+  for (let i = b.length; i < a.length; i++) a[i].remove();
+}
+
+// ---------------------------------------------------------------- rysowanie
+function render() {
+  const root = document.getElementById('root');
+  if (langReady) return; // słownik w drodze – bez mignięcia po polsku
+  if (!S) { root.innerHTML = `<div class="empty">${spin}</div>`; return; }
+  const phone = isPhone();
+  U.jobShown = false;
+  U.chartReg = []; // wykresy dopisują się podczas budowania widoku (dymek pod kursorem)
+  viewSave();
+  let body = mainView(phone);
+  const dj = !U.jobShown && jobVisible();
+  if (dj && (dj.running || U.openJob || dj.kind !== 'check')) body += viewJob(dj, true); // okienko przebiegu na dole 
+  const lay = S.cfg.Layout || 'lista';
+  let html = '';
+  if (phone) html = `<div class="app">${phead()}<main class="main">${body}</main>${bnav()}</div>${U.more ? moreSheet() : ''}`;
+  else if (lay === 'karty' && !U.jobShown) html = `<div class="app"><main class="main">${headerB()}${body}</main></div>`;
+  else html = `<div class="app">${side()}<main class="main">${body}</main></div>`;
+  html += taskPanel();
+  if (U.modal) html += modal();
+  if (U.drop) html += dropOverlay();
+  if (U.toast) html += `<div class="toast ${U.toast.ok ? 'ok' : ''}" role="status">${esc(U.toast.msg)}${U.toast.ok ? '' : ' <button class="linkbtn" data-act="repOpen">Zgłoś błąd</button>'}</div>`;
+  const tpl = document.createElement('div');
+  tpl.innerHTML = html;
+  trDom(tpl);
+  morph(root, tpl);
+  // kręciołki i kursor zgrane z zegarem strony – nowy element nie zaczyna obrotu od zera
+  for (const el of root.querySelectorAll('.spin,.cursor')) { try { for (const an of el.getAnimations()) an.startTime = 0; } catch (_) {} }
+  for (const el of root.querySelectorAll('.ptlog:not(.full)')) el.scrollTop = el.scrollHeight; // przebieg zadania: zawsze ostatnie linie
+  termPlace();
+  const dm = root.querySelector('.dmap'); if (dm && dm.clientWidth && Math.abs(dm.clientWidth - (U.dmapW || 0)) > 4) { U.dmapW = dm.clientWidth; setTimeout(render, 0); }
+  const t = root.querySelector('.term.follow');
+  if (t && U.follow) t.scrollTop = t.scrollHeight;
+}
+
+function side() {
+  const t = totals(), j = busy();
+  const mini = store.get('baldur-menu') === 'zwiniete';
+  const nav = (v, ic, txt, extra = '') => `<button class="nav ${U.view === v ? 'on' : ''}" data-act="view" data-v="${v}" title="${txt}">${I(ic)}<span class="txt">${txt}</span>${extra}</button>`;
+  const th = theme();
+  return `<nav class="side ${mini ? 'mini' : ''}" aria-label="Menu">
+    <div class="brand">${word()}<img class="bmark wl" src="${IMG.bl}" alt="Baldur"><img class="bmark wd" src="${IMG.bd}" alt="Baldur"></div>
+    <button class="sidetog" data-act="sideTog" title="${mini ? 'Rozwiń menu' : 'Zwiń menu'}" aria-label="${mini ? 'Rozwiń menu' : 'Zwiń menu'}">${I(mini ? 'chevr' : 'chevl', 's')}</button>
+    ${nav('pulpit', 'grid', 'Pulpit', j ? `<span class="badge">${spin}</span>` : t.n ? `<span class="badge ${t.sec ? 'sec' : ''}">${t.n}</span>` : '')}
+    ${nav('monitoring', 'pulse', 'Monitoring', t.reboot ? `<span class="badge sec" title="czeka na restart">${t.reboot}</span>` : '')}
+    ${nav('pakiety', 'box', 'Pakiety', t.pk ? `<span class="badge">${t.pk}</span>` : '')}
+    ${nav('siec', 'gauge', 'Sieć')}
+    ${nav('narzedzia', 'tool', 'Narzędzia')}
+    ${nav('logi', 'file', 'Logi')}
+    <div class="grow"></div>
+    <div class="seg" role="group" aria-label="Motyw"><button class="${th === 'ciemny' ? 'on' : ''}" data-act="theme" data-v="ciemny">${I('moon', 's')}Ciemny</button><button class="${th === 'jasny' ? 'on' : ''}" data-act="theme" data-v="jasny">${I('sun', 's')}Jasny</button></div><button class="nav minitheme" data-act="themeTog" title="${th === 'jasny' ? 'Przełącz na ciemny' : 'Przełącz na jasny'}" aria-label="Motyw">${I(th === 'jasny' ? 'moon' : 'sun')}</button>
+    ${nav('ustawienia', 'cog', 'Ustawienia', cfgDiff() ? '<span class="badge sec" title="niezapisane zmiany">●</span>' : '')}
+    ${nav('o', 'info', 'O programie')}
+    ${isWeb() ? `<button class="nav" data-act="logout" title="Wyloguj">${I('out')}<span class="txt">Wyloguj</span></button>` : ''}
+    <div class="foot"><img src="${IMG.ps}" alt=""><div><b>Baldur ${esc(S.version.replace(/\.0$/, ''))}</b>${isWeb() ? esc(S.selfHost) : 'zarządzanie serwerami'}</div></div>
+  </nav>`;
+}
+
+function phead() {
+  return `<header class="phead"><div class="grow">${word()}<small>${busy() ? esc(S.job.title.toLowerCase()) + '…' : S.lastTime ? 'sprawdzone ' + hhmm(S.lastTime) : 'jeszcze nie sprawdzano'}</small></div>
+    <button class="btn ico" data-act="check" ${busy() ? 'disabled' : ''} aria-label="Sprawdź">${busy() ? spin : I('sync')}</button></header>`;
+}
+function bnav() {
+  const t = totals();
+  const mon = ['maszyna', 'terminal', 'dysk', 'nowy'].includes(U.view) ? 'monitoring' : U.view; // te ekrany otwiera się z Monitoringu
+  const b = (v, ic, txt, extra = '') => `<button class="${mon === v && !U.more ? 'on' : ''}" data-act="view" data-v="${v}">${I(ic)}${txt}${extra}</button>`;
+  return `<nav class="bnav" aria-label="Menu">${b('pulpit', 'grid', 'Pulpit', t.n ? `<span class="badge ${t.sec ? 'sec' : ''}">${t.n}</span>` : '')}${b('monitoring', 'pulse', 'Monitoring', t.reboot ? `<span class="badge sec" title="czeka na restart">${t.reboot}</span>` : '')}${b('pakiety', 'box', 'Pakiety')}
+    <button class="${U.more || ['logi', 'ustawienia', 'o', 'narzedzia', 'siec'].includes(U.view) ? 'on' : ''}" data-act="more">${I('menu')}Więcej</button></nav>`;
+}
+function moreSheet() {
+  const th = theme();
+  const nav = (v, ic, txt) => `<button class="nav ${U.view === v ? 'on' : ''}" data-act="view" data-v="${v}">${I(ic)}<span class="txt">${txt}</span></button>`;
+  return `<div class="more" data-act="more"><div>${nav('siec', 'gauge', 'Sieć')}${nav('narzedzia', 'tool', 'Narzędzia')}${nav('logi', 'file', 'Logi')}${nav('ustawienia', 'cog', 'Ustawienia')}${nav('o', 'info', 'O programie')}
+    <div class="seg"><button class="${th === 'ciemny' ? 'on' : ''}" data-act="theme" data-v="ciemny">${I('moon', 's')}Ciemny</button><button class="${th === 'jasny' ? 'on' : ''}" data-act="theme" data-v="jasny">${I('sun', 's')}Jasny</button></div><button class="nav minitheme" data-act="themeTog" title="${th === 'jasny' ? 'Przełącz na ciemny' : 'Przełącz na jasny'}" aria-label="Motyw">${I(th === 'jasny' ? 'moon' : 'sun')}</button>
+    ${isWeb() ? `<button class="nav" data-act="logout">${I('out')}<span class="txt">Wyloguj</span></button>` : ''}
+    <div class="foot"><img src="${IMG.ps}" alt=""><div><b>Baldur ${esc(S.version.replace(/\.0$/, ''))}</b>${isWeb() ? esc(S.selfHost) : 'zarządzanie serwerami'}</div></div></div></div>`;
+}
+
+function headerB() {
+  const t = totals(), b = busy();
+  const bt = (v, txt) => `<button class="btn ${U.view === v ? 'on' : ''}" data-act="view" data-v="${v}">${txt}</button>`;
+  return `<header class="col" style="gap:6px"><div class="row"><div class="brand" style="padding:0 10px 0 0">${word()}</div><div class="grow"></div>
+    ${bt('pulpit', 'Pulpit')}<button class="btn" data-act="check" ${b ? 'disabled' : ''}>${I('sync')}Sprawdź</button>${bt('monitoring', 'Monitoring' + (t.reboot ? ` (${t.reboot})` : ''))}${bt('pakiety', 'Pakiety')}${bt('siec', 'Sieć')}${bt('narzedzia', 'Narzędzia')}${bt('logi', 'Logi')}${bt('ustawienia', 'Ustawienia')}
+    <button class="btn ico ${U.view === 'o' ? 'on' : ''}" data-act="view" data-v="o" aria-label="O programie" title="O programie">${I('info')}</button>
+    <button class="btn ico" data-act="theme" data-v="${theme() === 'jasny' ? 'ciemny' : 'jasny'}" aria-label="Zmień motyw" title="Zmień motyw">${I(theme() === 'jasny' ? 'moon' : 'sun')}</button>
+    ${isWeb() ? `<button class="btn ico" data-act="logout" aria-label="Wyloguj" title="Wyloguj">${I('out')}</button>` : ''}
+    <button class="btn go" data-act="upgradeAll" ${b || !t.n ? 'disabled' : ''}>${I('up')}Aktualizuj wszystko</button></div>
+    <div class="row" style="font-size:13px">${S.lastTime ? `<span class="pill ok">${I('check')}sprawdzone ${hhmm(S.lastTime)}</span><span class="mut">${mach(t.n)} do aktualizacji · ${pk(t.pk)} (${t.sec} bezp.)</span>` : '<span class="mut">jeszcze nie sprawdzano</span>'}${b ? ` <span class="pill acc">${spin}${esc(S.job.title.toLowerCase())}</span>` : ''}</div>
+  </header>`;
+}
+
+function mainView(phone) {
+  switch (U.view) {
+    case 'pakiety': return viewPackages();
+    case 'logi': return viewLogs();
+    case 'narzedzia': return viewTools();
+    case 'monitoring': return viewMonitor();
+    case 'maszyna': return viewGuest();
+    case 'terminal': return viewTerminal();
+    case 'dysk': return viewDisk();
+    case 'nowy': return viewNowy();
+    case 'siec': return viewSiec();
+    case 'ustawienia': return viewSettings();
+    case 'o': return viewAbout();
+  }
+  const lay = S.cfg.Layout || 'lista';
+  const j = jobVisible();
+  if (j && (U.jobFull || lay === 'zadanie') && (j.running || U.openJob || j.kind !== 'check' || lay === 'zadanie')) { U.jobShown = true; return viewJob(j); }
+  if (phone) return noteBanner() + jobStrip() + viewPhone();
+  if (lay === 'zadanie') return noteBanner() + viewC();
+  if (lay === 'nabrzeze') return noteBanner() + jobStrip() + nabPulpit() + viewA();
+  return noteBanner() + jobStrip() + (lay === 'karty' ? viewB() : viewA());
+}
+
+function noteBanner() {
+  if (!S.self || !S.self.note || U.noteHidden) return '';
+  return `<div class="banner badb"><span>${esc(S.self.note)}</span><div class="grow"></div><button class="btn sm" data-act="hideNote">Zamknij</button></div>`;
+}
+function jobStrip() {
+  return ''; // zakończone zadanie zostaje w okienku na dole, aż się je zamknie
+  const j = S.job;
+  if (!j || j.running || j.id === U.hideJob || j.kind === 'check' || j.kind === 'key' || j.kind === 'prepare') return '';
+  return `<div class="banner ${j.ok ? 'okb' : 'badb'}"><span>${esc(j.title)}: ${esc(j.result)}</span><div class="grow"></div>
+    <button class="btn sm" data-act="openJob">Szczegóły</button><button class="btn sm" data-act="hideJob">Zamknij</button></div>`;
+}
+function checkBanner() {
+  if (S.lastTime) return '';
+  return `<div class="banner info"><span>Jeszcze nie sprawdzano aktualizacji. Sprawdzenie niczego nie zmienia na serwerach.</span><div class="grow"></div>
+    <button class="btn go" data-act="check" ${busy() ? 'disabled' : ''}>Sprawdź teraz</button></div>`;
+}
+function headPills() {
+  const st = (S.status || []), bad = st.filter(s => s.err).length;
+  return `${S.lastTime ? `<span class="pill ok">${I('check')}sprawdzone ${hhmm(S.lastTime)}</span>` : ''}
+    ${S.cfg.SchedOn === '1' ? `<span class="pill ghost" title="codzienne sprawdzenie (czas serwera ${esc(S.serverTZ || '')})">${I('rot')}codziennie ${esc(S.cfg.SchedAt)}</span>` : ''}
+    ${S.refreshing ? `<span class="pill ghost">${spin}odświeżam stan</span>` : st.length ? (bad ? `<span class="pill bad">${I('x')}${bad} bez połączenia</span>` : `<span class="pill acc">● wszystkie maszyny odpowiadają</span>`) : ''}`;
+}
+function tiles(t) {
+  return `<section class="tiles" aria-label="Podsumowanie">
+    <div class="card tile"><div class="ti">${I('up')}</div><div><div class="lab">Do aktualizacji</div><div class="v">${t.n} <small>z ${t.all}</small></div></div></div>
+    <div class="card tile plain"><div class="ti">${I('box')}</div><div><div class="lab">Pakiety</div><div class="v">${t.pk}</div></div></div>
+    <div class="card tile ${t.sec ? 'warn' : 'plain'}"><div class="ti">${I('shield')}</div><div><div class="lab ${t.sec ? 'sec' : ''}">Bezpieczeństwa</div><div class="v ${t.sec ? 'sec' : ''}">${t.sec}</div></div></div>
+    <div class="card tile ${t.reboot ? 'rb' : 'plain'}"><div class="ti">${I('rot')}</div><div><div class="lab">Czeka na restart</div><div class="v ${t.reboot ? 'sec' : 'ok'}">${t.reboot}</div></div></div>
+  </section>`;
+}
+
+// ---------------------------------------------------------------- A · lista maszyn
+// szczegóły maszyny po kliknięciu wiersza na Pulpicie
+function rowDetail(m, onCard) {
+  histLoad();
+  const facts = [];
+  if (m.kind === 'CT') {
+    const x = U.mon && U.mon.items.find(i => i.type === 'lxc' && String(i.id) === String(m.id)), r = resOf(m.id);
+    if (x) facts.push(['CPU', `${(x.now.cpu * 100).toFixed(1)}% z ${x.maxCpu}`], ['RAM', `${gb(x.now.mem)} / ${gb(x.maxMem)} GB`], ['dysk', `${gb(x.disk)} / ${gb(x.maxDisk)} GB`], ['działa', dur(x.uptime)]);
+    else if (r) facts.push(['stan', r.status || '?']);
+  } else {
+    const st = statusOf(m.target);
+    if (st && st.kv) {
+      const kv = st.kv, mem = (kv.mem || '').split(' ').map(Number), disk = (kv.disk || '').split(' ').map(Number);
+      facts.push(['działa', dur(kv.uptime)], ['obciążenie', `${(kv.load || '').split(' ')[0]} (${kv.cpus} CPU)`], ['RAM', `${gb(mem[0] - mem[1])} / ${gb(mem[0])} GB`]);
+      if (disk[1]) facts.push(['dysk /', `${gb(disk[0])} / ${gb(disk[1])} GB`]);
+      if (kv.kernel) facts.push(['jądro', kv.kernel]);
+    }
+  }
+  facts.unshift(['system', m.product || m.os || '?']);
+  if (m.reboot) facts.push(['restart', m.reboot]);
+  const pk2 = m.packages || [];
+  const hist = (U.hist || []).filter(e => e.name === m.name && e.mkind === m.kind).slice(0, 4);
+  const t = m.kind === 'CT' ? 'ct:' + m.id : 'host:' + m.target;
+  return `<div class="rdet">
+    <div class="col" style="gap:4px"><div class="lab">Stan</div><div class="facts">${facts.map(([k, v]) => `<span class="mut">${esc(k)}</span><span>${esc(String(v))}</span>`).join('')}</div></div>
+    <div class="col" style="gap:4px"><div class="lab">Do aktualizacji${pk2.length ? ' · ' + pk2.length : ''}</div>${pk2.length ? `<div class="col" style="gap:2px;font-size:12.5px">${pk2.slice(0, 10).map(p => `<div><span class="mono">${esc(p.name)}</span> <span class="mut mono">${esc(p.old || '(nowy)')} →</span> <span class="mono nv">${esc(p.new)}</span>${/security/i.test(p.src || '') ? ` <span class="pill sec">${I('shield')}</span>` : ''}</div>`).join('')}${pk2.length > 10 ? `<button class="linkbtn" data-act="pkgGo" data-k="${esc(m.key)}">i ${pk2.length - 10} więcej – w Pakietach</button>` : ''}</div>` : `<span class="pill ok" style="align-self:flex-start">${I('check')}aktualna</span>`}
+      ${(m.removes || []).length ? `<div style="white-space:normal">${removesLine(m)}</div>` : ''}
+      ${(m.errors || []).map(e => `<div class="bad" style="font-size:12.5px;white-space:normal">✗ ${esc(e)}</div>`).join('')}</div>
+    <div class="col" style="gap:4px"><div class="lab">Ostatnie aktualizacje</div>${hist.length ? hist.map(e => `<div style="font-size:12.5px"><span class="mut">${new Date(e.at * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span> · ${e.ok ? pk(e.pkgs.length) : '<span class="bad">błąd</span>'} <span class="mut">${esc(e.pkgs.slice(0, 3).map(p => p.name).join(', '))}${e.pkgs.length > 3 ? '…' : ''}</span></div>`).join('') : `<span class="mut" style="font-size:12.5px">${U.hist ? 'brak w historii Baldura' : spin}</span>`}</div>
+    <div class="rbtns">${onCard ? '' : `${S.shell ? `<button class="btn sm" data-act="termOpen" data-t="${esc(t)}">${I('term', 's')}Terminal</button>` : ''}<button class="btn sm" data-act="diskOpen" data-t="${esc(t)}" data-n="${esc(m.name)}">${I('pie', 's')}Mapa dysku</button>`}<button class="btn sm" data-act="spGo" data-t="${esc(t)}" title="Otwiera Sieć i od razu mierzy łącze tej maszyny do Internetu (ok. pół minuty)" ${S.speed && S.speed.running ? 'disabled' : ''}>${I('gauge', 's')}Test prędkości</button>${onCard ? '' : hasAPI() && (m.kind === 'CT' || m.kind === 'PVE') ? `<button class="btn sm" data-act="openGuest" data-kind="${m.kind === 'CT' ? 'lxc' : 'node'}" data-id="${esc(m.kind === 'CT' ? m.id : 0)}" data-name="${esc(m.name)}">${I('pulse', 's')}Karta maszyny</button>` : m.kind === 'PBS' || m.kind === 'HOST' ? `<button class="btn sm" data-act="openGuest" data-kind="host" data-id="0" data-t="${esc(m.target)}" data-name="${esc(m.name)}">${I('pulse', 's')}Karta maszyny</button>` : ''}${m.count > 0 && !m.failed && !m.skipped ? `<button class="btn sm go" data-act="upgradeOne" data-k="${esc(m.key)}" ${busy() ? 'disabled' : ''}>${I('up', 's')}Aktualizuj tylko tę</button>` : ''}</div>
+  </div>`;
+}
+function viewA() {
+  const t = totals(), b = busy(), sel = selection();
+  const open = store.get('baldur-tabela') !== '0';
+  const needs = m => m.count > 0 || m.failed || m.reboot || (m.warn || []).length || (m.removes || []).length;
+  const shown = open ? machines() : machines().filter(needs);
+  const quiet = machines().length - shown.length;
+  const rows = shown.map(m => {
+    const can = m.count > 0 && !m.failed && !m.skipped;
+    const ro = U.rowOpen && U.rowOpen[m.key];
+    return `<tr class="${can ? '' : 'off'} ${sel.has(m.key) && can ? 'picked' : ''} rowclick ${ro ? 'ropen' : ''}" data-key="${esc(m.key)}" data-act="rowOpen" data-k="${esc(m.key)}" tabindex="0" aria-expanded="${ro ? 'true' : 'false'}" title="Kliknij, żeby zobaczyć szczegóły">
+      <td><input type="checkbox" data-act="sel" data-k="${esc(m.key)}" ${sel.has(m.key) && can ? 'checked' : ''} ${can && !b ? '' : 'disabled'} aria-label="Zaznacz ${esc(m.name)}"></td>
+      <td>${kindPill(m)}</td><td>${hasAPI() && (m.kind === 'CT' || m.kind === 'PVE') ? `<button class="linkbtn" data-act="openGuest" data-kind="${m.kind === 'CT' ? 'lxc' : 'node'}" data-id="${esc(m.kind === 'CT' ? m.id : 0)}" data-name="${esc(m.name)}" title="Historia, zasilanie, migawki, backupy"><b>${esc(m.name)}</b></button>` : `<b>${esc(m.name)}</b>`}</td>
+      <td class="mut">${esc(m.product || m.os)}</td>
+      <td style="white-space:normal">${statePills(m)}</td>
+      <td>${m.reboot ? `<button class="pill sec" data-act="reboot" data-k="${esc(m.key)}" title="${esc(m.reboot)}">${I('rot')}restart · ${esc(m.reboot.startsWith('kernel') ? 'jądro' : 'pakiety')}</button>` : '<span class="dim">–</span>'}</td>
+      <td class="mut">${ago(lastApt(m))} <span class="rchev">${I(ro ? 'chevl' : 'chevr', 's')}</span></td></tr>`
+      + (ro ? `<tr class="rowdet" data-key="${esc(m.key)}-det"><td></td><td colspan="6">${rowDetail(m)}</td></tr>` : '')
+      + ((m.removes || []).length ? `<tr data-key="${esc(m.key)}-rm"><td></td><td colspan="6" style="white-space:normal">${removesLine(m)}</td></tr>` : '')
+      + m.warn.map(w => `<tr><td></td><td colspan="6" class="sec" style="white-space:normal">! ${esc(w)}</td></tr>`).join('');
+  }).join('') + (quiet ? `<tr class="off" data-key="quiet"><td></td><td colspan="6"><button class="pill ok big" data-act="tbl" data-v="1">${I('check')}${mach(quiet)} ${plural(quiet, 'aktualna', 'aktualne', 'aktualnych')} – pokaż</button></td></tr>` : '');
+  const vms = (S.vms || []).map(v => esc(v.name)).join(', ');
+  const n = sel.size;
+  const picked = upgradable().filter(m => sel.has(m.key)).map(m => m.name);
+  return `<div class="top"><h1>Aktualizacje</h1>${headPills()}<div class="grow"></div>
+      <button class="btn" data-act="refresh" ${S.refreshing ? 'disabled' : ''} title="Stan maszyn: RAM, dysk, temperatury, opóźnienia – bez sprawdzania aktualizacji">${S.refreshing ? spin : I('pulse')}Odśwież stan</button>
+      <button class="btn" data-act="check" ${b ? 'disabled' : ''} title="Sprawdź, co jest do aktualizacji (apt update na wszystkich maszynach)">${I('sync')}${S.lastTime ? 'Sprawdź aktualizacje' : 'Sprawdź'}</button></div>
+    ${checkBanner()}${tiles(t)}
+    ${machines().length ? `<section class="card" style="padding:6px 8px 14px" aria-label="Maszyny">
+      <div class="scroll"><table><thead><tr><th style="width:34px"><input type="checkbox" data-act="selAll" ${n && n === upgradable().length ? 'checked' : ''} ${b || !upgradable().length ? 'disabled' : ''} aria-label="Zaznacz wszystkie"></th>
+        <th style="width:70px"></th><th>Maszyna</th><th>System</th><th>Aktualizacje</th><th>Restart</th><th style="text-align:right"><span style="display:inline-flex;align-items:center;gap:10px">Ostatnio apt<button class="btn sm" data-act="tbl" data-v="${open ? '0' : '1'}" title="${open ? 'Zwiń: zostają tylko maszyny, które czegoś wymagają' : 'Pokaż wszystkie maszyny'}">${I('chev', 's').replace('class="i s"', `class="i s" style="transform:rotate(${open ? 180 : 0}deg)"`)}${open ? 'Zwiń' : 'Rozwiń'}</button></span></th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="row" style="padding:14px 10px 0"><span class="mut" style="font-size:12.5px">${picked.length ? 'Zaznaczone: ' + esc(picked.join(', ')) + ' · ' : ''}kolejność: kontenery → inne hosty → PBS → host PVE${S.cfg.Snapshot === '1' ? ' · snapshot przed każdym kontenerem' : ''}${vms ? ' · maszyny wirtualne pomijane: ' + vms : ''}</span><div class="grow"></div>
+        <button class="btn" data-act="view" data-v="pakiety" ${t.pk ? '' : 'disabled'}>Pokaż pakiety</button>
+        <button class="btn go" data-act="upgradeSel" ${b || !n ? 'disabled' : ''}>${I('up')}Aktualizuj zaznaczone (${n})</button></div>
+    </section>` : ''}
+    <section aria-label="Stan maszyn"><div class="row" style="margin-bottom:10px"><span class="lab">Stan maszyn</span><span class="mut" style="font-size:13px">${S.refreshing ? spin + ' odświeżam…' : S.statusTime ? 'z ' + hhmm(S.statusTime) : ''}</span></div>
+      <div class="hosts">${S.targets.map(hostMini).join('')}${selfCard()}</div></section>`;
+}
+
+// telefon – pulpit jako lista kart
+function viewPhone() {
+  const t = totals(), b = busy(), sel = selection();
+  const cards = machines().map(m => {
+    const can = m.count > 0 && !m.failed && !m.skipped;
+    const right = m.failed ? `<span class="pill bad">${I('x')}błąd</span>` : m.skipped ? '<span class="mut" style="font-size:12px">pominięty</span>'
+      : m.reboot && !(m.count > 0) ? `<button class="pill sec" data-act="reboot" data-k="${esc(m.key)}">${I('rot')}restart</button>`
+      : m.count > 0 ? `<span class="pill up">${I('up')}${m.count}${m.security ? ' · ' + I('shield') + m.security : ''}</span>` : `<span class="pill ok">${I('check')}</span>`;
+    return `<label class="mcard ${sel.has(m.key) && can ? 'picked' : ''}" data-key="${esc(m.key)}"><input type="checkbox" data-act="sel" data-k="${esc(m.key)}" ${sel.has(m.key) && can ? 'checked' : ''} ${can && !b ? '' : 'disabled'}>${kindPill(m)}<b class="grow">${esc(m.name)}</b>${right}</label>`;
+  }).join('');
+  return `${checkBanner()}<section class="tiles" aria-label="Podsumowanie">
+      <div class="card tile"><div class="lab">Do akt.</div><div class="v">${t.n}</div></div>
+      <div class="card tile ${t.sec ? 'warn' : ''}"><div class="lab ${t.sec ? 'sec' : ''}">Bezp.</div><div class="v ${t.sec ? 'sec' : ''}">${t.sec}</div></div>
+      <div class="card tile"><div class="lab">Restart</div><div class="v ${t.reboot ? 'sec' : 'ok'}">${t.reboot}</div></div></section>
+    <div class="mcards">${cards || '<div class="card empty">Brak wyników – sprawdź aktualizacje (przycisk na górze).</div>'}</div>
+    ${t.n ? `<div class="pbtn"><button class="btn go" data-act="upgradeSel" ${b || !sel.size ? 'disabled' : ''}>${I('up')}Aktualizuj zaznaczone (${sel.size})</button></div>` : ''}`;
+}
+
+function hostMini(target) {
+  const s = statusOf(target), kind = target === S.cfg.Pve ? 'PVE' : target === S.cfg.Pbs ? 'PBS' : 'HOST';
+  const name = (s && s.kv.hostname) || target.replace(/^.*@/, '').replace(/\..*$/, '');
+  const head = `<div class="row"><span class="kind k-${kind}">${kind}</span><b>${esc(name)}</b><div class="grow"></div>`;
+  if (!s) return `<div class="card col" data-key="h${esc(target)}">${head}<span class="mut">${S.refreshing ? spin : '–'}</span></div></div>`;
+  if (s.err && (S.busyT || {})[target]) return `<div class="card col" data-key="h${esc(target)}">${head}<span class="pill acc">${spin}łączę ponownie…</span></div><div class="mut" style="font-size:12.5px">poprzednio: ${esc(s.err)}</div></div>`;
+  if (s.err) return `<div class="card col" data-key="h${esc(target)}">${head}<span class="pill bad">brak połączenia</span></div><div class="bad" style="font-size:13px">${esc(s.err)}</div><div class="mut" style="font-size:12px">Baldur ponawia sam (co 15 s, potem rzadziej)${/network is unreachable|no such host|lookup/.test(s.err) ? ' – wygląda na brak sieci albo DNS po stronie Baldura' : ''}.</div></div>`;
+  const kv = s.kv, mem = (kv.mem || '').split(' ').map(Number), disk = (kv.disk || '').split(' ').map(Number);
+  const mf = mem[0] ? (mem[0] - mem[1]) / mem[0] : 0, df = disk[1] ? disk[0] / disk[1] : 0;
+  return `<div class="card col" data-key="h${esc(target)}">${head}${rtt(s)}</div>
+    <div class="mut" style="font-size:13px">${esc(kv.product || kv.os)} · działa ${dur(kv.uptime)} · obciążenie ${esc((kv.load || '').split(' ')[0])} (${esc(kv.cpus)} CPU)</div>
+    <div class="col" style="gap:9px">
+      <div><div class="stat"><span>RAM</span><span class="mono">${gb(mem[0] - mem[1])} / ${gb(mem[0])} GB</span></div>${bar(mf)}</div>
+      <div><div class="stat"><span>dysk /</span><span class="mono">${disk[1] ? gb(disk[0]) + ' / ' + gb(disk[1]) + ' GB' : pct(df) + '%'}</span></div>${bar(df)}</div>
+    </div>
+    ${(s.ds || []).map(d => `<div><div class="stat"><span>datastore ${esc(d.name)}</span><span class="mono">${tb(d.used)} / ${tb(d.total)}</span></div>${bar(d.used / d.total)}</div>`).join('')}
+    ${tempPills(s.temps)}
+    ${kv.reboot ? `<div class="row" style="font-size:13px"><span class="pill sec">${I('rot')}restart: ${esc(kv.reboot)}</span><div class="grow"></div><button class="btn sm" data-act="rebootHost" data-t="${esc(target)}" ${busy() ? 'disabled' : ''}>Restart…</button></div>` : ''}
+  </div>`;
+}
+// temperatury: grupy (procesor, dyski, reszta) – najwyższa w grupie; szczegóły w podpowiedzi
+function tempGroups(ts) {
+  const g = { cpu: [], nvme: [], disk: [], other: [] };
+  for (const t of ts || []) {
+    const c = (t.chip || '').toLowerCase();
+    if (/coretemp|k10temp|zenpower|cpu_thermal|x86_pkg_temp|soc_thermal|cpu/.test(c)) g.cpu.push(t);
+    else if (/nvme/.test(c)) g.nvme.push(t);
+    else if (/drivetemp|sata|hdd|ssd/.test(c)) g.disk.push(t);
+    else g.other.push(t);
+  }
+  return [['CPU', g.cpu], ['NVMe', g.nvme], ['dysk', g.disk], ['płyta', g.other]].filter(x => x[1].length)
+    .map(([name, list]) => { const top = list.reduce((a, b) => b.c > a.c ? b : a); return { name, top, list }; });
+}
+function tempLevel(t) {
+  const warn = t.crit ? Math.min(t.crit - 15, 80) : 70, bad = t.crit ? t.crit - 5 : 85;
+  return t.c >= bad ? 'bad' : t.c >= warn ? 'sec' : 'ok';
+}
+function tempPills(ts) {
+  const gs = tempGroups(ts);
+  if (!gs.length) return '';
+  return `<div class="row" style="gap:6px">${gs.map(g => `<span class="pill ${tempLevel(g.top)}" title="${esc(g.list.map(t => `${t.chip} ${t.label}: ${t.c.toFixed(1)} °C${t.crit ? ' (próg ' + Math.round(t.crit) + ')' : ''}`).join('\n'))}">${I('temp')}${g.name} ${Math.round(g.top.c)}°</span>`).join('')}</div>`;
+}
+// karta samego Baldura – czytana lokalnie, bez SSH
+function selfCard() {
+  const x = S.selfStat;
+  if (!x || !isWeb()) return '';
+  const mf = x.memTotal ? (x.memTotal - x.memAvail) / x.memTotal : 0, df = x.diskTotal ? x.diskUsed / x.diskTotal : 0;
+  return `<div class="card col" data-key="self"><div class="row"><span class="kind">LXC</span><b>${esc(x.host)}</b><span class="pill acc">tu działa Baldur</span><div class="grow"></div></div>
+    <div class="mut" style="font-size:13px">${esc(x.os)} · działa ${dur(x.uptime)} · obciążenie ${esc((x.load || '').split(' ')[0])} (${x.cpus} CPU)</div>
+    <div class="col" style="gap:9px">
+      <div><div class="stat"><span>RAM</span><span class="mono">${gb(x.memTotal - x.memAvail)} / ${gb(x.memTotal)} GB</span></div>${bar(mf)}</div>
+      <div><div class="stat"><span>dysk /</span><span class="mono">${gb(x.diskUsed)} / ${gb(x.diskTotal)} GB</span></div>${bar(df)}</div>
+    </div>
+    <div class="mut" style="font-size:12.5px">Baldur ${esc(S.version)} · uruchomiony ${dur(x.procUp)} temu · pamięć programu ${Math.round(x.procRss / 1048576)} MB</div></div>`;
+}
+
+function rtt(s) {
+  if (s.err) return '<span class="pill bad">brak połączenia</span>';
+  if (s.stale) return `<span class="pill ghost" title="stan zapamiętany przed restartem Baldura – świeży w drodze">${(S.busyT || {})[s.target] ? spin : ''}stan z ${hhmm(s.at)}</span>`;
+  const ms = s.rttMs || 0;
+  return `<span class="pill ${ms > 100 ? 'sec' : 'ok'}">● ${ms ? (ms < 10 ? ms.toFixed(1) : Math.round(ms)) + ' ms' : 'połączony'}</span>`;
+}
+
+// ---------------------------------------------------------------- B · host i kontenery
+function viewB() {
+  const pve = pveStatus(), pveM = machines().find(m => m.kind === 'PVE');
+  const ups = m => m ? (m.failed ? `<span class="pill bad">błąd</span>` : m.count >= 0 ? statePills(m) : '') : '';
+  let html = checkBanner() + `<div class="grid2"><section class="card col" style="gap:16px" aria-label="Host Proxmox VE">`;
+  if (pve && !pve.err) {
+    const kv = pve.kv, mem = (kv.mem || '').split(' ').map(Number), mf = mem[0] ? (mem[0] - mem[1]) / mem[0] : 0;
+    const ld = parseFloat(kv.load) / (+kv.cpus || 1);
+    html += `<div class="row"><span class="kind k-PVE">PVE</span><b style="font-size:18px">${esc(kv.hostname)}</b><span class="mut" style="font-size:13px">${esc(kv.product)} · działa ${dur(kv.uptime)}</span><div class="grow"></div>${ups(pveM)} ${rtt(pve)}</div>
+      ${pveM && pveM.reboot ? `<div class="row"><span class="pill sec">${I('rot')}restart: ${esc(pveM.reboot)}</span><button class="btn sm" data-act="reboot" data-k="${esc(pveM.key)}">Restart…</button></div>` : ''}
+      <div class="grid3"><div><div class="stat"><span>RAM</span><span class="mono">${gb(mem[0] - mem[1])} / ${gb(mem[0])} GB</span></div>${bar(mf)}</div>
+      ${(pve.stor || []).slice(0, 1).map(x => `<div><div class="stat"><span>${esc(x.name)}</span><span class="mono">${pct(x.used / x.total)}%</span></div>${bar(x.used / x.total)}</div>`).join('')}
+      <div><div class="stat"><span>obciążenie</span><span class="mono">${esc(kv.load.split(' ')[0])} (${esc(kv.cpus)} CPU)</span></div>${bar(ld)}</div></div>
+      ${(pve.stor || []).length > 1 ? `<div class="row mut" style="font-size:13px">storage ${pve.stor.slice(1).map(x => `${esc(x.name)} <span class="mono ${barCls(x.used / x.total) === 'b' ? 'bad' : ''}">${pct(x.used / x.total)}%</span>`).join(' · ')}</div>` : ''}
+      ${tempPills(pve.temps)}
+      <div class="lab">Kontenery na ${esc(kv.hostname)}</div><div class="grid3">`;
+    const res = (pve.res || []).filter(r => r.type === 'lxc').sort((a, b) => a.vmid - b.vmid);
+    for (const r of res) {
+      const m = machines().find(x => x.kind === 'CT' && String(x.id) === String(r.vmid));
+      const run = r.status === 'running', u = r.updates;
+      const n = m ? m.count : u ? u.n : -1, sec = m ? m.security : u ? u.sec : 0;
+      html += `<div class="ct ${sec > 0 ? 'hot' : ''} ${run ? '' : 'off'}" data-key="ct${esc(r.vmid)}">
+        <div class="row" style="gap:8px"><span class="dot ${run ? '' : 'off'}"></span><span class="mono mut" style="font-size:13px">${esc(r.vmid)}</span><b>${esc(r.name)}</b></div>
+        <div class="mut" style="font-size:13px">${m ? esc(m.os.replace(/ GNU\/Linux/, '').replace(/\s*\(.*\)/, '')) : run ? 'CPU ' + pct(r.cpu) + '% · RAM ' + gb(r.mem) + ' GB' : ''}</div>
+        <div class="row" style="gap:6px;font-size:13px">${!run ? '<span class="mut">zatrzymany</span>' : m && m.failed ? `<span class="pill bad" title="${esc(m.errors.join(' | '))}">błąd</span>` : n > 0 ? `<span class="pill up">${I('up')}${n}</span>${sec ? `<span class="pill sec">${I('shield')}${sec}</span>` : ''}` : n === 0 ? `<span class="pill ok">${I('check')}aktualny</span>` : '<span class="mut">–</span>'}
+          ${(m && m.reboot) || (u && u.reboot) ? `<button class="pill sec" data-act="reboot" data-k="${esc(m ? m.key : '')}" ${m ? '' : 'disabled'}>${I('rot')}restart</button>` : ''}</div>
+        <div class="mut" style="font-size:12px">${m && m.snapshot ? 'snapshot ' + esc(m.snapshot) : u && u.lastApt ? 'apt ' + ago(u.lastApt) : ''}</div></div>`;
+    }
+    html += `</div>`;
+    for (const v of (pve.res || []).filter(r => r.type === 'qemu')) {
+      html += `<div class="row mut" style="font-size:13px;padding:10px 12px;border-radius:10px;background:var(--side)"><span class="kind k-VM">VM ${esc(v.vmid)}</span><b style="color:var(--tx2)">${esc(v.name)}</b><span>· maszyna wirtualna – Baldur jej nie aktualizuje</span></div>`;
+    }
+  } else {
+    html += `<div class="row"><span class="kind k-PVE">PVE</span><b>${esc(S.cfg.Pve)}</b><div class="grow"></div>${pve ? rtt(pve) : S.refreshing ? spin : ''}</div>${pve ? `<div class="bad">${esc(pve.err)}</div>` : ''}`;
+  }
+  html += `</section><div class="col" style="gap:18px">`;
+  for (const t of S.targets.filter(t => t !== S.cfg.Pve)) {
+    const s = statusOf(t), kind = t === S.cfg.Pbs ? 'PBS' : 'HOST', m = machines().find(x => x.target === t && x.kind === kind);
+    const name = (s && s.kv.hostname) || t.replace(/^.*@/, '').replace(/\..*$/, '');
+    html += `<section class="card col" data-key="b${esc(t)}"><div class="row"><span class="kind k-${kind}">${kind}</span><b style="font-size:18px">${esc(name)}</b><div class="grow"></div>${s ? rtt(s) : ''}</div>
+      ${s && s.err ? `<div class="bad">${esc(s.err)}</div>` : s ? `<div class="mut" style="font-size:13px">${esc(s.kv.product || s.kv.os)}${kind === 'HOST' && !/^root@/.test(t) ? ' · ' + esc(t.split('@')[0]) + ' + sudo dla apt-get' : ''}</div>` : ''}
+      <div class="row">${ups(m)}</div>
+      ${s && !s.err ? (s.ds || []).map(d => `<div><div class="stat"><span>datastore ${esc(d.name)}</span><span class="mono">${tb(d.used)} / ${tb(d.total)}</span></div>${bar(d.used / d.total)}</div>`).join('') : ''}
+      ${s && !s.err ? tempPills(s.temps) : ''}
+      ${s && +s.kv.pbstasks ? `<div><span class="pill sec">trwa zadań PBS: ${esc(s.kv.pbstasks)}</span></div>` : ''}
+      ${m && m.reboot ? `<div class="row"><span class="pill sec">${I('rot')}restart: ${esc(m.reboot)}</span><button class="btn sm" data-act="reboot" data-k="${esc(m.key)}">Restart…</button></div>` : ''}
+      ${m && m.warn.length ? m.warn.map(w => `<div class="sec" style="font-size:13px">! ${esc(w)}</div>`).join('') : ''}
+    </section>`;
+  }
+  html += selfCard() + `<section class="card col" style="font-size:13px;color:var(--tx2);gap:6px"><div class="lab">Kolejność aktualizacji</div><div>1 · kontenery${S.cfg.Snapshot === '1' ? ' (snapshot przed każdym)' : ''}</div><div>2 · inne hosty</div><div>3 · PBS</div><div>4 · host PVE – na końcu</div>
+    <div class="row" style="margin-top:6px"><button class="btn sm" data-act="refresh" ${S.refreshing ? 'disabled' : ''}>${S.refreshing ? spin + ' odświeżam' : I('rot', 's') + 'Odśwież stan'}</button><span class="mut">${S.statusTime ? 'stan z ' + hhmm(S.statusTime) : ''}</span></div></section></div></div>`;
+  return html;
+}
+
+// ---------------------------------------------------------------- C · pulpit kompaktowy
+function viewC() {
+  const t = totals(), b = busy();
+  const items = machines().map(m => `<div class="qitem" data-key="${esc(m.key)}">${kindPill(m)}<b class="grow">${esc(m.name)}</b>${statePills(m)}</div>`).join('');
+  return `<div class="top"><h1>Pulpit</h1>${headPills()}<div class="grow"></div>
+      <button class="btn" data-act="check" ${b ? 'disabled' : ''}>${I('sync')}Sprawdź</button>
+      <button class="btn go" data-act="upgradeAll" ${b || !t.n ? 'disabled' : ''}>${I('up')}Aktualizuj wszystko (${t.n})</button></div>
+    ${checkBanner()}
+    <div class="grid2" style="grid-template-columns:minmax(300px,1fr) minmax(0,2fr)">
+      <section class="card col" style="padding:10px;gap:2px" aria-label="Maszyny">${items || '<div class="empty">Brak wyników – Sprawdź</div>'}</section>
+      <section class="col" style="gap:14px"><div class="hosts" style="grid-template-columns:1fr">${S.targets.map(hostMini).join('')}${selfCard()}</div></section>
+    </div>`;
+}
+
+// ---------------------------------------------------------------- linie logu w kolorze
+function lineClass(t) {
+  const s = t.trim();
+  if (/^──/.test(s)) return 'c-head';
+  if (/^▸|^•/.test(s)) return 'c-step';
+  if (/✗|^E: |^E:|\berror\b|failed|nie powiódł|nie udało/i.test(s)) return 'c-bad';
+  if (/^!|^W: |warning|ostrzeż|Possible missing firmware/i.test(s)) return 'c-warn';
+  if (/^(Unpacking|Preparing to unpack|Rozpakowywanie|Przygotowywanie do rozpakowania)/.test(s)) return 'c-unp';
+  if (/^(Setting up|Konfigurowanie)/.test(s)) return 'c-set';
+  if (/^(Selecting previously unselected|Wybieranie wcześniej niewybranego)|^pakiet .*\(nowy\)/.test(s)) return 'c-new';
+  if (/^(Removing|Purging|Usuwanie|Czyszczenie)/.test(s)) return 'c-rm';
+  if (/^(Processing triggers|update-initramfs|Running |Przetwarzanie|Generating|run-parts|Created symlink|update-grub|Found)/.test(s)) return 'c-trig';
+  if (/^\(Reading database|^\(Odczytywanie|^Reading (package lists|state)|^Building dependency|^(Hit|Get|Ign):|^Fetched|^Pobrano|^Stan:|^Need to get|^After this/.test(s)) return 'c-dim';
+  if (/✓|^koniec|zaktualizowano|^zainstalowano/i.test(s)) return 'c-ok';
+  if (/^pakiet /.test(s)) return 'c-pkg';
+  return '';
+}
+function splitTime(l) { const m = /^(\d\d:\d\d:\d\d)\s+(.*)$/.exec(l); return m ? [m[1], m[2]] : ['', l]; }
+function lineHTML(l, i) {
+  const [t, txt] = splitTime(l);
+  let body = esc(txt.replace(/^\s{4,}/, '  '));
+  const c = lineClass(txt);
+  if (c === 'c-pkg' || c === 'c-new') body = body.replace(/→ (\S+)/, '→ <span class="nv">$1</span>');
+  return `<div class="ln ${c}" data-key="${i}"><span class="t">${t}</span>${body}</div>`;
+}
+const legend = `<div class="legend"><span><i style="background:#8DBEF5"></i>rozpakowanie</span><span><i style="background:#5FD39A"></i>instalacja</span><span><i style="background:#C4B5FD"></i>nowy pakiet</span><span><i style="background:#F29384"></i>usuwanie / błąd</span><span><i style="background:#F3B26B"></i>ostrzeżenie</span><span><i style="background:#9AA6B4"></i>skrypty i triggery</span><div class="grow"></div><span>„Reading database … %” – jedna linia zamiast kilkudziesięciu</span></div>`;
+
+// ---------------------------------------------------------------- zadanie na żywo
+function viewJob(j, dock) {
+  const n = j.queue.length, done = j.queue.filter(q => q.state !== 'wait' && q.state !== 'run').length;
+  const cur = j.queue.find(q => q.state === 'run') || [...j.queue].reverse().find(q => q.state !== 'wait') || j.queue[0];
+  const el = j.running ? Math.floor(Date.now() / 1000 - j.started) : (j.finished - j.started);
+  const pick = (U.jobPick && j.queue.find(x => x.key === U.jobPick)) || cur;
+  const qic = { ok: I('check'), err: I('x'), run: spin, wait: I('circle'), skip: I('minus') };
+  const queue = j.queue.map(x => `<button class="qpill ${x.state} ${x === pick && n > 1 ? 'pick' : ''}" data-act="jobPick" data-k="${esc(x.key)}" data-key="${esc(x.key)}" title="${esc(x.note || '')}">${qic[x.state] || ''}${sameName(x) ? '' : `<span class="k">${x.kind === 'CT' ? 'CT ' + esc(x.id) : esc(x.kind)}</span>`}${esc(x.name)}<span class="qn">${x.state === 'run' ? '' : x.state === 'wait' ? (x.count > 0 ? '· ' + x.count : '') : '· ' + esc((x.note || '').replace(/\s*✓\s*/g, ' ').trim())}</span></button>`).join('');
+  const stIc = { ok: ['ok', I('check')], run: ['acc', spin], err: ['bad', I('x')] };
+  const steps = pick ? pick.steps.map((s, i) => { const [c, ic] = stIc[s.state] || ['ghost', '']; const sec = Math.max(0, ((pick.steps[i + 1] ? 0 : 0))); return `<span class="pill ${c}" data-key="s${i}">${ic}${esc(s.text.replace(/\s*\((apt-get|autoremove)[^)]*\)$/, ''))}</span>`; }).join('') : '';
+  const rb = pick && /restart/.test(pick.note || '') ? `<span class="pill sec">${I('rot')}będzie potrzebny restart</span>` : '';
+  const all = U.allLines || !pick;
+  let lines = all ? j.lines : pick.log;
+  if (U.onlyWarn) lines = lines.filter(l => /c-bad|c-warn|c-step|c-head/.test(lineClass(splitTime(l)[1])));
+  const termTitle = all ? `<b>Przebieg całego zadania</b>` : `${kindPillQ(pick)}<b>${esc(pick.name)}</b><span class="mut">${pick.state === 'run' ? 'apt-get · na żywo' : pick.state === 'wait' ? 'czeka w kolejce' : pick.state === 'skip' ? 'pominięta' : 'zakończone'}</span>`;
+  const empty = !lines.length ? `<div class="ln c-dim"><span class="t"></span>${pick && pick.state === 'wait' ? 'czeka w kolejce…' : pick && pick.state === 'skip' ? 'pominięta – ' + esc(pick.note || 'nic do zrobienia') : pick && pick.state !== 'run' ? esc(pick.note || 'bez przebiegu') : 'łączę…'}</div>` : '';
+  if (dock) {
+    const min = U.dockMin;
+    const now = pick && j.running ? `<span class="mut" style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(pick.name)}${pick.steps.length ? ' · ' + esc(pick.steps[pick.steps.length - 1].text) : ''}</span>` : '';
+    return `<section class="jobdock ${min ? 'min' : ''}" data-key="dock" aria-label="Przebieg zadania">
+      <div class="dockhead"><b>${esc(j.title)}</b>
+        ${j.running ? `<span class="pill acc">${spin}${dur(el)}</span>` : `<span class="pill ${j.ok ? 'ok' : 'bad'}${(j.result || '').length > 70 ? ' long' : ''}">${I(j.ok ? 'check' : 'x')}${esc(j.result)}</span>`}
+        ${n ? `<span class="pill ghost">${done} z ${mach(n)}</span>` : ''}${min ? now : ''}
+        <div class="grow"></div>
+        ${n ? `<div class="progress" style="width:140px" aria-hidden="true"><i style="width:${Math.round(done / n * 100)}%"></i></div>` : ''}
+        ${j.running && (j.kind === 'upgrade' || j.kind === 'install' || j.kind === 'tool') ? `<button class="btn sm" data-act="stop" ${j.stop ? 'disabled' : ''}>${I('stop', 's')}${j.stop ? 'zatrzymam…' : 'Zatrzymaj po tej'}</button>` : ''}
+        ${!j.running && needReboot().length ? '<button class="btn sm" data-act="view" data-v="monitoring">Restarty</button>' : ''}
+        ${!j.running && !j.ok ? `<button class="btn sm" data-act="repOpen">${I('bug', 's')}Zgłoś błąd</button>` : ''}
+        <button class="btn sm" data-act="dockMin" title="${min ? 'Rozwiń' : 'Zwiń'}">${I(min ? 'up' : 'down', 's')}${min ? 'Rozwiń' : 'Zwiń'}</button>
+        <button class="btn sm" data-act="jobFull" title="Pełny ekran">${I('expand', 's')}Pełny ekran</button>
+        ${!j.running ? `<button class="btn sm" data-act="hideJob" title="Zamknij">${I('x', 's')}</button>` : ''}</div>
+      ${min ? '' : `${n > 1 ? `<div class="queue">${queue}</div>` : ''}
+      <div class="termbar dockbar">${termTitle}<div class="grow"></div>
+        ${n ? `<button class="btn sm ${U.allLines ? 'on' : ''}" data-act="allLines">Cały przebieg</button>` : ''}
+        <button class="btn sm ${U.onlyWarn ? 'on' : ''}" data-act="onlyWarn">Tylko błędy</button>
+        <button class="btn sm ${U.follow ? 'on' : ''}" data-act="follow">Na bieżąco</button></div>
+      <div class="term follow" data-key="${all ? 'all' : esc(pick.key)}">${empty}${lines.map(lineHTML).join('')}${j.running && pick && pick.state === 'run' && !all ? '<div class="ln" data-key="cur"><span class="t"></span><span class="cursor"></span></div>' : ''}</div>`}
+    </section>`;
+  }
+  return `<div class="job">
+    <div class="jobhead"><h1>${esc(j.title)}</h1>
+      ${j.running ? `<span class="pill acc">${spin}trwa · ${dur(el)}</span>` : `<span class="pill ${j.ok ? 'ok' : 'bad'}">${I(j.ok ? 'check' : 'x')}zakończone ${hhmm(j.finished)} · ${dur(el)}</span>`}
+      ${n ? `<span class="pill ghost">${done} z ${mach(n)}</span>` : ''}
+      <div class="grow"></div>
+      ${n ? `<div class="progress hideph" style="width:220px" aria-hidden="true"><i style="width:${Math.round(done / n * 100)}%"></i></div>` : ''}
+      ${j.running && (j.kind === 'upgrade' || j.kind === 'install' || j.kind === 'tool') ? `<button class="btn" data-act="stop" ${j.stop ? 'disabled' : ''}>${I('stop')}${j.stop ? 'Zatrzymam po tej maszynie…' : 'Zatrzymaj po tej maszynie'}</button>` : ''}
+      <button class="btn" data-act="jobDock">${I('down')}Do okienka</button>
+      ${!j.running ? `<button class="btn" data-act="hideJob">${I('back')}Wróć do pulpitu</button>` : ''}</div>
+    ${!j.running ? `<div class="banner ${j.ok ? 'okb' : 'badb'}"><span>${esc(j.result)}</span>${j.ok ? '' : `<div class="grow"></div><button class="btn sm" data-act="repOpen">${I('bug', 's')}Zgłoś błąd</button>`}${needReboot().length ? '<div class="grow"></div><button class="btn sm" data-act="view" data-v="monitoring">Restarty</button>' : ''}</div>` : ''}
+    ${n ? `<div class="queue" aria-label="Kolejka">${queue}</div>` : ''}
+    ${steps || rb ? `<div class="steps">${steps}${rb}</div>` : ''}
+    <section class="termcard" aria-label="Przebieg">
+      <div class="termbar">${termTitle}<div class="grow"></div>
+        ${n ? `<button class="btn sm ${U.allLines ? 'on' : ''}" data-act="allLines">Cały przebieg</button>` : ''}
+        <button class="btn sm ${U.onlyWarn ? 'on' : ''}" data-act="onlyWarn">Tylko błędy i ostrzeżenia</button>
+        <button class="btn sm ${U.follow ? 'on' : ''}" data-act="follow">Przewijaj na bieżąco</button></div>
+      <div class="term follow" data-key="${all ? 'all' : esc(pick.key)}">${empty}${lines.map(lineHTML).join('')}${j.running && pick && pick.state === 'run' && !all ? '<div class="ln" data-key="cur"><span class="t"></span><span class="cursor"></span></div>' : ''}</div>
+      ${legend}
+    </section></div>`;
+}
+function kindPillQ(x) { return `<span class="kind k-${esc(x.kind)}">${x.kind === 'CT' ? 'CT ' + esc(x.id) : esc(x.kind)}</span>`; }
+
+// ---------------------------------------------------------------- pakiety (z wyborem i planem)
+const pickKey = (k, n) => k + '\u0001' + n;
+function picked(k, n) { return U.pick.has(k) && U.pick.get(k).has(n); }
+function setPick(k, n, on) {
+  if (!U.pick.has(k)) U.pick.set(k, new Set());
+  on ? U.pick.get(k).add(n) : U.pick.get(k).delete(n);
+  if (!U.pick.get(k).size) U.pick.delete(k);
+  schedulePlan();
+}
+function pickCount() { let c = 0; for (const s of U.pick.values()) c += s.size; return c; }
+function selObj() { const o = {}; for (const [k, s] of U.pick) o[k] = [...s]; return o; }
+function schedulePlan() {
+  clearTimeout(schedulePlan.t);
+  if (!pickCount()) { U.plan = null; return; }
+  const key = JSON.stringify(selObj());
+  U.plan = { loading: true, key, items: U.plan && U.plan.items };
+  schedulePlan.t = setTimeout(() => {
+    call('planInstall', { sel: selObj() }).then(items => { if (U.plan && U.plan.key === key) { U.plan = { key, items }; render(); } })
+      .catch(e => { if (U.plan && U.plan.key === key) { U.plan = { key, err: e.message || String(e) }; render(); } });
+  }, 400);
+}
+
+function viewPackages() {
+  const ms = machines().filter(m => m.count > 0 && m.packages.length);
+  if (!ms.length) return `<div class="top"><h1>Pakiety</h1>${S.lastTime ? `<span class="pill ok">${I('check')}wszystko aktualne</span>` : ''}</div>${S.lastTime ? '' : '<div class="card empty">Najpierw sprawdź aktualizacje.</div>'}${histCard()}`;
+  const q = U.pkgQ.toLowerCase(), b = busy();
+  const rows = [];
+  for (const m of ms) {
+    if (U.pkgHost && U.pkgHost !== m.key && !(U.pkgHost === 'CT' && m.kind === 'CT')) continue;
+    for (const p of m.packages) {
+      if (q && !p.name.toLowerCase().includes(q)) continue;
+      if (U.pkgSec && !isSecPkg(p)) continue;
+      rows.push({ p, m });
+    }
+  }
+  const src = p => `<span class="pill ${isSecPkg(p) ? 'sec' : 'ghost'}">${isSecPkg(p) ? I('shield') : ''}${esc((p.src || '').replace(/^.*\//, '').replace(/^Debian-Security:.*/, 'security') || '?')}</span>`;
+  const ver = p => `<span class="mono mut" style="font-size:12.5px">${esc(p.old || '(nowy)')}</span> <span class="dim">→</span> <span class="mono acc" style="font-size:12.5px">${esc(p.new)}</span>`;
+  let body;
+  if (U.pkgGroup) {
+    const g = new Map();
+    for (const r of rows) { const k = r.p.name + '|' + r.p.new; if (!g.has(k)) g.set(k, { p: r.p, on: [] }); g.get(k).on.push(r.m); }
+    body = [...g.values()].sort((a, b) => b.on.length - a.on.length || a.p.name.localeCompare(b.p.name)).map(x => {
+      const kern = isKernel(x.p.name), all = x.on.every(m => picked(m.key, x.p.name));
+      return `<tr class="${kern ? 'kern' : ''} ${all ? 'picked' : ''}" data-key="${esc(x.p.name + '|' + x.p.new)}"><td><input type="checkbox" data-act="pickG" data-n="${esc(x.p.name)}" data-ks="${esc(x.on.map(m => m.key).join('\u0002'))}" ${all ? 'checked' : ''} ${kern || b ? 'disabled' : ''} title="${kern ? 'jądro – tylko z całą aktualizacją' : ''}" aria-label="Wybierz ${esc(x.p.name)}"></td>
+        <td class="mono"><b>${esc(x.p.name)}</b></td><td>${ver(x.p)}</td><td>${src(x.p)}</td><td style="white-space:normal;font-size:13px">${x.on.length} · ${esc(x.on.map(m => m.name).join(', '))}</td></tr>`;
+    }).join('');
+  } else {
+    body = rows.map(r => {
+      const kern = isKernel(r.p.name), on = picked(r.m.key, r.p.name);
+      return `<tr class="${kern ? 'kern' : ''} ${on ? 'picked' : ''}" data-key="${esc(pickKey(r.m.key, r.p.name))}"><td><input type="checkbox" data-act="pick" data-k="${esc(r.m.key)}" data-n="${esc(r.p.name)}" ${on ? 'checked' : ''} ${kern || b ? 'disabled' : ''} title="${kern ? 'jądro – tylko z całą aktualizacją' : ''}" aria-label="Wybierz ${esc(r.p.name)}"></td>
+        <td class="mono"><b>${esc(r.p.name)}</b></td><td>${ver(r.p)}</td><td>${src(r.p)}</td><td>${kindPill(r.m)} <span style="font-size:13px">${esc(r.m.name)}</span></td></tr>`;
+    }).join('');
+  }
+  const chip = (v, txt) => `<button class="pill ${U.pkgHost === v ? 'acc' : 'ghost'} big" data-act="pkgHost" data-v="${esc(v)}">${esc(txt)}</button>`;
+  const total = ms.reduce((a, m) => a + m.packages.length, 0), secN = ms.reduce((a, m) => a + m.security, 0);
+  return `<div class="top"><h1>Pakiety</h1><span class="pill up">${pk(total)} na ${ms.length} ${plural(ms.length, 'maszynie', 'maszynach', 'maszynach')}</span>${secN ? `<span class="pill sec">${I('shield')}${secN} bezpieczeństwa</span>` : ''}<div class="grow"></div>
+      <input id="pkgq" class="inp" type="search" placeholder="Szukaj pakietu" value="${esc(U.pkgQ)}" data-act="pkgQ" style="width:220px" aria-label="Szukaj pakietu"></div>
+    <div class="row"><div class="chips">${chip('', 'Wszystkie maszyny')}${ms.filter(m => m.kind !== 'CT').map(m => chip(m.key, m.name)).join('')}${ms.some(m => m.kind === 'CT') ? chip('CT', 'kontenery') : ''}</div><div class="grow"></div>
+      <button class="pill ${U.pkgSec ? 'sec' : 'ghost'} big" data-act="pkgSec">${I('shield')}Tylko bezpieczeństwa</button><button class="pill ${U.pkgGroup ? 'acc' : 'ghost'} big" data-act="pkgGroup">Grupuj po pakiecie</button></div>
+    <div class="pkgwrap"><section class="card scroll" style="padding:6px 8px"><table><thead><tr><th style="width:34px"></th><th>Pakiet</th><th>Teraz → nowa</th><th>Źródło</th><th>${U.pkgGroup ? 'Maszyny' : 'Maszyna'}</th></tr></thead><tbody>${body || '<tr><td colspan="5" class="mut">nic nie pasuje</td></tr>'}</tbody></table></section>
+    ${planPanel(ms)}</div>${histCard()}`;
+}
+// ---------------------------------------------------------------- historia aktualizacji
+function histLoad(force) {
+  // klucz świeżości: ostatnie sprawdzenie + ostatnie zakończone zadanie (po aktualizacji historia rośnie)
+  const key = (S.lastTime || 0) + ':' + (S.job && !S.job.running ? S.job.id : 0);
+  if (U.histBusy || (!force && U.hist && U.histAt === key)) return;
+  U.histBusy = true;
+  call('history').then(h => { U.hist = h || []; }).catch(() => { U.hist = U.hist || []; }).finally(() => { U.histAt = key; U.histBusy = false; render(); });
+}
+const histSec = e => e.pkgs.filter(p => /security/i.test(p.src || '')).length;
+const mKey = e => e.mkind === 'CT' ? 'CT ' + e.id : e.mkind;
+function histRows(list) {
+  return `${list.map((e, i) => {
+    const k = 'h' + e.at + e.name, sec = histSec(e), open = U.histOpen && U.histOpen[k];
+    return `<div class="lrow" data-key="${esc(k)}"><span class="mut">${new Date(e.at * 1000).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}</span><span>${kindPillQ({ kind: e.mkind, id: e.id })}</span><b>${esc(e.name)}</b>
+      <span class="hc">${e.ok ? `<span class="pill ok">${I('up')}${pk(e.pkgs.length)}</span>` : `<span class="pill bad">${I('x')}błąd</span>`}</span><span class="hc">${sec ? `<span class="pill sec">${I('shield')}${sec}</span>` : ''}</span><span class="hc htag">${e.kind === 'install' ? '<span class="pill ghost">wybrane</span>' : ''}${e.sched ? '<span class="pill ghost">z harmonogramu</span>' : ''}</span>
+      <span class="mut hpk">${esc(e.pkgs.slice(0, 6).map(p => p.name).join(', '))}${e.pkgs.length > 6 ? ' …' : ''}</span>
+      <button class="btn sm" data-act="histOpen" data-k="${esc(k)}">${open ? 'Zwiń' : 'Pakiety'}</button></div>
+      ${open ? `<div class="hdet" data-key="${esc(k)}d">${e.pkgs.map(p => `<div><span class="mono">${esc(p.name)}</span> <span class="mut mono">${esc(p.old || '(nowy)')} → </span><span class="mono nv">${esc(p.new)}</span>${/security/i.test(p.src || '') ? ` <span class="pill sec">${I('shield')}</span>` : ''}</div>`).join('')}</div>` : ''}`;
+  }).join('')}`;
+}
+function histCard() {
+  histLoad();
+  const h = U.hist;
+  if (!h) return `<section class="card col"><div class="lab">Historia aktualizacji</div><div class="mut">${spin} wczytuję…</div></section>`;
+  if (!h.length) return `<section class="card col"><div class="lab">Historia aktualizacji</div><div class="mut" style="font-size:13px">jeszcze nic nie aktualizowano przez Baldura</div></section>`;
+  const days = [];
+  for (const e of h.slice(0, U.histN || 60)) {
+    const d = new Date(e.at * 1000).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    if (!days.length || days[days.length - 1].d !== d) days.push({ d, l: [] });
+    days[days.length - 1].l.push(e);
+  }
+  const tot = h.reduce((a, e) => a + (e.ok ? e.pkgs.length : 0), 0);
+  return `<section class="card col" style="gap:10px"><div class="row"><div class="lab">Historia aktualizacji</div><span class="mut" style="font-size:12.5px">${pk(tot)} w ${h.length} ${plural(h.length, 'aktualizacji', 'aktualizacjach', 'aktualizacjach')}</span></div>
+    <div class="lgrid hist" style="grid-template-columns:auto auto auto auto auto auto minmax(0,1fr) auto">${days.map(g => `<div class="hday" data-key="d${esc(g.d)}">${esc(g.d)}</div>${histRows(g.l)}`).join('')}</div>
+    ${h.length > (U.histN || 60) ? `<button class="btn sm" data-act="histMore" style="align-self:flex-start">Starsze (${h.length - (U.histN || 60)})</button>` : ''}</section>`;
+}
+
+
+function planPanel(ms) {
+  const n = pickCount();
+  const kernels = ms.filter(m => m.packages.some(p => isKernel(p.name))).map(m => m.name);
+  const kernNote = kernels.length ? `<div class="banner" style="font-size:12.5px">Jądro (${esc(kernels.join(', '))}) zostaje na później – nowe jądro zawsze z całą aktualizacją, nie pojedynczo.</div>` : '';
+  if (!n) return `<aside class="card plan"><div class="row"><b>Zainstaluj wybrane</b></div><div class="mut" style="font-size:13px">Zaznacz pakiety po lewej. Baldur najpierw sprawdzi na sucho (<span class="mono">apt-get -s install --only-upgrade</span>), co jeszcze trzeba dociągnąć jako zależności – i dopiero wtedy zapyta.</div>${kernNote}</aside>`;
+  const p = U.plan || {};
+  let inner = '';
+  if (p.err) inner = `<div class="bad" style="font-size:13px">${esc(p.err)}</div>`;
+  else if (p.items) {
+    inner = p.items.map(it => {
+      const sel = new Set(it.selected), deps = it.pkgs.filter(x => !sel.has(x.name));
+      return `<div class="pm" data-key="${esc(it.key)}"><div class="row" style="gap:7px">${kindPillQ(it)}<b>${esc(it.name)}</b><span class="mut" style="font-size:12.5px">· ${it.selected.length} ${plural(it.selected.length, 'wybrany', 'wybrane', 'wybranych')}</span></div>
+        <div class="mono" style="font-size:12px">${esc(it.selected.join(', '))}</div>
+        ${deps.map(d => `<div class="mono dep" style="font-size:12px">+ zależność: ${esc(d.name)} <span class="mut">${esc(d.new)}</span></div>`).join('')}
+        ${it.pkgs.length < it.selected.length && !it.error ? `<div class="sec" style="font-size:12px">apt nie zaktualizuje części wybranych (już aktualne albo zablokowane)</div>` : ''}
+        ${it.warn.map(w => `<div class="sec" style="font-size:12px">! ${esc(w)}</div>`).join('')}
+        ${it.error ? `<div class="bad" style="font-size:12px">${esc(it.error)}</div>` : ''}</div>`;
+    }).join('');
+  }
+  const totalInst = p.items ? p.items.reduce((a, it) => a + it.pkgs.length, 0) : 0;
+  const bad = p.err || (p.items && p.items.some(it => it.error));
+  const machinesN = p.items ? p.items.length : U.pick.size;
+  return `<aside class="card plan"><div class="row"><b>Zainstaluj wybrane</b><span class="pill acc">${n} ${plural(n, 'zaznaczony', 'zaznaczone', 'zaznaczonych')}</span><div class="grow"></div>${p.loading ? `<span class="mut" style="font-size:12.5px">${spin} sprawdzam zależności…</span>` : ''}</div>
+    <div class="mut" style="font-size:12.5px">Plan na sucho z list z ostatniego sprawdzenia – nic jeszcze nie zmienia.</div>
+    <div>${inner}</div>${kernNote}
+    ${p.items ? `<div class="mut" style="font-size:12px">Razem: ${pk(totalInst)} na ${mach(machinesN)}${S.cfg.Snapshot === '1' && p.items.some(it => it.kind === 'CT') ? ' · snapshot przed kontenerem' : ''}</div>` : ''}
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="pickClear">Wyczyść</button><button class="btn go" data-act="install" ${p.loading || bad || !p.items || !totalInst || busy() ? 'disabled' : ''}>${I('dl')}Zainstaluj ${p.items ? pk(totalInst) : ''}</button></div></aside>`;
+}
+
+// ---------------------------------------------------------------- monitoring (karta; odpytuje co 10 s, tylko gdy otwarta)
+function monPoll(force) {
+  if (!['monitoring', 'maszyna', 'siec', 'pulpit'].includes(U.view) || document.visibilityState === 'hidden') return;
+  if (U.monBusy || (!force && U.mon && Date.now() - U.monAt < 9500)) return;
+  U.monBusy = true;
+  call('monitor').then(r => { U.mon = r; U.monErr = ''; }).catch(e => { U.monErr = e.message || String(e); })
+    .finally(() => { U.monBusy = false; U.monAt = Date.now(); if (['monitoring', 'siec', 'pulpit'].includes(U.view)) render(); });
+}
+const rateFmt = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB/s' : b >= 1024 ? Math.round(b / 1024) + ' KB/s' : Math.round(b) + ' B/s';
+// para szybkości jedną jednostką: „18 / 6 KB/s”
+// przeglądarka i system z nagłówka User-Agent, po ludzku
+function uaShort(ua) {
+  ua = ua || '';
+  const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome / Brave' : /Safari\//.test(ua) ? 'Safari' : '';
+  const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '';
+  return br || os ? [br, os].filter(Boolean).join(' · ') : ua.slice(0, 60);
+}
+const rateTxt = (a, b) => rate2(a, b).replace(/<[^>]+>/g, '');
+function rate2(a, b) {
+  const m = Math.max(a, b), [d, u] = m >= 1048576 ? [1048576, 'MB/s'] : m >= 1024 ? [1024, 'KB/s'] : [1, 'B/s'];
+  const f = v => d === 1048576 ? (v / d).toFixed(1) : Math.round(v / d);
+  return `${f(a)} <span class="dim">/</span> ${f(b)} <span class="dim">${u}</span>`;
+}
+// wykresik: linia + wypełnienie; max – górna granica skali (np. 1 dla CPU)
+function spark(vals, max, cls) {
+  const w = 120, h = 30, n = vals.length;
+  if (n < 2) return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"></svg>`;
+  const top = Math.max(max || 0, ...vals, 1e-9);
+  const pts = vals.map((v, i) => [(i / (n - 1)) * w, h - 2 - (v / top) * (h - 4)]);
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+  return `<svg class="spark ${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="${line}L${w} ${h}L0 ${h}Z"/><path class="l" d="${line}"/></svg>`;
+}
+// układ Monitoringu – każde urządzenie swój (kafle: do 6 w rzędzie; wiersze: maszyna w jednej linii)
+function monLay() { const v = store.get('baldur-mon-uklad'); return ['wiersze', 'siatka', 'siatka2', 'siatka3'].includes(v) && innerWidth > 720 ? v : 'kafle'; } // na telefonie wiersze się nie mieszczą
+// pulpit D: domki na górze (stan z Monitoringu, odświeżany co 10 s, gdy pulpit jest otwarty)
+function nabPulpit() {
+  if (!U.mon && !U.monBusy && !U.monErr) setTimeout(() => monPoll(true), 0);
+  if (!U.mon) return `<section class="quay"><div class="qkey" style="background:none;padding:22px">${U.monErr ? esc(U.monErr) : spin + ' wczytuję stan maszyn…'}</div></section>`;
+  const items = U.mon.items;
+  return quay(items.filter(x => x.type === 'node'), items.filter(x => x.type !== 'node'));
+}
+// ---------------------------------------------------------------- Nabrzeże: tło z pogody i pory dnia, ruch sieciowy
+// Pogoda: Open-Meteo (bez klucza), pytane z przeglądarki co 15 min; położenie z przeglądarki, zaokrąglone do ~1 km.
+// Bez zgody na położenie albo bez sieci zostaje sama pora dnia z zegara.
+const WXK = { on: 'baldur-tlo', loc: 'baldur-polozenie', data: 'baldur-pogoda', net: 'baldur-ruch' };
+const wxOn = () => store.get(WXK.on) !== '0', netOn = () => store.get(WXK.net) !== '0';
+const wxJSON = k => { try { return JSON.parse(store.get(k) || 'null'); } catch (_) { return null; } };
+function wxLocate(manual) {
+  if (!navigator.geolocation) { if (manual) toast('Ta przeglądarka nie podaje położenia'); store.set(WXK.loc, JSON.stringify({ no: 1 })); return; }
+  U.wxAsking = true;
+  navigator.geolocation.getCurrentPosition(p => {
+    U.wxAsking = false;
+    store.set(WXK.loc, JSON.stringify({ lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) }));
+    store.set(WXK.data, ''); wxFetch(); render();
+  }, e => { U.wxAsking = false; store.set(WXK.loc, JSON.stringify({ no: 1 })); if (manual) toast('Przeglądarka nie podała położenia' + (e && e.code === 1 ? ' – brak zgody (zmień w ustawieniach strony)' : '')); render(); },
+  { maximumAge: 3600000, timeout: 15000 });
+}
+function wxFetch() {
+  const loc = wxJSON(WXK.loc);
+  if (!loc || loc.no || U.wxBusy) return;
+  U.wxBusy = true;
+  fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=weather_code,temperature_2m&daily=sunrise,sunset&timeformat=unixtime&timezone=auto&forecast_days=1`)
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(j => { store.set(WXK.data, JSON.stringify({ at: Date.now(), code: j.current.weather_code, temp: j.current.temperature_2m, rise: j.daily.sunrise[0], set: j.daily.sunset[0] })); })
+    .catch(() => { const d = wxJSON(WXK.data) || {}; d.at = Date.now() - 10 * 60000; store.set(WXK.data, JSON.stringify(d)); }) // ponów za 5 min
+    .finally(() => { U.wxBusy = false; render(); });
+}
+const WXNAME = { pogodnie: 'pogodnie', troche: 'trochę chmur', chmury: 'pochmurno', mgla: 'mgła', deszcz: 'deszcz', snieg: 'śnieg', burza: 'burza' };
+const wxKind = c => c == null ? 'pogodnie' : c <= 1 ? 'pogodnie' : c === 2 ? 'troche' : c === 3 ? 'chmury' : c <= 48 ? 'mgla' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snieg' : c >= 95 ? 'burza' : 'deszcz';
+// wxNow – { t: swit|dzien|zmierzch|noc, w: rodzaj pogody, temp, known }
+function wxNow() {
+  if (U.wxForce) return U.wxForce;
+  if (!wxOn()) return null;
+  const loc = wxJSON(WXK.loc), d = wxJSON(WXK.data);
+  if (!loc && !U.wxAsking && !U.wxAsked) { U.wxAsked = true; setTimeout(() => wxLocate(false), 0); }
+  if (loc && !loc.no && (!d || Date.now() - (d.at || 0) > 15 * 60000)) setTimeout(wxFetch, 0);
+  const now = new Date(), s = now.getTime() / 1000, day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() / 1000;
+  // wschód i zachód z Open-Meteo, jeśli dzisiejsze; inaczej z grubsza z zegara
+  const fresh = d && d.rise && d.rise >= day0 && d.rise < day0 + 86400;
+  const rise = fresh ? d.rise : day0 + 7 * 3600, set = fresh ? d.set : day0 + 17 * 3600, m = 40 * 60;
+  const t = Math.abs(s - rise) <= m ? 'swit' : Math.abs(s - set) <= m ? 'zmierzch' : s > rise && s < set ? 'dzien' : 'noc';
+  const known = d && d.code != null && Date.now() - (d.at || 0) < 3 * 3600000;
+  return { t, w: known ? wxKind(d.code) : 'pogodnie', temp: known ? d.temp : null, known, moon: moonPhase(now.getTime()), south: !!(loc && loc.lat < 0) };
+}
+// faza księżyca z daty (miesiąc synodyczny od nowiu 6.01.2000 18:14 UTC): 0 = nów, 0,5 = pełnia
+const moonPhase = (ms) => { const p = ((ms / 86400000 - 10962.7597) / 29.530588853) % 1; return p < 0 ? p + 1 : p; };
+const MOONNAME = ['nów', 'przybywający sierp', 'pierwsza kwadra', 'przybywający garb', 'pełnia', 'ubywający garb', 'ostatnia kwadra', 'ubywający sierp'];
+const moonName = p => MOONNAME[Math.round(p * 8) % 8];
+// tarcza: oświetlona część to półkole plus elipsa terminatora; na półkuli północnej przybywa od prawej, na południowej odwrotnie
+function moonSvg(p, south) {
+  const r = 17, k = Math.cos(2 * Math.PI * p), rx = Math.abs(k) * r, wax = p < 0.5, flip = wax === !!south;
+  const lit = `M20 ${20 - r}A${r} ${r} 0 0 1 20 ${20 + r}A${rx.toFixed(2)} ${r} 0 0 ${k > 0 ? 0 : 1} 20 ${20 - r}Z`;
+  return `<svg class="wmoon" viewBox="0 0 40 40"><circle cx="20" cy="20" r="${r}" fill="#f1efe4" opacity=".13"/><path d="${lit}" fill="#f1efe4"${flip ? ' transform="translate(40,0) scale(-1,1)"' : ''}/></svg>`;
+}
+// warstwa nieba nad domkami (same CSS-y; kolejność: gwiazdy, słońce/księżyc, chmury, opad, mgła, błysk)
+function wxLayer(x) {
+  if (!x) return '';
+  const clearish = x.w === 'pogodnie' || x.w === 'troche' || x.w === 'snieg', n = { pogodnie: 0, troche: 2, mgla: 2, snieg: 3, chmury: 5, deszcz: 5, burza: 6 }[x.w];
+  let h = '';
+  if (x.t === 'noc' && clearish) h += '<i class="wstars"></i>';
+  if (x.w === 'pogodnie' || x.w === 'troche') h += x.t === 'noc' ? moonSvg(x.moon, x.south) : '<i class="wsun"></i>';
+  for (let k = 0; k < n; k++) h += `<i class="wcloud" style="top:${58 + k * 19 % 58}px;animation-duration:${70 + k * 23}s;animation-delay:${-k * 31}s;scale:${(0.8 + k % 3 * 0.25).toFixed(2)}"></i>`;
+  if (x.w === 'deszcz' || x.w === 'burza') h += '<i class="wrain"></i>';
+  if (x.w === 'snieg') h += '<i class="wsnow"></i><i class="wsnow b"></i>';
+  if (x.w === 'mgla') h += '<i class="wfog"></i>';
+  if (x.w === 'burza') h += '<i class="wflash"></i>';
+  return `<div class="qwx" aria-hidden="true">${h}</div>`;
+}
+// ruch sieciowy: kropki po nabrzeżu od bramy hosta (lewy brzeg) do drzwi domku i z powrotem; liczba w skali logarytmicznej
+const netDots = r => r < 2048 ? 0 : Math.min(5, 1 + Math.floor(Math.log10(r / 2048)));
+function netLane(all) {
+  if (!netOn()) return '<style>.houses .hlab{height:66px;padding-top:8px}.qtrees,.qhol{bottom:66px}</style>';
+  let h = '';
+  all.forEach((m, i) => {
+    if (m.status !== 'running' || !m.now) return;
+    const x = (i + 0.5) / all.length, mk = (n, cls) => {
+      const dur = (3 + 7 * x) / (1 + n * 0.22);
+      for (let k = 0; k < n; k++) h += `<i class="${cls}" style="--x:${(x * 100).toFixed(2)}%;animation-duration:${dur.toFixed(2)}s;animation-delay:${(-k * dur / n).toFixed(2)}s"></i>`;
+    };
+    mk(netDots(m.now.netIn || 0), 'pin'); mk(netDots(m.now.netOut || 0), 'pout');
+  });
+  return `<div class="qlane" aria-hidden="true"><b class="qgate"></b>${h}</div>`;
+}
+// ---------------------------------------------------------------- Nabrzeże: drobne akcenty okolicznościowe
+// święta 24–30.12, sylwester 31.12–1.01, Wielkanoc (niedziela i poniedziałek), 3 maja, 11 listopada i urodziny (data z Ustawień)
+const HOLK = 'baldur-okazje', holOn = () => store.get(HOLK) !== '0';
+function easter(y) { // algorytm Meeusa (kalendarz gregoriański)
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  return new Date(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, (h + l - 7 * m + 114) % 31 + 1);
+}
+// Boże Narodzenie, Nowy Rok i Wielkanoc wszędzie; święta państwowe i Trzech Króli według języka
+function holidayOf(now) {
+  const m = now.getMonth() + 1, d = now.getDate();
+  if (S && S.cfg.Birthday && S.cfg.Birthday === String(d).padStart(2, '0') + '.' + String(m).padStart(2, '0')) return 'urodziny';
+  if (m === 12 && d >= 24 && d <= 30) return 'swieta';
+  if ((m === 12 && d === 31) || (m === 1 && d === 1)) return 'sylwester';
+  if (LANG === 'pl' && m === 5 && d === 3) return 'maj3';
+  if (LANG === 'pl' && m === 11 && d === 11) return 'lis11';
+  if (LANG === 'de' && m === 10 && d === 3) return 'paz3';
+  if (LANG === 'es' && m === 10 && d === 12) return 'paz12';
+  if (LANG === 'es' && m === 1 && d === 6) return 'krole';
+  const e = easter(now.getFullYear()), day = Math.round((new Date(now.getFullYear(), m - 1, d) - e) / 86400000);
+  return day === 0 || day === 1 ? 'wielkanoc' : '';
+}
+const holiday = () => U.holForce != null ? U.holForce : holOn() ? holidayOf(new Date()) : '';
+const HOLC = ['#e24b4a', '#fac775', '#5dcaa5', '#85b7eb'], BDC = ['#d4537e', '#7f77dd', '#ef9f27', '#1d9e75'];
+const PLFLAG = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff"/><rect x="${x}" y="${y + h}" width="${w}" height="${h}" fill="#d4213d"/>`;
+const FLAG = (x, y, w, st) => st.map(([h, c]) => { const r = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`; y += h; return r; }).join('');
+const FLAGS = { lis11: [[9, '#fff'], [9, '#d4213d']], paz3: [[6, '#1c1c1c'], [6, '#d6202b'], [6, '#f5c518']], paz12: [[4.5, '#c0272d'], [9, '#f4c21b'], [4.5, '#c0272d']] };
+// ozdoby jednego domku (w układzie jego SVG; y = linia okapu)
+function holHouse(hol, y, i) {
+  let h = '';
+  const slope = f => { for (let k = 0; k < 10; k++) { const t = (k % 5 + 0.5) / 5, left = k < 5, x = left ? 3 + t * 47 : 97 - t * 47, cy = y + 2 - t * 28 + 6; h += f(x, cy, k); } };
+  if (hol === 'swieta') {
+    slope((x, cy, k) => `<circle class="xl" cx="${x.toFixed(1)}" cy="${cy.toFixed(1)}" r="2.3" fill="${HOLC[(k + i) % 4]}" style="animation-delay:${(-(k * 0.7 + i * 0.4) % 3).toFixed(1)}s"/>`);
+    h += `<circle cx="50" cy="${y - 9}" r="5" fill="none" stroke="#2f8a57" stroke-width="2.6"/><circle cx="50" cy="${y - 4.2}" r="1.7" fill="#e24b4a"/>`;
+  } else if (hol === 'urodziny') {
+    slope((x, cy, k) => `<path d="M${(x - 3.2).toFixed(1)} ${(cy - 3).toFixed(1)}h6.4l-3.2 7z" fill="${BDC[(k + i) % 4]}"/>`);
+  } else if (hol === 'maj3') {
+    h += `<path d="M50 ${y - 26}v-19" stroke="#2c2c2c" stroke-width="1.6"/>${PLFLAG(51, y - 45, 15, 5)}`;
+  }
+  return h;
+}
+// to, co stoi na pomoście (między domkami) – k/n to granice domków
+function holQuay(hol, n) {
+  if (!hol) return '';
+  const at = (k, svg) => `<span style="left:${(k / n * 100).toFixed(2)}%">${svg}</span>`;
+  let h = '';
+  if (hol === 'swieta') h = at(1, `<svg viewBox="0 0 40 62" width="38"><rect x="18" y="52" width="4" height="10" fill="#5a3b28"/><path d="M20 8 8 28h7L5 42h8L3 54h34L27 42h8L25 28h7Z" fill="#1f6b4a"/><path d="M20 1l2 4.4 4.6.4-3.5 3 1.1 4.6-4.2-2.5-4.2 2.5 1.1-4.6-3.5-3 4.6-.4z" fill="#fac775"/>${[[17, 24, 0], [24, 33, 1], [13, 38, 2], [27, 47, 3], [16, 49, 1], [21, 42, 0]].map(([x, y, c], k) => `<circle class="xl" cx="${x}" cy="${y}" r="2" fill="${HOLC[c]}" style="animation-delay:${-k * 0.5}s"/>`).join('')}</svg>`);
+  if (hol === 'wielkanoc') {
+    const egg = c => `<svg viewBox="0 0 12 15" width="13"><ellipse cx="6" cy="8" rx="5" ry="6.5" fill="${c}"/><path d="M1.4 7h9.2M2 10.5h8" stroke="#fff" stroke-width="1.3" opacity=".85"/></svg>`;
+    const cs = ['#ed93b1', '#afa9ec', '#fac775', '#9fe1cb'];
+    for (let k = 1; k < n; k++) h += at(k, egg(cs[k % 4]));
+    h += `<span style="left:16px"><svg viewBox="0 0 30 30" width="30"><ellipse cx="12" cy="22" rx="10" ry="7.5" fill="#efefef"/><circle cx="22" cy="15" r="5.5" fill="#efefef"/><ellipse cx="20" cy="5.5" rx="2" ry="6" fill="#efefef"/><ellipse cx="25" cy="6.5" rx="2" ry="6" fill="#efefef"/><circle cx="24" cy="14.5" r="1" fill="#2c2c2c"/><circle cx="2.5" cy="22" r="2.5" fill="#fff"/></svg></span>`;
+  }
+  if (hol === 'urodziny') h = at(1, `<svg viewBox="0 0 26 26" width="28"><path d="M13 12V5" stroke="#fff" stroke-width="2"/><circle cx="13" cy="3.2" r="2.2" fill="#ef9f27"/><rect x="2" y="12" width="22" height="14" rx="3" fill="#f4c0d1"/><path d="M2 16q3.7 4 7.3 0t7.4 0 7.3 0v-1a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3z" fill="#fff"/></svg>`);
+  if (hol === 'krole') h = [1, 2, 3].filter(k => k < n).map(k => at(k, `<svg viewBox="0 0 24 18" width="24"><path d="M2 16V4l5.5 5L12 1l4.5 8L22 4v12z" fill="#f0b93a" stroke="#a87413" stroke-width="1" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.8" fill="${['', '#d4537e', '#5dcaa5', '#85b7eb'][k]}"/></svg>`)).join('');
+  if (FLAGS[hol]) h = `<span style="left:auto;right:22px;transform:none"><svg viewBox="0 0 40 120" width="40"><path d="M36 120V4" stroke="#2c2c2c" stroke-width="2.6"/><circle cx="36" cy="3.5" r="2.5" fill="#caa57a"/>${FLAG(4, 8, 31, FLAGS[hol])}</svg></span>`;
+  return h ? `<div class="qhol" aria-hidden="true">${h}</div>` : '';
+}
+// znaczek przy nazwie hosta
+function holTag(hol) {
+  if (hol === 'sylwester') { const d = new Date(); return ` <span class="qyear">${d.getFullYear() + (d.getMonth() === 11 ? 1 : 0)}</span>`; }
+  if (hol === 'lis11') return ` <svg class="qtag" viewBox="0 0 22 28" aria-hidden="true"><path d="M7 15 4 27l4.5-3zM15 15l3 12-4.5-3z" fill="#d4213d"/><circle cx="11" cy="10" r="9" fill="#d4213d"/><circle cx="11" cy="10" r="4.8" fill="#fff"/></svg>`;
+  if (hol === 'krole') return ` <svg class="qtag" viewBox="0 0 40 24" style="width:36px" aria-hidden="true"><path d="M2 21 26 9M6 23 27 13" stroke="#fac775" stroke-width="1.6" stroke-linecap="round" opacity=".7"/><path d="m30 2 2.3 5 5.4.6-4 3.7 1.1 5.4-4.8-2.8-4.8 2.8 1.1-5.4-4-3.7 5.4-.6z" fill="#fac775"/></svg>`;
+  if (hol === 'urodziny') return ` <svg class="qtag" viewBox="0 0 34 30" style="width:34px" aria-hidden="true">${[[7, 11, 0], [17, 7, 1], [27, 12, 2]].map(([x, y, c]) => `<path d="M${x} ${y + 7}Q${x + 2} ${y + 14} 17 30" fill="none" stroke="#e8e8e8" stroke-width=".8"/><ellipse cx="${x}" cy="${y}" rx="5.5" ry="7" fill="${BDC[c]}"/>`).join('')}</svg>`;
+  return '';
+}
+// fajerwerki: tylko po zmroku, trzy rzadkie rozbłyski
+function holSky(hol, night) {
+  if (hol !== 'sylwester' || !night) return '';
+  const burst = c => { let p = ''; for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, r1 = k % 2 ? 16 : 12, r2 = k % 2 ? 30 : 40; p += `M${(50 + Math.cos(a) * r1).toFixed(1)} ${(50 + Math.sin(a) * r1).toFixed(1)}L${(50 + Math.cos(a) * r2).toFixed(1)} ${(50 + Math.sin(a) * r2).toFixed(1)}`; } return `<path d="${p}" stroke="${c}" stroke-width="2.6" stroke-linecap="round" fill="none"/>`; };
+  return `<div class="qwx" aria-hidden="true">${[['34%', 22, '#fac775', 0, 84], ['62%', 8, '#ed93b1', -4, 104], ['84%', 40, '#9fe1cb', -8, 70]].map(([l, t, c, d, w]) => `<svg class="wfw" viewBox="0 0 100 100" style="left:${l};top:${t}px;width:${w}px;height:${w}px;animation-delay:${d}s">${burst(c)}</svg>`).join('')}</div>`;
+}
+// Nabrzeże – maszyny jako domki na nabrzeżu: wysokość = przydzielony RAM, świecące okna = zajęty RAM,
+// dym z komina = CPU, zamknięte okiennice = wyłączona
+const HCOL = ['#a63a2a', '#d9982f', '#5b7f95', '#e9e2d3', '#4c8577', '#c4623a', '#efc869', '#7d2b28', '#dfe9e6', '#3f6f8f', '#b98a5e', '#8fa66b', '#d7b8a0'];
+function house(m, c, snow, hol, i) {
+  const G = 1073741824, on = m.status === 'running', mem = m.now ? m.now.mem : 0, cpu = m.now ? m.now.cpu : 0;
+  const rows = Math.max(1, Math.min(5, Math.round(2 + Math.log2(Math.max(m.maxMem, 1) / G)))), y = 132 - rows * 17, tot = rows * 3;
+  const lit = on ? Math.max(1, Math.min(tot, Math.round(mem / Math.max(m.maxMem, 1) * tot))) : 0;
+  let w = '', s = '';
+  for (let k = 0; k < tot; k++) {
+    const x = 17 + k % 3 * 25, wy = 117 - Math.floor(k / 3) * 17;
+    if (!on) { w += `<rect x="${x}" y="${wy}" width="16" height="12" fill="#9a7650" stroke="#4a3422" stroke-width="1.4"/><path d="M${x + 1.5} ${wy + 3}h5.5m2 0h5.5M${x + 1.5} ${wy + 6}h5.5m2 0h5.5M${x + 1.5} ${wy + 9}h5.5m2 0h5.5" stroke="#64472e" stroke-width="1"/><path d="M${x + 8} ${wy}v12" stroke="#4a3422" stroke-width="1.4"/>`; continue; }
+    w += `<rect x="${x}" y="${wy}" width="16" height="12" fill="${k < lit ? '#ffe39c' : '#0f3b43'}" stroke="#fff" stroke-width="1.6"/><path d="M${x + 8} ${wy}v12" stroke="#fff" stroke-width="1.2"/>`;
+  }
+  const p = on ? Math.min(5, Math.ceil(cpu * 20)) : 0;
+  for (let k = 0; k < p; k++) s += `<circle cx="75" cy="${y - 24}" r="${(3 + p * .7).toFixed(1)}" style="animation-delay:${(-k * 5 / p).toFixed(2)}s"/>`;
+  return `<svg viewBox="0 0 100 150" aria-hidden="true"><g class="smoke">${s}</g><rect x="70" y="${y - 22}" width="10" height="20" fill="#6b3a2c"/><g><path d="M4 150V${y}L50 ${y - 26}L96 ${y}V150z" fill="${c}"/><path d="M0 ${y + 2}L50 ${y - 27}L100 ${y + 2}" fill="none" stroke="${snow ? '#f2f6f8' : '#12343a'}" stroke-width="${snow ? 6 : 5}"/>${w}<path d="M4 145h92" stroke="#12343a" stroke-width="4" opacity=".5"/></g>${hol ? holHouse(hol, y, i || 0) : ''}</svg>`;
+}
+function quay(node, guests) {
+  const n = node[0], api = U.mon && U.mon.api, wx = wxNow();
+  const hol = holiday(), hr = new Date().getHours(), night = wx ? wx.t === 'noc' : hr >= 17 || hr < 7;
+  const all = guests.slice().sort((a, b) => +a.id - +b.id);
+  const stat = (v, l) => `<div><b>${v}</b>${l}</div>`;
+  const host = n ? [stat((n.now.cpu * 100).toFixed(1) + '%', `CPU z ${n.maxCpu} wątków`), stat(gb(n.now.mem) + ' z ' + gb(n.maxMem) + ' GB', 'RAM'), stat(gb(n.disk) + ' z ' + gb(n.maxDisk) + ' GB', 'dysk systemowy'), n.hist && n.hist.some(p => p.netIn || p.netOut) ? stat(rate2(n.now.netIn, n.now.netOut), 'sieć ↓↑') : '', wx && wx.temp != null ? stat(Math.round(wx.temp) + ' °C', WXNAME[wx.w] + (wx.t === 'noc' ? ' · ' + moonName(wx.moon) : '')) : ''].join('') : '';
+  return `<section class="quay${wx ? ' sky t-' + wx.t + ' w-' + wx.w : ''}">${wxLayer(wx)}${holSky(hol, night)}<div class="qtop">${api && n ? `<button class="qhostbtn" data-act="openGuest" data-kind="node" data-id="0" data-name="${esc(n.name)}" title="Stan hosta: wykresy, sieć, magazyny, zadania, opcje"><b class="qname">${esc(n.name)}${holTag(hol)}</b><span>Proxmox VE · działa ${dur(n.uptime)} · stan i opcje ${I('chevr', 's')}</span></button>` : `<div><b class="qname">${esc(n ? n.name : (S.cfg.Pve || '').split('@')[1] || 'pve1')}${holTag(hol)}</b><span>${n ? 'Proxmox VE · działa ' + dur(n.uptime) : ''}</span></div>`}<div class="qhost">${host}</div></div>
+    <div class="qrow"><div class="houses" style="--n:${all.length || 1}"><i class="qtrees b"></i><i class="qtrees"></i>${all.map((m, i) => {
+      const on = m.status === 'running', pend = pendingFor({ kind: m.type, id: m.id });
+      const mm = m.type === 'lxc' && machines().find(x => x.kind === 'CT' && String(x.id) === String(m.id)), upd = mm && mm.count > 0 ? mm.count : 0;
+      const click = api ? ` data-act="openGuest" data-kind="${m.type}" data-id="${esc(m.id)}" data-name="${esc(m.name)}"` : '';
+      return `<button data-key="h${esc(m.id)}"${click} aria-label="${esc(m.name)}, ${on ? 'działa' : 'wyłączona'}" title="${esc(m.type === 'qemu' ? 'VM' : 'CT')} ${esc(m.id)} · CPU ${(m.now.cpu * 100).toFixed(0)}% · RAM ${gb(m.now.mem)} z ${gb(m.maxMem)} GB${on ? ' · sieć ↓↑ ' + rateTxt(m.now.netIn || 0, m.now.netOut || 0) : ''}">${house(m, HCOL[i % HCOL.length], wx && wx.w === 'snieg', hol, i)}<span class="hlab"><span class="hname">${esc(m.name)}</span>${pend ? esc(pend.label) + '…' : on ? esc(m.id) + (upd ? ` · <b class="hupd${mm.security ? ' sec' : ''}">${upd} do akt.</b>` : mm && mm.reboot ? ' · <b class="hupd">restart</b>' : '') : 'wyłączona'}</span></button>`;
+    }).join('')}${netLane(all)}${holQuay(hol, all.length || 1)}</div></div>
+    <div class="qkey">Wyższy dom: więcej przydzielonego RAM-u. Świecące okna: ile z niego zajęte. Dym: obciążenie CPU. Zamknięte okiennice: maszyna wyłączona.${netOn() ? ' Kropki pod chodnikiem: ruch sieciowy – <i class="kdot in"></i>do maszyny, <i class="kdot out"></i>z maszyny; im więcej i szybciej, tym większy.' : ''}${api ? ' Kliknij dom, żeby otworzyć kartę maszyny.' : ''}</div></section>`;
+}
+function monCard(it) {
+  const run = it.status === 'running' || it.status === 'online';
+  const kind = it.type === 'node' ? 'PVE' : it.type === 'lxc' ? 'CT ' + it.id : 'VM ' + it.id;
+  const h = it.hist || [], n = it.now;
+  const cpu = n.cpu, mem = it.maxMem ? n.mem / it.maxMem : 0, dsk = it.maxDisk ? it.disk / it.maxDisk : 0;
+  const lvl = f => f > 0.9 ? 'bad' : f > 0.75 ? 'sec' : '';
+  const wide = monLay() === 'wiersze';
+  const row = wide ? (lab, val, sp) => `<div class="mcell"><span class="mut">${lab}</span><span class="mono">${val}</span>${sp}</div>`
+    : (lab, val, sp) => `<div class="mrow"><span class="mut">${lab}</span><span class="mono">${val}</span>${sp}</div>`;
+  const none = wide ? '<div class="mcell"></div>' : '';
+  // w wierszach kliknięcie rozwija szczegóły na miejscu (stamtąd przycisk do karty maszyny); w kaflach otwiera kartę
+  const open = wide && U.monOpen && U.monOpen[it.type + it.id];
+  const cardBtn = U.mon && U.mon.api ? `<button class="btn sm" data-act="openGuest" data-kind="${it.type}" data-id="${esc(it.type === 'node' ? 0 : it.id)}" data-name="${esc(it.name)}">${I('pulse', 's')}Karta maszyny</button>` : '';
+  const click = wide ? ` data-act="monRow" data-k="${esc(it.type + it.id)}" role="button" tabindex="0" aria-expanded="${open ? 'true' : 'false'}" title="${open ? 'Zwiń' : 'Rozwiń szczegóły'}"`
+    : U.mon && U.mon.api ? ` data-act="openGuest" data-kind="${it.type}" data-id="${esc(it.type === 'node' ? 0 : it.id)}" data-name="${esc(it.name)}" role="button" tabindex="0" title="Szczegóły, historia, zasilanie, migawki"` : '';
+  let det = '';
+  if (open) {
+    const m = machines().find(x => it.type === 'node' ? x.kind === 'PVE' : it.type === 'lxc' && x.kind === 'CT' && String(x.id) === String(it.id));
+    det = `<div class="mdet" data-act="noop">${m ? rowDetail(m) : `<div class="row" style="gap:10px"><span class="mut" style="font-size:12.5px">${it.type === 'qemu' ? 'Maszyna wirtualna – Baldur jej nie aktualizuje.' : 'Stan pakietów będzie widać po sprawdzeniu aktualizacji.'}</span><div class="grow"></div>${cardBtn}</div>`}</div>`;
+  }
+  const head = wide ? `<div class="mhead"><span class="kind ${it.type === 'node' ? 'k-PVE' : it.type === 'qemu' ? 'k-VM' : ''}">${esc(kind)}</span><div class="col" style="gap:1px;min-width:0"><b>${esc(it.name)}</b><span class="mut" style="font-size:11.5px">${run ? 'działa ' + dur(it.uptime) : esc(it.status)}</span></div><div class="grow"></div><span class="mchev">${I(open ? 'up' : 'down', 's')}</span></div>`
+    : `<div class="row" style="gap:8px"><span class="kind ${it.type === 'node' ? 'k-PVE' : it.type === 'qemu' ? 'k-VM' : ''}">${esc(kind)}</span><b>${esc(it.name)}</b><div class="grow"></div><span class="mut" style="font-size:12px">${run ? 'działa ' + dur(it.uptime) : esc(it.status)}</span></div>`;
+  return `<div class="card mcardm ${wide ? 'wide' : ''} ${click ? 'click' : ''}" data-key="m${esc(it.id)}"${click}>
+    ${head}
+    ${row('CPU', `<span class="${lvl(cpu)}">${(cpu * 100).toFixed(cpu < 0.1 ? 1 : 0)}%</span> <span class="dim">z ${it.maxCpu}${wide ? ' ' + plural(it.maxCpu, 'rdzenia', 'rdzeni', 'rdzeni') : ''}</span>`, spark(h.map(p => p.cpu), 0.05, 'cpu'))}
+    ${row('RAM', `<span class="${lvl(mem)}">${gb(n.mem)}</span> <span class="dim">/ ${gb(it.maxMem)} GB</span>`, spark(h.map(p => p.mem), it.maxMem * 0.25, 'mem'))}
+    ${it.type !== 'qemu' && it.maxDisk ? row('dysk', `<span class="${lvl(dsk)}">${gb(it.disk)}</span> <span class="dim">/ ${gb(it.maxDisk)} GB</span>`, bar(dsk)) : none}
+    ${it.type !== 'node' || h.some(p => p.netIn || p.netOut) ? row('<span title="pobieranie / wysyłanie">sieć ↓↑</span>', rate2(n.netIn, n.netOut), spark(h.slice(1).map(p => p.netIn + p.netOut), 2048, 'net')) : none}
+    ${it.type !== 'node' ? row('<span title="odczyt / zapis">dysk o/z</span>', rate2(n.diskR, n.diskW), spark(h.slice(1).map(p => p.diskR + p.diskW), 4096, 'io')) : none}
+    ${det}
+  </div>`;
+}
+function viewMonitor() {
+  if (!U.mon && !U.monBusy && !U.monErr) setTimeout(() => monPoll(true), 0);
+  const m = U.mon, sort = U.monSort || 'id';
+  const items = m ? m.items : [];
+  const node = items.filter(x => x.type === 'node'), guests = items.filter(x => x.type !== 'node');
+  const run = guests.filter(x => x.status === 'running'), off = guests.filter(x => x.status !== 'running');
+  const key = { id: x => 0, cpu: x => -x.now.cpu, mem: x => -(x.maxMem ? x.now.mem / x.maxMem : 0), net: x => -(x.now.netIn + x.now.netOut) }[sort];
+  if (sort !== 'id') run.sort((a, b) => key(a) - key(b));
+  const sb = (v, t) => `<button class="${sort === v ? 'on' : ''}" data-act="monSort" data-v="${v}">${t}</button>`;
+  const rbTop = isPhone() && needReboot().length > 0;
+  const pts = node.length && node[0].hist ? node[0].hist.length : 0;
+  return `<div class="top"><h1>Monitoring</h1>${m ? `<span class="pill ${U.monErr ? 'bad' : 'ok'}">${U.monBusy ? spin : '●'} ${U.monErr ? 'brak danych' : 'na żywo · co 10 s'}</span><span class="mut" style="font-size:12.5px">${hhmm(m.at)}${pts > 1 ? ' · wykresy z ostatnich ' + Math.max(1, Math.round(pts * 10 / 60)) + ' min' : ' · wykresy zbierają się od otwarcia karty'}</span>` : ''}<div class="grow"></div>
+      <button class="btn go" data-act="ncOpen" ${busy() ? 'disabled' : ''} title="Kreator nowego kontenera LXC">${I('box')}Nowy kontener</button>
+      <div class="seg" style="margin:0">${sb('id', 'numer')}${sb('cpu', 'CPU')}${sb('mem', 'RAM')}${sb('net', 'sieć')}</div>
+      <div class="seg hideph" style="margin:0" role="group" aria-label="Układ">${[['kafle', 'grid', 'Kafle'], ['siatka2', 'grid4', '2×'], ['siatka3', 'grid4', '3×'], ['siatka', 'grid4', '4×3'], ['wiersze', 'menu', 'Wiersze']].map(([v, ic, t]) => `<button class="${monLay() === v ? 'on' : ''}" data-act="monLay" data-v="${v}" title="${v === 'siatka2' ? 'Dwie maszyny w wierszu' : v === 'siatka3' ? 'Trzy maszyny w wierszu' : v === 'siatka' ? 'Cztery maszyny w wierszu' : t}">${v === 'siatka2' || v === 'siatka3' ? '' : I(ic, 's')}${t}</button>`).join('')}</div></div>
+    ${rbTop ? rebootsCard() : ''}
+    ${U.monErr ? `<div class="banner badb">${esc(U.monErr)}</div>` : ''}
+    ${!m ? `<div class="card empty">${spin} pobieram stan z ${esc(S.cfg.Pve)}…</div>` : ''}
+    ${(S.terms || []).length ? `<section class="card col" style="gap:8px" data-key="oterms"><div class="lab">Otwarte terminale</div><div class="chips">${S.terms.map(t => `<span class="kopen" data-key="o${esc(t.id)}"><button class="btn sm go" data-act="termResume" data-id="${esc(t.id)}">${I('term', 's')}${esc(termName(t.target, t.title))}</button><button class="btn sm ico" data-act="termClose" data-id="${esc(t.id)}" title="Zamknij terminal" aria-label="Zamknij ${esc(termName(t.target, t.title))}">${I('x', 's')}</button></span>`).join('')}</div></section>` : ''}
+    ${node.length + run.length ? `<div class="mgrid ${monLay()}">${node.concat(run).map(monCard).join('')}</div>` : ''}
+    ${S.targets.filter(t => t !== S.cfg.Pve).length ? `<section class="card col" style="gap:8px" data-key="hosts"><div class="lab">Hosty poza Proxmoxem</div><div class="ktiles">${S.targets.filter(t => t !== S.cfg.Pve).map(t => { const s = statusOf(t), ok = s && !s.err, kind = t === S.cfg.Pbs ? 'PBS' : 'HOST'; return `<button class="ktile" data-key="h${esc(t)}" data-act="openGuest" data-kind="host" data-id="0" data-t="${esc(t)}" data-name="${esc(hostName(t))}" title="Karta hosta: stan, terminal, dysk, restart"><span class="kico">${I('pulse')}</span><span class="col" style="gap:2px;min-width:0;align-items:flex-start"><span class="row" style="gap:7px;flex-wrap:nowrap"><span class="kind k-${kind}">${kind}</span><b>${esc(hostName(t))}</b></span><small>${ok ? 'działa ' + dur(s.kv.uptime) + ' · obciążenie ' + esc((s.kv.load || '').split(' ')[0]) : s ? '<span class="bad">brak połączenia</span>' : '–'}</small></span></button>`; }).join('')}</div></section>` : ''}
+    ${off.length ? `<section class="card col" style="gap:8px"><div class="lab">Zatrzymane</div><div class="chips">${off.map(x => `<span class="pill ghost big"><span class="mono" style="font-size:11px">${x.type === 'lxc' ? 'CT' : 'VM'} ${esc(x.id)}</span>${esc(x.name)}</span>`).join('')}</div></section>` : ''}
+    ${m && !m.api ? `<div class="banner info"><span>Wpisz token API Proxmoxa w Ustawieniach, a kliknięcie w maszynę pokaże historię z Proxmoxa (doba, tydzień, rok), zasilanie, migawki i backupy.</span><div class="grow"></div><button class="btn sm" data-act="view" data-v="ustawienia">Ustawienia</button></div>` : ''}
+    <div class="mut" style="font-size:12px">CPU – część przydzielonych rdzeni (jak w Proxmoxie). Sieć i dysk – średnio z ostatnich 10 s. Dane zbierane tylko przy otwartej karcie – jedno zapytanie do Proxmoxa na odczyt, przez to samo połączenie SSH.</div>
+    ${rbTop ? '' : rebootsCard()}`;
+}
+
+// ---------------------------------------------------------------- karta maszyny (API Proxmoxa)
+const RANGES = [['hour', 'godzina'], ['day', 'doba'], ['week', 'tydzień'], ['month', 'miesiąc'], ['year', 'rok']];
+function guestLoad() {
+  const g = U.guest;
+  if (!g || U.guestBusy) return;
+  U.guestBusy = true;
+  const key = g.kind + g.id + g.range;
+  call('guest', { kind: g.kind, id: +g.id, range: g.range }).then(r => { if (U.guest && U.guest.kind + U.guest.id + U.guest.range === key) { U.guest.data = r; U.guest.err = ''; U.guest.at = Date.now(); } })
+    .catch(e => { if (U.guest) U.guest.err = e.message || String(e); })
+    .finally(() => { U.guestBusy = false; if (U.view === 'maszyna') render(); });
+}
+const rrd = d => ((d && d.rrd) || []).filter(p => p && p.time);
+function fmtT(t, range) {
+  const d = new Date(t * 1000);
+  return range === 'hour' || range === 'day' ? d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString('pl-PL', { day: 'numeric', month: range === 'year' ? 'short' : 'numeric' });
+}
+// wykres liniowy: serie [{name, cls, vals:[t,v][]}], fmt – etykiety osi Y, max – stała góra skali
+function lineChart(series, fmt, max, range) {
+  // wymiary ~ rzeczywista szerokość karty (dwa wykresy w wierszu, na wąskim ekranie jeden) – podpisy osi zostają wtedy ~11 px
+  const W = innerWidth <= 900 ? 480 : Math.round(Math.max(480, Math.min(1100, (innerWidth - 300) / 2 - 30))), H = Math.round(W * 0.28), B = 22, T = 8, R = 8;
+  // przerwy (maszyna zatrzymana) – Proxmox nie podaje wtedy wartości; skala tylko z tego, co jest
+  const pts = series.flatMap(s => s.vals).filter(p => p[1] != null && isFinite(p[1]));
+  if (pts.length < 2) return `<div class="mut" style="font-size:12.5px;padding:30px 0;text-align:center">brak danych w tym zakresie</div>`;
+  const t0 = Math.min(...pts.map(p => p[0])), t1 = Math.max(...pts.map(p => p[0]));
+  const top = max || Math.max(...pts.map(p => p[1]), 1e-9) * 1.1;
+  // lewy margines z najdłuższego podpisu osi Y („12,50 Mbit/s” nie mieściło się w stałych 58 px i było ucinane z lewej)
+  const L = Math.min(110, Math.max(46, Math.max(...[0, 0.5, 1].map(f => String(fmt(top * f)).length)) * 6.7 + 12));
+  const x = t => L + (t - t0) / Math.max(1, t1 - t0) * (W - L - R), y = v => T + (1 - Math.min(v, top) / top) * (H - T - B);
+  const grid = [0, 0.5, 1].map(f => `<line x1="${L}" x2="${W - R}" y1="${y(top * f)}" y2="${y(top * f)}" class="g"/><text x="${L - 6}" y="${y(top * f) + 4}" text-anchor="end">${fmt(top * f)}</text>`).join('');
+  const xl = [t0, (t0 + t1) / 2, t1].map((t, i) => `<text x="${x(t)}" y="${H - 5}" text-anchor="${['start', 'middle', 'end'][i]}">${fmtT(t, range)}</text>`).join('');
+  // cieniowanie: pole pod każdą linią (osobno dla każdego ciągłego odcinka, przerwy w danych zostają puste)
+  const base = y(0).toFixed(1);
+  const fills = [], paths = series.map(s => {
+    let d = '', f = '', seg = [];
+    const close = () => { if (seg.length > 1) f += `M${seg[0][0]} ${base}L${seg.map(p => p.join(' ')).join('L')}L${seg[seg.length - 1][0]} ${base}Z`; seg = []; };
+    for (const [t, v] of s.vals) {
+      if (v == null || isNaN(v)) { close(); continue; }
+      const p = [x(t).toFixed(1), y(v).toFixed(1)];
+      d += (seg.length ? 'L' : 'M') + p[0] + ' ' + p[1]; seg.push(p);
+    }
+    close();
+    if (f) fills.push(`<path class="f ${s.cls}" d="${f}"/>`);
+    return `<path class="s ${s.cls}" d="${d}"/>`;
+  }).join('');
+  const legend = series.length > 1 ? `<div class="legend2">${series.map(s => `<span><i class="${s.cls}"></i>${esc(s.name)}</span>`).join('')}</div>` : '';
+  // dane do dymka pod kursorem (rejestr odbudowywany przy każdym rysowaniu)
+  const ci = (U.chartReg = U.chartReg || []).push({ series, fmt, t0, t1, W, L, R, range }) - 1;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" data-ci="${ci}">${grid}${xl}${fills.join('')}${paths}</svg>${legend}`;
+}
+const pctFmt = v => Math.round(v * 100) + '%', gbFmt = v => (v / 1073741824).toFixed(v < 10737418240 ? 1 : 0) + ' GB', bpsFmt = v => v >= 1048576 ? (v / 1048576).toFixed(1) + ' MB/s' : v >= 10240 ? Math.round(v / 1024) + ' KB/s' : v >= 1024 ? (v / 1024).toFixed(1) + ' KB/s' : Math.round(v) + ' B/s';
+function guestCharts(d, kind, range) {
+  const r = rrd(d), s = k => r.map(p => [p.time, p[k]]);
+  const card = (title, body) => `<div class="card col" style="gap:6px"><div class="lab">${title}</div>${body}</div>`;
+  if (kind === 'node') {
+    const mt = Math.max(...r.map(p => p.memtotal || 0), 1);
+    return `<div class="charts">${card('CPU', lineChart([{ name: 'CPU', cls: 'cpu', vals: s('cpu') }, { name: 'czekanie na dysk', cls: 'io', vals: s('iowait') }], pctFmt, 1, range))}
+      ${card('RAM', lineChart([{ name: 'RAM', cls: 'mem', vals: s('memused') }], gbFmt, mt, range))}
+      ${card('Sieć', lineChart([{ name: 'pobieranie', cls: 'net', vals: s('netin') }, { name: 'wysyłanie', cls: 'up', vals: s('netout') }], bpsFmt, 0, range))}
+      ${card('Obciążenie', lineChart([{ name: 'load', cls: 'cpu', vals: s('loadavg') }], v => v.toFixed(1), 0, range))}
+      ${r.some(p => p.swaptotal) ? card('Swap', lineChart([{ name: 'swap', cls: 'io', vals: s('swapused') }].concat(r.some(p => p.arcsize) ? [{ name: 'ZFS ARC', cls: 'net', vals: s('arcsize') }] : []), gbFmt, Math.max(...r.map(p => p.swaptotal || 0), 1), range)) : ''}
+      ${r.some(p => p.pressurecpusome != null) ? card('Przestoje (pressure stall)', lineChart([{ name: 'CPU', cls: 'cpu', vals: s('pressurecpusome') }, { name: 'dysk', cls: 'io', vals: s('pressureiosome') }, { name: 'RAM', cls: 'mem', vals: s('pressurememorysome') }], v => v.toFixed(1) + '%', 0, range)) : ''}</div>`;
+  }
+  const mm = Math.max(...r.map(p => p.maxmem || 0), 1);
+  return `<div class="charts">${card('CPU', lineChart([{ name: 'CPU', cls: 'cpu', vals: s('cpu') }], pctFmt, 0, range))}
+    ${card('RAM', lineChart([{ name: 'RAM', cls: 'mem', vals: s('mem') }], gbFmt, mm, range))}
+    ${card('Sieć', lineChart([{ name: 'pobieranie', cls: 'net', vals: s('netin') }, { name: 'wysyłanie', cls: 'up', vals: s('netout') }], bpsFmt, 0, range))}
+    ${card('Dysk', lineChart([{ name: 'odczyt', cls: 'net', vals: s('diskread') }, { name: 'zapis', cls: 'io', vals: s('diskwrite') }], bpsFmt, 0, range))}</div>`;
+}
+const taskName = t => ({ vzstart: 'uruchomienie', vzshutdown: 'wyłączenie', vzreboot: 'restart', vzstop: 'zatrzymanie', qmstart: 'uruchomienie', qmshutdown: 'wyłączenie', qmreboot: 'restart', qmstop: 'zatrzymanie', vzdump: 'backup', vzsnapshot: 'migawka', qmsnapshot: 'migawka', vzrollback: 'cofnięcie migawki', qmrollback: 'cofnięcie migawki', vzdelsnapshot: 'usunięcie migawki', qmdelsnapshot: 'usunięcie migawki', aptupdate: 'lista pakietów', vncproxy: 'konsola', vncshell: 'konsola', termproxy: 'konsola', srvreload: 'usługa', imgcopy: 'kopia obrazu' }[t.type] || t.type);
+function tasksList(list) {
+  if (!list || !list.length) return '<div class="mut" style="font-size:13px">brak</div>';
+  return `<div class="lgrid" style="grid-template-columns:auto auto auto auto minmax(0,1fr) auto">${list.slice(0, 12).map(t => {
+    const ok = t.status === 'OK', run = !t.endtime;
+    return `<div class="lrow" data-key="${esc(t.upid)}"><span>${run ? `<span class="pill acc">${spin}trwa</span>` : ok ? `<span class="pill ok">${I('check')}OK</span>` : `<span class="pill bad" title="${esc(t.status || '')}">${I('x')}błąd</span>`}</span><b>${esc(taskName(t))}</b><span class="mono mut">${esc(t.id || '')}</span><span class="mut">${new Date(t.starttime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span><span class="bad" style="font-size:12px;white-space:normal">${!ok && !run ? esc(t.status || '') : ''}</span><span class="mut mono luser" style="font-size:11px;text-align:right">${esc((t.user || '').replace(/!.*/, ''))}</span></div>`;
+  }).join('')}</div>`;
+}
+// karta hosta: to, co Proxmox pokazuje w Summary, Network i Datacenter → Backup (tylko odczyt)
+function nodeExtras(d) {
+  const st = d.node, out = [];
+  if (st) {
+    const kv = (k, v) => v ? `<div class="stat"><span class="mut">${k}</span><span>${v}</span></div>` : '';
+    const ci = st.cpuinfo || {}, sw = st.swap || {}, bi = st['boot-info'] || {};
+    out.push(`<section class="card col" style="gap:7px"><div class="lab">Informacje</div>
+      ${kv('Procesor', esc(`${ci.cpus || '?'} × ${ci.model || '?'} (${ci.sockets || 1} ${plural(ci.sockets || 1, 'gniazdo', 'gniazda', 'gniazd')})`))}
+      ${kv('Jądro', esc((st.kversion || '').replace(/ #.*?(\(|$)/, ' $1').trim()))}
+      ${kv('Uruchamianie', esc((bi.mode || '').toUpperCase() + (bi.secureboot ? ' · Secure Boot' : '')))}
+      ${kv('Wersja', esc(st.pveversion || ''))}
+      ${kv('Obciążenie', esc((st.loadavg || []).join(' · ')))}
+      ${st.wait != null ? kv('Czekanie na dysk (IO delay)', (st.wait * 100).toFixed(2) + '%') : ''}
+      ${sw.total ? `<div><div class="stat"><span class="mut">Swap</span><span class="mono">${gb(sw.used)} / ${gb(sw.total)} GB</span></div>${bar(sw.used / sw.total)}</div>` : ''}
+      ${st.ksm ? kv('KSM (współdzielona pamięć)', gbFmt(st.ksm.shared || 0)) : ''}</section>`);
+  }
+  const net = (d.network || []).slice().sort((a, b) => (a.type === 'eth') - (b.type === 'eth') || a.iface.localeCompare(b.iface, 'pl', { numeric: true }));
+  if (net.length) {
+    const typ = t => ({ eth: 'karta', bridge: 'most', bond: 'bond', vlan: 'VLAN', OVSBridge: 'most OVS' }[t] || t);
+    out.push(`<section class="card col" style="gap:4px"><div class="lab">Sieć</div><div class="tblw"><table class="tbl"><thead><tr><th>Nazwa</th><th>Typ</th><th>Aktywny</th><th>Autostart</th><th>VLAN</th><th>Porty</th><th>Adres</th><th>Brama</th><th>Opis</th></tr></thead><tbody>
+      ${net.map(n => `<tr data-key="n${esc(n.iface)}"><td class="mono"><b>${esc(n.iface)}</b></td><td>${typ(n.type)}</td><td>${n.active ? '<span class="ok">tak</span>' : '<span class="dim">nie</span>'}</td><td>${n.autostart ? 'tak' : '<span class="dim">nie</span>'}</td><td>${n.bridge_vlan_aware ? 'tak' : '<span class="dim">–</span>'}</td><td class="mono">${esc(n.bridge_ports || n.slaves || '')}</td><td class="mono">${esc(n.cidr || '')}</td><td class="mono">${esc(n.gateway || '')}</td><td class="mut">${esc((n.comments || '').trim())}</td></tr>`).join('')}</tbody></table></div></section>`);
+  }
+  if (d.jobs) {
+    const nb = d.notbacked || [];
+    out.push(`<section class="card col" style="gap:6px"><div class="lab">Zadania backupu</div>
+      ${d.jobs.length ? `<div class="tblw"><table class="tbl"><thead><tr><th></th><th>Harmonogram</th><th>Następny</th><th>Magazyn</th><th>Maszyny</th><th>Przechowywanie</th></tr></thead><tbody>
+      ${d.jobs.map(j => `<tr data-key="j${esc(j.id)}"><td>${j.enabled === 0 || j.enabled === '0' ? '<span class="pill ghost">wył.</span>' : `<span class="ok">${I('check', 's')}</span>`}</td><td class="mono">${esc(j.schedule || '')}</td><td>${j['next-run'] ? new Date(j['next-run'] * 1000).toLocaleString('pl-PL', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '<span class="dim">–</span>'}</td><td>${esc(j.storage || '')}</td><td class="mono">${j.all == 1 ? 'wszystkie' + (j.exclude ? ' oprócz ' + esc(j.exclude) : '') : esc(j.vmid || j.pool || '')}</td><td class="mono mut" style="font-size:12px">${esc(j['prune-backups'] || '')}</td></tr>`).join('')}</tbody></table></div>` : '<div class="mut">brak zadań backupu</div>'}
+      ${nb.length ? `<div class="banner warnb" style="margin:4px 0 0">Bez żadnego zadania backupu: ${nb.map(x => `<b>${x.type === 'qemu' ? 'VM' : 'CT'} ${esc(x.vmid)}</b> ${esc(x.name || '')}`).join(', ')}</div>` : d.jobs.length ? `<div class="ok" style="font-size:12.5px">${I('check', 's')} każda maszyna ma zadanie backupu</div>` : ''}</section>`);
+  }
+  return out.join('');
+}
+const hostName = t => { const s = statusOf(t); return (s && s.kv && s.kv.hostname) || t.replace(/^.*@/, '').replace(/\..*$/, ''); };
+const termBtn = (tgt, cls = '') => { if (!S.shell) return ''; const o = (S.terms || []).find(x => x.target === tgt); return `<button class="btn ${cls} ${o ? 'on' : ''}" data-act="termOpen" data-t="${esc(tgt)}" title="${o ? 'wróć do otwartego terminala' : 'otwórz terminal'}">${I('term', cls ? 's' : '')}Terminal${o ? ' ●' : ''}</button>`; };
+// karta hosta spoza Proxmoxa (PBS, nas1): stan z SSH, terminal, dysk, restart
+function viewHost(g) {
+  const t = g.t, s = statusOf(t), kind = t === S.cfg.Pbs ? 'PBS' : t === S.cfg.Pve ? 'PVE' : 'HOST', ok = s && !s.err;
+  const m = machines().find(x => x.target === t && x.kind === kind);
+  return `<div class="top"><button class="btn sm" data-act="view" data-v="monitoring">${I('back', 's')}Monitoring</button><span class="kind k-${kind}">${kind}</span><h1>${esc(g.name)}</h1>
+      <span class="pill ${ok ? 'ok' : s ? 'bad' : 'ghost'}">${ok ? '● działa ' + dur(s.kv.uptime) : s ? 'brak połączenia' : '–'}</span><div class="grow"></div>
+      ${termBtn('host:' + t)}<button class="btn" data-act="diskOpen" data-t="host:${esc(t)}" data-n="${esc(g.name)}">${I('pie')}Dysk</button><span class="vsep"></span><button class="btn" data-act="rebootHost" data-t="${esc(t)}" ${busy() || !ok ? 'disabled' : ''}>${I('rot')}Restart…</button></div>
+    <div class="mut" style="font-size:12.5px">Host poza Proxmoxem – Baldur łączy się z nim po SSH (<span class="mono">${esc(t)}</span>), więc bez wykresów historii, migawek i backupów.</div>
+    ${hostMini(t)}
+    ${m ? `<section class="card col">${rowDetail(m, true)}</section>` : `<section class="card col"><div class="mut">Aktualizacje będzie widać po sprawdzeniu.</div></section>`}`;
+}
+function viewGuest() {
+  const g = U.guest;
+  if (!g) { U.view = 'monitoring'; return viewMonitor(); }
+  if (g.kind === 'host') return viewHost(g);
+  if (!g.data && !g.err && !U.guestBusy) setTimeout(guestLoad, 0);
+  const live = U.mon && U.mon.items.find(x => (g.kind === 'node' ? x.type === 'node' : String(x.id) === String(g.id)));
+  const d = g.data || {};
+  const st = live ? live.status : (d.status && d.status.status) || '?';
+  const run = st === 'running' || st === 'online';
+  const kind = g.kind === 'node' ? 'PVE' : g.kind === 'lxc' ? 'CT ' + g.id : 'VM ' + g.id;
+  const b = (act, ic, txt, cls = '') => `<button class="btn ${cls}" data-act="gact" data-a="${act}" ${pendingFor(g) ? 'disabled' : ''}>${I(ic)}${txt}</button>`;
+  // maszyna wirtualna, do której Baldur łączy się też po SSH (np. PBS) – terminal i dysk przez to połączenie
+  const sshT = g.kind === 'qemu' ? S.targets.find(t => t !== S.cfg.Pve && hostName(t) === g.name) : '';
+  const tgt = g.kind === 'node' ? 'host:' + S.cfg.Pve : g.kind === 'lxc' ? 'ct:' + g.id : sshT ? 'host:' + sshT : '';
+  const tools = tgt ? `${run ? termBtn(tgt) : ''}${run ? `<button class="btn" data-act="diskOpen" data-t="${esc(tgt)}" data-n="${esc(g.name)}">${I('pie')}Dysk</button>` : ''}${g.kind === 'lxc' ? `<button class="btn ${U.ct && U.ct.id === +g.id ? 'on' : ''}" data-act="ctOpen">${I('cog')}Opcje</button>` : ''}${g.kind === 'node' ? `<button class="btn ${U.no ? 'on' : ''}" data-act="noOpen">${I('cog')}Opcje</button>` : ''}${g.kind === 'node' ? '' : '<span class="vsep"></span>'}` : '';
+  const actions = tools + (g.kind === 'node' ? '' : run ? `${b('shutdown', 'power', 'Wyłącz')}${b('reboot', 'rot', 'Restart')}${b('stop', 'stop', 'Zatrzymaj', 'danger')}` : b('start', 'play', 'Uruchom', 'go'));
+  const snaps = ((d.snapshots) || []).filter(s => s.name !== 'current').sort((a, b) => (b.snaptime || 0) - (a.snaptime || 0));
+  const backups = ((d.backups) || []).sort((a, b) => b.ctime - a.ctime);
+  const soft = d.errors || {};
+  const now = new Date(), pad = n => String(n).padStart(2, '0');
+  const defSnap = `reczna${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}`;
+  const pend = pendingFor(g);
+  return `<div class="top"><button class="btn sm" data-act="view" data-v="monitoring">${I('back', 's')}Monitoring</button><span class="kind ${g.kind === 'node' ? 'k-PVE' : g.kind === 'qemu' ? 'k-VM' : ''}">${esc(kind)}</span><h1>${esc(g.name)}</h1>
+      <span class="pill ${run ? 'ok' : 'ghost'}">${run ? '● działa' + (live ? ' ' + dur(live.uptime) : '') : esc(st)}</span>${pend ? `<span class="pill acc">${spin}${esc(pend.label)}…</span>` : ''}<div class="grow"></div>${actions}</div>
+    ${g.err ? `<div class="banner badb">${esc(g.err)}</div>` : ''}
+    <div class="row"><div class="seg" style="margin:0">${RANGES.map(([v, t]) => `<button class="${g.range === v ? 'on' : ''}" data-act="grange" data-v="${v}">${t}</button>`).join('')}</div>${U.guestBusy ? spin : ''}<span class="mut" style="font-size:12px">historia z Proxmoxa (RRD)${g.at ? ' · ' + new Date(g.at).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''}</span></div>
+    ${g.data ? guestCharts(d, g.kind, g.range) : `<div class="card empty">${spin} pobieram…</div>`}
+    ${g.kind === 'lxc' ? ctCard() : g.kind === 'node' ? noCard() : ''}
+    ${g.kind !== 'node' && g.data ? `<div class="gcols">
+      <section class="card col"><div class="row"><div class="lab">Migawki</div><div class="grow"></div><input class="inp mono" data-act="snapName" value="${esc(U.snapName || defSnap)}" style="width:190px;min-height:32px" aria-label="Nazwa migawki"><button class="btn sm" data-act="gact" data-a="snapshot" ${pend ? 'disabled' : ''}>${I('cam', 's')}Zrób migawkę</button></div>
+        ${soft.snapshots ? `<div class="sec" style="font-size:12.5px">${esc(soft.snapshots)}</div>` : snaps.length ? snaps.map(s => `<div class="row" style="gap:8px;font-size:13px" data-key="s${esc(s.name)}"><b class="mono">${esc(s.name)}</b><span class="mut">${s.snaptime ? new Date(s.snaptime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</span><span class="mut" style="white-space:normal">${esc((s.description || '').trim())}</span><div class="grow"></div><button class="btn sm" data-act="gact" data-a="rollback" data-s="${esc(s.name)}" ${pend ? 'disabled' : ''}>Cofnij do…</button><button class="btn sm" data-act="gact" data-a="delsnapshot" data-s="${esc(s.name)}" ${pend ? 'disabled' : ''}>Usuń</button></div>`).join('') : '<div class="mut" style="font-size:13px">brak migawek</div>'}
+      </section>
+      <section class="card col"><div class="row"><div class="lab">Backupy (${esc(S.cfg.BackupSto || 'pbs')})</div><div class="grow"></div><button class="btn sm" data-act="gact" data-a="backup" ${pend ? 'disabled' : ''}>${I('save', 's')}Zrób backup</button></div>
+        ${soft.backups ? `<div class="sec" style="font-size:12.5px">${esc(soft.backups)}</div>` : backups.length ? `<div class="lgrid" style="grid-template-columns:auto auto auto minmax(0,1fr)">${backups.slice(0, 10).map(x => `<div class="lrow" data-key="b${esc(x.volid)}"><span>${new Date(x.ctime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}</span><span class="mono mut" style="text-align:right">${gbFmt(x.size || 0)}</span><span class="row" style="gap:6px">${x.verification ? `<span class="pill ${x.verification.state === 'ok' ? 'ok' : 'sec'}">${x.verification.state === 'ok' ? 'zweryfikowany' : esc(x.verification.state)}</span>` : ''}${x.protected ? '<span class="pill acc">chroniony</span>' : ''}</span><span class="mut" style="white-space:normal">${esc(x.notes || '')}</span></div>`).join('')}</div>` + (backups.length > 10 ? `<div class="mut" style="font-size:12px">i ${backups.length - 10} starszych</div>` : '') : '<div class="mut" style="font-size:13px">brak backupów</div>'}
+      </section>
+      <section class="card col"><div class="lab">Ostatnie zadania</div>${tasksList(d.tasks)}</section></div>` : ''}
+    ${g.kind === 'node' && g.data ? `<section class="card col"><div class="lab">Ostatnie zadania na ${esc(g.name)}</div>${tasksList(d.tasks)}</section>` : ''}
+    ${g.kind === 'node' && g.data ? nodeExtras(d) : ''}
+    ${g.kind === 'node' && d.storage ? `<section class="card col"><div class="lab">Magazyny</div>${d.storage.filter(x => x.active).map(x => `<div><div class="stat"><span>${esc(x.storage)} <span class="dim">${esc(x.type)}</span></span><span class="mono">${tb(x.used || 0)} / ${tb(x.total || 0)}</span></div>${bar((x.used || 0) / (x.total || 1))}</div>`).join('')}</section>` : ''}`;
+}
+// śledzenie zadań Proxmoxa (UPID): co 2 s, do końca; potem komunikat i odświeżenie karty
+function pendingFor(g) { return Object.values(U.ptasks || {}).find(t => !t.done && t.kind === g.kind && String(t.id) === String(g.id)); }
+// Zadania Proxmoxa (backup, migawka, start…) – okienko w rogu z przebiegiem na żywo: co 2 s stan i log zadania.
+// Zostaje po zakończeniu: udane znika samo po 20 s, nieudane czeka na zamknięcie.
+function trackTask(upid, info) {
+  U.ptasks = U.ptasks || {};
+  const t = U.ptasks[upid] = Object.assign({ upid, started: Date.now(), log: [], open: true }, info);
+  render();
+  const finish = () => { U.monAt = 0; monPoll(true); if (U.guest) { U.guest.data = null; guestLoad(); } render(); };
+  const poll = () => call('task', { upid }).then(r => {
+    const s = r.status || {};
+    t.log = (r.log || []).map(l => l.t).filter(x => x != null && x !== 'no content');
+    if (s.status === 'stopped') {
+      t.done = Date.now(); t.ok = s.exitstatus === 'OK'; t.exit = s.exitstatus || '?';
+      if (t.ok) { toast(`${info.name}: ${info.label} – gotowe ✓`, true); setTimeout(() => { if (U.ptasks[upid] && !U.ptasks[upid].keep) { delete U.ptasks[upid]; render(); } }, 20000); }
+      else toast(`${info.name}: ${info.label} – błąd: ${t.exit}`);
+      finish();
+    } else { render(); setTimeout(poll, 2000); }
+  }).catch(e => { t.done = Date.now(); t.ok = false; t.exit = e.message || String(e); finish(); });
+  setTimeout(poll, 1200);
+}
+// postęp z logu: vzdump i kopiowanie piszą „… 45% …”
+const taskPct = t => { for (let i = t.log.length - 1; i >= 0 && i > t.log.length - 6; i--) { const m = /(\d{1,3})%/.exec(t.log[i]); if (m && +m[1] <= 100) return +m[1]; } return null; };
+function taskPanel() {
+  const ts = Object.values(U.ptasks || {});
+  if (!ts.length) return '';
+  return `<aside class="ptwin" aria-label="Zadania Proxmoxa">${ts.map(t => {
+    const sec = Math.round(((t.done || Date.now()) - t.started) / 1000), pct = t.done ? null : taskPct(t);
+    const lines = t.log.slice(t.full ? -400 : -7);
+    return `<section class="ptask ${t.done ? (t.ok ? 'ok' : 'bad') : ''}" data-key="${esc(t.upid)}">
+      <div class="row" style="gap:8px;flex-wrap:nowrap">${t.done ? (t.ok ? `<span class="pill ok">${I('check')}gotowe</span>` : `<span class="pill bad">${I('x')}błąd</span>`) : `<span class="pill acc">${spin}trwa</span>`}
+        <b class="grow" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.name)} · ${esc(t.label)}</b><span class="mut mono" style="font-size:12px">${dur(sec)}</span>
+        <button class="btn sm ico" data-act="ptOpen" data-k="${esc(t.upid)}" title="${t.open ? 'Zwiń' : 'Pokaż przebieg'}" aria-label="${t.open ? 'Zwiń' : 'Pokaż przebieg'}">${I(t.open ? 'minus' : 'expand', 's')}</button>
+        ${t.done ? `<button class="btn sm ico" data-act="ptClose" data-k="${esc(t.upid)}" title="Zamknij" aria-label="Zamknij">${I('x', 's')}</button>` : ''}</div>
+      ${pct != null ? `<div class="progress" style="min-width:0"><i style="width:${pct}%"></i></div>` : ''}
+      ${t.done && !t.ok ? `<div class="bad" style="font-size:12.5px;white-space:normal">${esc(t.exit)}</div>` : ''}
+      ${t.open ? `<div class="ptlog${t.full ? ' full' : ''}">${lines.length ? lines.map(l => `<div class="${/error|failed|błąd/i.test(l) ? 'c-bad' : /warn/i.test(l) ? 'c-warn' : /TASK OK|finished|successful/i.test(l) ? 'c-ok' : ''}">${esc(l)}</div>`).join('') : '<div class="c-dim">czekam na pierwsze linie z Proxmoxa…</div>'}</div>
+        ${t.log.length > 7 ? `<button class="linkbtn" data-act="ptFull" data-k="${esc(t.upid)}" style="font-size:12px;align-self:flex-start">${t.full ? 'tylko ostatnie linie' : `cały przebieg (${t.log.length} linii)`}</button>` : ''}` : ''}
+    </section>`;
+  }).join('')}</aside>`;
+}
+// ---------------------------------------------------------------- opcje kontenera LXC (pct set przez hosta PVE)
+const CTK = ['hostname', 'cores', 'memory', 'swap', 'onboot', 'order', 'up', 'protection', 'description', 'tags', 'diskGB', 'ip', 'gw', 'bridge', 'nameserver', 'searchdomain', 'nesting', 'keyctl', 'fuse'];
+const ctDirty = () => !!(U.ct && U.ct.cur && U.ct.f && CTK.some(k => String(U.ct.f[k]) !== String(U.ct.cur[k])));
+function ctOpen() {
+  const g = U.guest; if (!g || g.kind !== 'lxc') return;
+  if (U.ct && U.ct.id === +g.id && !U.ct.err0) { U.ct = null; render(); return; }
+  const c = U.ct = { id: +g.id, busy: true }; render();
+  call('ctOptions', { id: +g.id }).then(o => { if (U.ct === c) { c.cur = o; c.f = Object.assign({}, o); } }).catch(e => { if (U.ct === c) c.err0 = e.message || String(e); }).finally(() => { c.busy = false; render(); });
+}
+function ctPlan() {
+  const c = U.ct; if (!c || !c.f || c.busy) return;
+  c.busy = true; c.err = ''; render();
+  call('ctPlan', { opts: c.f }).then(ch => { U.modal = { type: 'ctopts', changes: ch || [], name: c.cur.hostname, id: c.id }; }).catch(e => { c.err = e.message || String(e); }).finally(() => { c.busy = false; render(); });
+}
+function ctApply() {
+  const c = U.ct, m = U.modal; if (!c || !m || m.busy) return;
+  m.busy = true; render();
+  call('ctApply', { opts: c.f }).then(r => {
+    U.modal = null; toast(`CT ${c.id}: zapisano ${r.changes.length} ${plural(r.changes.length, 'zmianę', 'zmiany', 'zmian')}${r.changes.some(x => x.restart) ? ' – część zadziała po restarcie kontenera' : ''} ✓`, true);
+    U.ct = null; ctOpen(); U.monAt = 0; monPoll(true); if (U.guest) { U.guest.data = null; guestLoad(); }
+  }).catch(e => { U.modal = null; c.err = e.message || String(e); render(); });
+}
+function ctCard() {
+  const c = U.ct, g = U.guest;
+  if (!c || !g || c.id !== +g.id) return '';
+  if (c.busy && !c.f) return `<section class="card col"><div class="lab">Opcje kontenera</div><div class="mut">${spin} czytam konfigurację z Proxmoxa…</div></section>`;
+  if (c.err0) return `<section class="card col"><div class="lab">Opcje kontenera</div><div class="banner badb">${esc(c.err0)}</div></section>`;
+  const f = c.f, cur = c.cur, ch = k => String(f[k]) !== String(cur[k]) ? ' chg' : '';
+  const inp = (k, lab, hint, o = {}) => `<div class="field${ch(k)}"><label for="ct-${k}">${lab}</label><input id="ct-${k}" class="inp ${o.mono ? 'mono' : ''}" ${o.num ? 'type="number" min="' + (o.min || 0) + '"' : 'type="text"'} data-act="ctf" data-k="${k}" value="${esc(String(f[k] == null ? '' : f[k]))}" placeholder="${esc(o.ph || '')}" ${o.dis ? 'disabled' : ''} autocomplete="off" spellcheck="false">${hint ? `<small>${hint}</small>` : ''}</div>`;
+  const chk = (k, lab, hint) => `<label class="switch${ch(k)}" title="${esc(hint || '')}"><input type="checkbox" data-act="ctc" data-k="${k}" ${f[k] ? 'checked' : ''}> ${lab}</label>`;
+  const grp = (ic, col, title, note, body) => `<div class="ctgrp"><div class="row" style="gap:8px"><span class="tico sm" style="--tc:${col}">${I(ic, 's')}</span><b>${title}</b>${note ? `<span class="mut" style="font-size:12px">${note}</span>` : ''}</div>${body}</div>`;
+  const dhcp = f.ip === 'dhcp';
+  return `<section class="card col ctopts" style="gap:12px"><div class="row"><div class="lab">Opcje kontenera</div><span class="mut" style="font-size:12.5px">${cur.unprivileged ? 'nieuprzywilejowany' : 'uprzywilejowany'} · ${cur.running ? 'działa' : 'zatrzymany'} · zmiany przez pct set na ${esc((S.cfg.Pve || '').split('@')[1] || 'hoście')}</span><div class="grow"></div><button class="btn sm ico" data-act="ctClose" aria-label="Zamknij opcje" title="Zamknij">${I('x', 's')}</button></div>
+    <div class="ctgrid">
+      ${grp('pulse', '#6FA8E8', 'Zasoby', 'od razu, bez restartu', `<div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">${inp('cores', 'Rdzenie', `0 = bez limitu · host ma ${cur.hostCpus}`, { num: 1 })}${inp('memory', 'RAM (MB)', (f.memory / 1024).toFixed(1) + ' GB', { num: 1, min: 16 })}${inp('swap', 'Swap (MB)', '', { num: 1 })}</div>`)}
+      ${grp('pie', '#D4A54A', 'Dysk', 'tylko powiększanie', cur.diskGB ? `<div class="form" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr)">${inp('diskGB', 'rootfs (GB)', `teraz ${cur.diskGB} GB`, { num: 1, min: cur.diskGB })}<div class="mut" style="font-size:12.5px;align-self:center">Powiększenia nie da się cofnąć – mniejszy dysk to tylko backup i odtworzenie.</div></div>` : `<div class="mut" style="font-size:12.5px">Rozmiar ${esc(cur.diskOther || '?')} nie jest w pełnych GB – zmień w Proxmoxie.</div>`)}
+      ${grp('play', '#5FB98A', 'Start', '', `<div class="row" style="gap:8px 18px">${chk('onboot', 'Uruchamiaj razem z hostem')}${chk('protection', 'Ochrona przed usunięciem', 'Proxmox odmówi usunięcia kontenera i jego dysku')}</div><div class="form" style="grid-template-columns:repeat(2,minmax(0,1fr))">${inp('order', 'Kolejność startu', 'niższa = wcześniej; puste = dowolnie', { ph: 'np. 2' })}${inp('up', 'Przerwa po starcie (s)', 'ile czekać przed następną maszyną', { ph: 'np. 30' })}</div>`)}
+      ${grp('file', '#B58CE0', 'Opis', '', `<div class="form" style="grid-template-columns:repeat(2,minmax(0,1fr))">${inp('hostname', 'Nazwa hosta', cur.running ? 'zadziała po restarcie kontenera' : '', { mono: 1 })}${inp('tags', 'Tagi', 'rozdzielone spacją', { ph: 'np. prod web' })}</div><div class="field${ch('description')}"><label for="ct-description">Notatka</label><textarea id="ct-description" class="inp" rows="2" data-act="ctf" data-k="description">${esc(f.description || '')}</textarea></div>`)}
+      ${grp('net', '#E08B5E', 'Sieć (net0)', 'działa od razu – pomyłka odcina kontener', cur.bridge ? `<div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">${inp('ip', 'Adres IP', 'z maską, np. 192.168.50.50/24, albo dhcp', { mono: 1 })}${inp('gw', 'Brama', dhcp ? 'z DHCP' : '', { mono: 1, dis: dhcp })}<div class="field${ch('bridge')}"><label for="ct-bridge">Bridge</label><select id="ct-bridge" class="inp" data-act="ctf" data-k="bridge">${(cur.bridges || []).map(b => `<option ${b === f.bridge ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></div>${inp('nameserver', 'Serwery DNS', 'puste = jak host', { mono: 1, ph: 'np. 192.168.50.1' })}${inp('searchdomain', 'Domena wyszukiwania', 'puste = jak host', { mono: 1 })}</div>${cur.hostname === S.selfHost ? '<div class="banner">To kontener, w którym działa Baldur – po zmianie adresu strona będzie pod nowym, a NPM trzeba przestawić ręcznie.</div>' : ''}` : '<div class="mut" style="font-size:12.5px">Kontener nie ma karty net0 – sieć ustaw w Proxmoxie.</div>')}
+      ${grp('cog', '#8D97A4', 'Funkcje', cur.running ? 'po restarcie kontenera' : '', `<div class="row" style="gap:8px 18px">${chk('nesting', 'nesting', 'Docker i systemd w nowszych systemach')}${chk('keyctl', 'keyctl', 'potrzebne Dockerowi w nieuprzywilejowanym kontenerze')}${chk('fuse', 'FUSE', 'systemy plików w przestrzeni użytkownika')}</div><div class="mut" style="font-size:12px">Typ kontenera, punkty montowania i wpisy lxc.* – w Proxmoxie.</div>`)}
+    </div>
+    ${c.err ? `<div class="banner badb">${esc(c.err)}</div>` : ''}
+    <div class="row"><span class="mut" style="font-size:12.5px">${ctDirty() ? 'Zmienione pola są podświetlone. Przed zapisem zobaczysz, co dokładnie się zmieni.' : 'Bez zmian.'}</span><div class="grow"></div><button class="btn" data-act="ctReset" ${ctDirty() ? '' : 'disabled'}>Cofnij zmiany</button><button class="btn go" data-act="ctPlan" ${ctDirty() && !c.busy ? '' : 'disabled'}>${c.busy ? spin : I('check')}Zapisz zmiany…</button></div>
+  </section>`;
+}
+// ---------------------------------------------------------------- opcje hosta PVE (DNS, czas, opcje węzła)
+const NOK = ['dns1', 'dns2', 'dns3', 'search', 'timezone', 'description', 'bootDelay', 'wakeonlan'];
+const noDirty = () => !!(U.no && U.no.cur && NOK.some(k => String(U.no.f[k] || '') !== String(U.no.cur[k] || '')));
+function noOpen() {
+  if (U.no && !U.no.err0) { U.no = null; render(); return; }
+  const c = U.no = { busy: true }; render();
+  call('nodeOptions').then(o => { if (U.no === c) { c.cur = o; c.f = Object.assign({}, o); } }).catch(e => { if (U.no === c) c.err0 = e.message || String(e); }).finally(() => { c.busy = false; render(); });
+}
+function noPlan() {
+  const c = U.no; if (!c || !c.f || c.busy) return;
+  c.busy = true; c.err = ''; render();
+  call('nodePlan', { node: c.f }).then(ch => { U.modal = { type: 'ctopts', node: true, changes: ch || [], name: c.cur.name }; }).catch(e => { c.err = e.message || String(e); }).finally(() => { c.busy = false; render(); });
+}
+function noApply() {
+  const c = U.no, m = U.modal; if (!c || !m || m.busy) return;
+  m.busy = true; render();
+  call('nodeApply', { node: c.f }).then(r => { U.modal = null; toast(`${c.cur.name}: zapisano ${r.changes.length} ${plural(r.changes.length, 'zmianę', 'zmiany', 'zmian')} ✓`, true); U.no = null; noOpen(); })
+    .catch(e => { U.modal = null; c.err = e.message || String(e); render(); });
+}
+function noCard() {
+  const c = U.no;
+  if (!c) return '';
+  if (c.busy && !c.f) return `<section class="card col"><div class="lab">Opcje hosta</div><div class="mut">${spin} czytam ustawienia z Proxmoxa…</div></section>`;
+  if (c.err0) return `<section class="card col"><div class="lab">Opcje hosta</div><div class="banner badb">${esc(c.err0)}</div></section>`;
+  const f = c.f, cur = c.cur, ch = k => String(f[k] || '') !== String(cur[k] || '') ? ' chg' : '';
+  const inp = (k, lab, hint, ph) => `<div class="field${ch(k)}"><label for="no-${k}">${lab}</label><input id="no-${k}" class="inp mono" type="text" data-act="nof" data-k="${k}" value="${esc(f[k] || '')}" placeholder="${esc(ph || '')}" autocomplete="off" spellcheck="false">${hint ? `<small>${hint}</small>` : ''}</div>`;
+  const grp = (ic, col, title, note, body) => `<div class="ctgrp"><div class="row" style="gap:8px"><span class="tico sm" style="--tc:${col}">${I(ic, 's')}</span><b>${title}</b>${note ? `<span class="mut" style="font-size:12px">${note}</span>` : ''}</div>${body}</div>`;
+  return `<section class="card col ctopts" style="gap:12px"><div class="row"><div class="lab">Opcje hosta ${esc(cur.name)}</div><span class="mut" style="font-size:12.5px">to, co w Proxmoxie: Węzeł → System → DNS, Czas, Opcje</span><div class="grow"></div><button class="btn sm ico" data-act="noOpen" aria-label="Zamknij opcje" title="Zamknij">${I('x', 's')}</button></div>
+    <div class="ctgrid">
+      ${grp('net', '#E08B5E', 'DNS', 'z tego korzysta host i kontenery bez własnego DNS', `<div class="form" style="grid-template-columns:repeat(2,minmax(0,1fr))">${inp('dns1', 'Serwer 1', '', 'np. 192.168.50.1')}${inp('dns2', 'Serwer 2', 'opcjonalny')}${inp('dns3', 'Serwer 3', 'opcjonalny')}${inp('search', 'Domena wyszukiwania', '', 'np. example.com')}</div>`)}
+      ${grp('rot', '#6FA8E8', 'Czas i start', '', `<div class="form" style="grid-template-columns:repeat(2,minmax(0,1fr))">${inp('timezone', 'Strefa czasowa', 'jak w /usr/share/zoneinfo', 'Europe/Berlin')}${inp('bootDelay', 'Opóźnienie startu maszyn (s)', 'po uruchomieniu hosta, 0–300; puste = od razu', '0')}${inp('wakeonlan', 'MAC do Wake-on-LAN', 'do budzenia tego hosta z innego węzła; puste = brak', 'AA:BB:CC:DD:EE:FF')}</div>`)}
+      ${grp('file', '#B58CE0', 'Notatka', 'widać ją w Proxmoxie w podsumowaniu węzła', `<div class="field${ch('description')}"><textarea id="no-description" class="inp" rows="3" data-act="nof" data-k="description" aria-label="Notatka">${esc(f.description || '')}</textarea></div><div class="mut" style="font-size:12px">Sieć hosta (bridge, adresy), repozytoria i certyfikaty – w Proxmoxie; pomyłka tam odcina wszystko naraz.</div>`)}
+    </div>
+    ${c.err ? `<div class="banner badb">${esc(c.err)}</div>` : ''}
+    <div class="row"><span class="mut" style="font-size:12.5px">${noDirty() ? 'Zmienione pola są podświetlone. Przed zapisem zobaczysz, co dokładnie się zmieni.' : 'Bez zmian.'}</span><div class="grow"></div><button class="btn go" data-act="noPlan" ${noDirty() && !c.busy ? '' : 'disabled'}>${c.busy ? spin : I('check')}Zapisz zmiany…</button></div>
+  </section>`;
+}
+const ACT_LABEL = { start: 'uruchamianie', shutdown: 'wyłączanie', reboot: 'restart', stop: 'zatrzymywanie', backup: 'backup', snapshot: 'migawka', rollback: 'cofanie migawki', delsnapshot: 'usuwanie migawki' };
+function doGuestAct(g, act, snap, start) {
+  return act === 'x' ? null : call('guestAction', { kind: g.kind, id: +g.id, act, snap: snap || '', start: !!start })
+    .then(r => trackTask(r.upid, { kind: g.kind, id: g.id, name: g.name, label: ACT_LABEL[act] }))
+    .catch(e => toast(e.message || String(e)));
+}
+function gactModal(m) {
+  const g = m.g, self = isWeb() && S.selfHost && g.name.toLowerCase() === S.selfHost;
+  const need = m.act === 'stop' ? g.name : (m.act === 'rollback' || m.act === 'delsnapshot') ? m.snap : '';
+  const txt = {
+    shutdown: ['Wyłączyć ' + g.name + '?', 'Proxmox poprosi system w środku o zamknięcie (jak przycisk zasilania). Usługi kontenera przestaną działać, aż go uruchomisz.'],
+    reboot: ['Zrestartować ' + g.name + '?', 'Krótka przerwa usług – system zamknie się i wstanie od nowa.'],
+    stop: ['Zatrzymać ' + g.name + ' natychmiast?', 'To jak wyjęcie wtyczki: bez zamykania systemu, niezapisane dane mogą przepaść. Używaj, gdy „Wyłącz” nie działa.'],
+    rollback: ['Cofnąć ' + g.name + ' do migawki ' + m.snap + '?', 'Wszystko, co zmieniło się od tej migawki, zniknie bezpowrotnie – pliki, bazy, konfiguracja. Kontener zostanie przy tym zatrzymany.'],
+    delsnapshot: ['Usunąć migawkę ' + m.snap + '?', 'Nie będzie już można wrócić do tego stanu.'],
+  }[m.act];
+  const ok = !need || (m.typed || '').trim() === need;
+  return `<div class="modal-bg"><section class="modal ${m.act === 'stop' || m.act === 'rollback' ? 'dangerous' : ''}" role="dialog" aria-label="${esc(txt[0])}"><h2>${esc(txt[0])}</h2>
+    <div style="color:var(--tx2)">${esc(txt[1])}</div>
+    ${self ? `<div class="banner">W tym kontenerze działa Baldur – strona zniknie${m.act === 'shutdown' || m.act === 'stop' ? ' i nie wróci, dopóki nie uruchomisz kontenera w Proxmoxie' : ' na czas restartu i wróci sama'}.</div>` : ''}
+    ${m.act === 'rollback' ? `<label class="switch"><input type="checkbox" data-act="gstart" ${m.start ? 'checked' : ''}> uruchom kontener po cofnięciu</label>` : ''}
+    ${need ? `<div class="field"><label for="gconf">Wpisz <b class="mono">${esc(need)}</b>, żeby potwierdzić</label><input id="gconf" class="inp mono" data-act="mval" data-k="typed" value="${esc(m.typed || '')}" autocomplete="off"></div>` : ''}
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn ${m.act === 'stop' || m.act === 'rollback' || m.act === 'delsnapshot' ? 'danger' : 'go'}" data-act="gdo" ${ok ? '' : 'disabled'}>${esc({ shutdown: 'Wyłącz', reboot: 'Zrestartuj', stop: 'Zatrzymaj', rollback: 'Cofnij', delsnapshot: 'Usuń migawkę' }[m.act])}</button></div></section></div>`;
+}
+
+// ---------------------------------------------------------------- narzędzia serwisowe
+const TOOLS = [
+  { id: 'autoremove', name: 'Sprzątanie', ico: 'trash', col: '#E08B5E', short: 'stare jądra i zbędne pakiety', cmd: 'apt-get autoremove --purge', desc: 'Usuwa stare jądra i pakiety, których nic już nie potrzebuje. Na PVE zostaje działające jądro i najnowsze.' },
+  { id: 'clean', name: 'Cache apt', ico: 'archive', col: '#D4A54A', short: 'pobrane paczki .deb', cmd: 'apt-get clean', desc: 'Kasuje pobrane paczki .deb z /var/cache/apt/archives – zainstalowane programy zostają.' },
+  { id: 'fix', name: 'Naprawa', ico: 'heal', col: '#5FB98A', short: 'po przerwanej aktualizacji', cmd: 'dpkg --configure -a · apt-get -f install', desc: 'Po przerwanej aktualizacji: dokończa konfigurację pakietów i naprawia zależności.' },
+  { id: 'journal', name: 'Dziennik', ico: 'scroll', col: '#6FA8E8', short: 'logi systemd do 200 MB', cmd: 'journalctl --vacuum-size=200M', desc: 'Przycina logi systemd do 200 MB. Tylko root (na hostach bez roota – pominięte).' },
+  { id: 'ohmyzsh', name: 'Oh My Zsh', ico: 'term', col: '#B58CE0', short: 'zsh + powerlevel10k', cmd: 'zsh · oh-my-zsh · powerlevel10k · chsh', desc: 'zsh z Oh My Zsh, motywem powerlevel10k i wtyczkami (podpowiedzi, kolorowanie). Ustawienia promptu kopiuje z kontenera, który już je ma; stary .zshrc zostaje jako .zshrc.przed-baldurem. Potrzebny dostęp do github.com.' },
+];
+function toolSel() {
+  const ok = machines().filter(m => !m.failed && !m.skipped).map(m => m.key);
+  if (U.toolSel == null) U.toolSel = new Set(ok);
+  for (const k of [...U.toolSel]) if (!ok.includes(k)) U.toolSel.delete(k);
+  return U.toolSel;
+}
+const fmtBytes = b => b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : Math.round(b / 1048576) + ' MB';
+function toolNeeds(m, tool) {
+  if (m.pending || m.failed || m.skipped) return false;
+  if (tool === 'autoremove') return m.packages.length > 0;
+  if (tool === 'clean') return (m.free || 0) > 1048576;
+  if (tool === 'fix') return m.packages.length > 0 || m.warn.length > 0;
+  if (tool === 'ohmyzsh') return m.count !== 0;
+  return true;
+}
+function toolResult(m, tool) {
+  if (m.pending) return m.run ? `<span class="pill acc">${spin}sprawdzam…</span>` : '<span class="mut" style="font-size:12.5px">czeka w kolejce</span>';
+  if (m.failed) return `<span class="pill bad">${I('x')}błąd</span> <span class="bad" style="font-size:12.5px">${esc(m.errors[0] || '')}</span>`;
+  if (m.skipped) return `<span class="pill ghost">pominięta – ${esc(m.skipped)}</span>`;
+  const need = toolNeeds(m, tool);
+  if (tool === 'clean') return need ? `<span class="pill sec">zwolni ${fmtBytes(m.free)}</span>` : `<span class="pill ok">${I('check')}pusto</span>`;
+  if (tool === 'journal') return `<span class="pill acc">${esc((m.note || '?').replace(/\s*✓\s*/g, ' ').trim())}</span>`;
+  const note = (m.note || '').replace(/\s*✓\s*/g, ' ').trim(), lg = note.length > 34 ? ' long' : '';
+  if (!need) return `<span class="pill ok${lg}">${I('check')}${esc(note || 'nic do zrobienia')}</span>`;
+  const rm = m.packages.filter(p => p.src === 'usunięcie'), add = m.packages.filter(p => p.src !== 'usunięcie');
+  const list = ps => ps.slice(0, 6).map(p => esc(p.name)).join(', ') + (ps.length > 6 ? ` +${ps.length - 6}` : '');
+  return `${rm.length ? `<span class="pill bad">usunie ${pk(rm.length)}</span> ` : ''}${add.length ? `<span class="pill up">doinstaluje ${pk(add.length)}</span> ` : ''}${note ? `<span class="pill sec${lg}">${esc(note)}</span>` : ''}
+    <div class="mono mut" style="font-size:12px;margin-top:5px;white-space:normal">${list(rm.concat(add))}</div>${m.warn.map(w => `<div class="sec" style="font-size:12px;white-space:normal">! ${esc(w)}</div>`).join('')}`;
+}
+function viewTools() {
+  if (!U.tool) U.tool = 'autoremove';
+  const ms = machines().filter(m => !m.failed && !m.skipped), sel = toolSel(), b = busy(), tl = TOOLS.find(t => t.id === U.tool);
+  if (!ms.length) return `<div class="top"><h1>Narzędzia</h1></div><div class="card empty">Najpierw sprawdź aktualizacje – narzędzia działają na maszynach z ostatniego sprawdzenia.</div>`;
+  const p = U.toolPlan && U.toolPlan.tool === U.tool ? U.toolPlan : null;
+  const todo = p && p.items ? p.items.filter(m => toolNeeds(m, U.tool)) : [];
+  return `<div class="top"><h1>Narzędzia</h1><span class="pill ghost">${I('search')}najpierw na sucho</span><span class="pill ghost">${I('play')}potem wykonanie</span></div>
+    <section class="tools" aria-label="Narzędzie">${TOOLS.map(t => `<button class="toolc ${U.tool === t.id ? 'on' : ''}" data-act="toolPick" data-v="${t.id}" title="${esc(t.desc)}" style="--tc:${t.col}"><span class="tico">${I(t.ico)}</span><span class="col" style="gap:1px;min-width:0"><b>${esc(t.name)}</b><small>${esc(t.short)}</small></span></button>`).join('')}</section>
+    <div class="tooldesc"><span class="tico sm" style="--tc:${tl.col}">${I(tl.ico, 's')}</span><span>${esc(tl.desc)}</span><span class="mono">${esc(tl.cmd)}</span></div>
+    <section class="card col"><div class="row"><span class="lab">Maszyny</span><div class="grow"></div><button class="btn sm" data-act="toolAll" data-v="1">Wszystkie</button><button class="btn sm" data-act="toolAll" data-v="0">Żadna</button></div>
+      <div class="chips">${ms.map(m => `<button class="pill ${sel.has(m.key) ? 'acc' : 'ghost'} big" data-act="toolM" data-k="${esc(m.key)}">${sel.has(m.key) ? I('check') : ''}${sameName(m) ? '' : `<span class="mono" style="font-size:10.5px;opacity:.8">${esc(label(m))}</span>`}${esc(m.name)}</button>`).join('')}</div>
+      <div class="row"><div class="grow"></div>${!U.toolPlan || U.toolPlan.tool !== U.tool ? '<span class="mut" style="font-size:12.5px">wykonanie odblokuje się po sprawdzeniu na sucho</span>' : ''}<button class="btn" data-act="toolPlan" ${!sel.size || (p && p.loading) ? 'disabled' : ''}>${p && p.loading ? spin + `Sprawdzam ${p.done} z ${p.items.length}…` : I('search') + `Sprawdź na sucho (${sel.size})`}</button>
+        <button class="btn go" data-act="toolRun" ${!todo.length || b || (p && p.loading) ? 'disabled' : ''} title="${p ? '' : 'najpierw sprawdź na sucho'}">${I('tool')}${esc(tl.name)}: wykonaj${todo.length ? ' na ' + mach(todo.length) : ''}</button></div></section>
+    ${p && p.err ? `<div class="banner badb">${esc(p.err)}</div>` : ''}
+    ${p && p.items ? `<section class="card" style="padding:6px 8px" aria-label="Plan"><table><thead><tr><th style="width:70px"></th><th>Maszyna</th><th>Plan: ${esc(tl.name.toLowerCase())}</th></tr></thead><tbody>
+      ${p.items.map(m => `<tr class="${toolNeeds(m, U.tool) ? '' : 'off'}" data-key="${esc(m.key)}"><td>${kindPillQ(m)}</td><td><b>${esc(m.name)}</b></td><td style="white-space:normal">${toolResult(m, U.tool)}</td></tr>`).join('')}</tbody></table>
+      <div class="mut" style="font-size:12.5px;padding:10px">${p.loading ? `${spin} sprawdzam na sucho – nic się nie zmienia na maszynach (${p.done} z ${p.items.length})` : todo.length ? `Wykonanie obejmie tylko ${mach(todo.length)}, na których jest coś do zrobienia.` : 'Nigdzie nie ma nic do zrobienia ✓'}</div></section>` : ''}`;
+}
+
+// ---------------------------------------------------------------- restarty
+// sekcja Monitoringu; na telefonie, gdy coś czeka na restart – na samej górze, żeby nie przewijać kart
+function rebootsCard() {
+  const need = needReboot(), b = busy();
+  const hosts = S.targets.filter(t => !need.some(m => m.kind !== 'CT' && m.target === t)).map(t => ({ t, kind: t === S.cfg.Pve ? 'PVE' : t === S.cfg.Pbs ? 'PBS' : 'HOST', s: statusOf(t) }));
+  return `<section class="card col" style="gap:8px" data-key="reboots"><div class="row"><div class="lab">Restarty</div><span class="mut" style="font-size:12.5px">${need.length ? '' : S.lastTime ? 'żadna maszyna nie zgłasza potrzeby restartu ✓' : 'potrzebę restartu widać po sprawdzeniu aktualizacji'}</span></div>
+    ${need.length ? `<div class="rbrow">${need.map(m => `<div class="rbchip need" data-key="${esc(m.key)}">${kindPill(m)}<b>${esc(m.name)}</b><span class="sec" style="font-size:12px">${esc(m.reboot)}</span><button class="btn sm" data-act="reboot" data-k="${esc(m.key)}" ${b ? 'disabled' : ''}>${I('rot', 's')}Restart…</button></div>`).join('')}</div>` : ''}
+    ${hosts.length ? `<div class="rbrow">${hosts.map(h => `<div class="rbchip" data-key="h${esc(h.t)}"><span class="kind k-${h.kind}">${h.kind}</span><b>${esc((h.s && h.s.kv.hostname) || h.t)}</b><span class="mut" style="font-size:12px">${h.s && !h.s.err ? 'działa ' + dur(h.s.kv.uptime) : ''}</span><button class="btn sm" data-act="rebootHost" data-t="${esc(h.t)}" ${b || !h.s || h.s.err ? 'disabled' : ''}>Restart…</button></div>`).join('')}</div>
+    <div class="mut" style="font-size:12px">Restart hosta bez zgłoszonej potrzeby – zawsze z potwierdzeniem.</div>` : ''}</section>`;
+}
+
+// ---------------------------------------------------------------- logi
+const logKinds = { check: ['sprawdzenie', 'ghost'], upgrade: ['aktualizacja', 'up'], install: ['instalacja', 'vio'], reboot: ['restart', 'sec'], key: ['klucz', 'sec'], prepare: ['przygotuj', 'vio'] };
+function logKind(name) { const k = (/-([a-z]+)\.log$/.exec(name) || [])[1] || ''; return logKinds[k] || [k || 'log', 'ghost']; }
+function parseLog(text) {
+  // linie z przypisaną maszyną: „▸ CT 101 media” zaczyna sekcję maszyny, „── cel (…)” – sekcję hosta
+  let m = '';
+  return text.replace(/\r/g, '').split('\n').filter(l => l.length).map(l => {
+    const txt = splitTime(l)[1].trim();
+    let mm = /^▸\s+(?:CT\s+\d+\s+)?(.+)$/.exec(txt);
+    if (mm) m = mm[1].trim();
+    else if ((mm = /^──\s+(?:[^@\s]+@)?([^.\s]+)/.exec(txt))) m = mm[1];
+    return { l, m };
+  });
+}
+function viewLogs() {
+  if (!U.logsLoaded) { U.logsLoaded = true; call('logs').then(l => { U.logs = l || []; if (!U.logName && U.logs.length) openLog(U.logs[0].name); render(); }).catch(e => toast(e.message)); }
+  const items = U.logs.map(l => { const [k, c] = logKind(l.name); return `<button class="${l.name === U.logName ? 'on' : ''}" data-act="log" data-v="${esc(l.name)}" data-key="${esc(l.name)}"><div class="row" style="gap:8px"><span class="pill ${c}">${esc(k)}</span><span style="font-size:13px">${esc(new Date(l.mod * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</span><div class="grow"></div><small class="mut">${Math.max(1, Math.round(l.size / 1024))} KB</small></div></button>`; }).join('');
+  const lines = parseLog(U.logText || '');
+  const names = [...new Set(lines.map(x => x.m).filter(Boolean))];
+  let shown = lines;
+  if (U.logM) shown = shown.filter(x => x.m === U.logM);
+  if (U.logWarn) shown = shown.filter(x => /c-bad|c-warn|c-head|c-step/.test(lineClass(splitTime(x.l)[1])));
+  const chip = (v, txt) => `<button class="btn sm ${U.logM === v ? 'on' : ''}" data-act="logM" data-v="${esc(v)}">${esc(txt)}</button>`;
+  const [kn] = U.logName ? logKind(U.logName) : [''];
+  return `<div class="top"><h1>Logi</h1><span class="mut" style="font-size:12.5px">${esc(S.logDir)}</span><div class="grow"></div><button class="btn" data-act="reloadLogs">${I('rot')}Odśwież</button>${isWindow() ? '<button class="btn" data-act="openLogDir">Otwórz folder</button>' : ''}</div>
+    <div class="logs"><section class="card loglist" aria-label="Pliki logów">${items || '<div class="mut" style="padding:10px">brak logów</div>'}</section>
+    <section class="termcard logview" aria-label="Treść logu">
+      <div class="termbar"><b style="text-transform:capitalize">${esc(kn)}</b><span class="mut">${esc(U.logName)}</span><div class="grow"></div>${palSelect('out')}
+        ${names.length > 1 ? chip('', 'Wszystko') + names.map(n => chip(n, n)).join('') : ''}
+        <button class="btn sm ${U.logWarn ? 'on' : ''}" data-act="logWarn">Tylko ostrzeżenia i błędy</button>
+        ${!isWindow() && U.logName ? `<a class="btn sm" href="/log/${encodeURIComponent(U.logName)}" download>${I('dl', 's')}Pobierz</a>` : ''}</div>
+      <div class="term" data-key="${esc(U.logName)}">${shown.map((x, i) => lineHTML(x.l, i)).join('') || '<div class="ln c-dim">pusto</div>'}</div></section></div>`;
+}
+function openLog(name) { U.logName = name; U.logM = ''; call('readLog', { name }).then(t => { U.logText = t; render(); }).catch(e => toast(e.message)); }
+
+// ---------------------------------------------------------------- ustawienia
+// formularz ustawień: kopia powstaje dopiero przy pierwszej zmianie (wcześniej pokazujemy aktualne S.cfg),
+// więc po zapisie nie zostaje stara kopia, która udaje niezapisane zmiany
+const MASK = '••••••••', SECRETS = ['PveToken', 'NtfyToken', 'PushToken', 'PushUser'];
+const GROUPS = { m: ['Pve', 'Pbs', 'Extra', 'Exclude', 'Snapshot', 'Autoremove'], api: ['PveAPI', 'PveToken', 'PveNode', 'PvePin', 'BackupSto'] };
+function F() { return U.form || (U.form = Object.assign({}, S.cfg)); }
+function cfgDiff(keys) { const f = U.form; if (!f) return false; return (keys || Object.keys(f)).some(k => (f[k] ?? '') !== (S.cfg[k] ?? '')); }
+const notifyKeys = () => Object.keys(S.cfg).filter(k => /^(Sched|Notify|Ntfy|Push|PublicURL|TimeZone)/.test(k));
+function saveBtns(g) {
+  const d = cfgDiff(g === 'n' ? notifyKeys() : GROUPS[g]);
+  return `${d ? `<button class="btn" data-act="formReset" data-g="${g}">Cofnij zmiany</button>` : ''}<button class="btn go" data-act="saveCfg" ${d || (g === 'm' && S.firstRun) ? '' : 'disabled'}>Zapisz</button>`;
+}
+function viewSettings() {
+  if (U.form && !cfgDiff()) U.form = null;
+  const f = U.form || S.cfg, b = busy(), kj = S.job && (S.job.kind === 'key' || S.job.kind === 'prepare') ? S.job : null;
+  const inp = (k, lbl, hint, ph) => `<div class="field"><label for="f-${k}">${lbl}</label><input id="f-${k}" class="inp" data-act="form" data-k="${k}" value="${esc(f[k])}" placeholder="${esc(ph || '')}">${hint ? `<small>${hint}</small>` : ''}</div>`;
+  const lay = (v, t, d) => `<button class="lay ${(S.cfg.Layout || 'lista') === v ? 'on' : ''}" data-act="layout" data-v="${v}"><b>${t}</b><small>${d}</small></button>`;
+  const dirty = cfgDiff();
+  return `<div class="top"><h1>Ustawienia</h1><span class="mut" style="font-size:12.5px">${esc(S.cfgFile)}</span></div>
+    ${S.firstRun ? '<div class="banner info">Pierwsze uruchomienie – wpisz adres hosta Proxmox VE i zapisz. Potem w „Logowanie kluczem” dopisz klucz Baldura na każdej maszynie.</div>' : ''}
+    <div class="setgrid">
+    <section class="card col" style="gap:14px"><div class="lab">Maszyny</div><div class="form">
+      ${inp('Pve', 'Host Proxmox VE (ssh)', 'kontenery LXC aktualizowane są przez ten host – nie potrzebują własnych kluczy', 'np. root@pve1.example.com')}
+      ${inp('Pbs', 'Proxmox Backup Server', 'puste = bez PBS', 'np. root@pbs.example.com')}
+      ${inp('Extra', 'Inne hosty (Debian/Ubuntu)', 'po przecinku, np. admin@nas1.example.com', '')}
+      ${inp('Exclude', 'Pomijane kontenery', 'numery, np. 105,120', '')}
+    </div>
+    <div class="row" style="gap:28px">
+      <label class="switch"><input type="checkbox" data-act="formChk" data-k="Snapshot" ${f.Snapshot === '1' ? 'checked' : ''}> Snapshot kontenera przed aktualizacją</label>
+      <label class="switch"><input type="checkbox" data-act="formChk" data-k="Autoremove" ${f.Autoremove === '1' ? 'checked' : ''}> Sprzątanie (autoremove + autoclean)</label>
+    </div>
+    <div class="row"><div class="grow"></div>${saveBtns('m')}</div></section>
+    <section class="card col" style="gap:12px"><div class="lab">Język</div>
+    <div class="seg" style="margin:0;align-self:flex-start;flex-wrap:wrap">${(isWindow() ? [] : [['', 'jak w przeglądarce']]).concat(LANGS).map(([v, t]) => `<button class="${(isWindow() ? LANG : langPick()) === v ? 'on' : ''}" data-act="lang" data-v="${v}" ${v ? `data-nt lang="${v}"` : ''}>${t}</button>`).join('')}</div>
+    <div class="lab">Wygląd pulpitu</div>
+    <div class="layouts">${lay('lista', 'A · Lista maszyn', 'tabela z zaznaczaniem, podsumowanie na górze')}${lay('karty', 'B · Host i kontenery', 'karta PVE z kontenerami, PBS i hosty obok')}${lay('zadanie', 'C · Zadanie na żywo', 'kolejka i przebieg aktualizacji na pierwszym planie')}${lay('nabrzeze', 'D · Nabrzeże', 'domki z maszynami na górze, pod spodem lista jak w A')}</div>
+    <div class="lab">Nabrzeże (układ D)</div>
+    <div class="row" style="gap:10px 18px">
+      <label class="switch"><input type="checkbox" data-act="wxTog" data-k="${WXK.on}" ${wxOn() ? 'checked' : ''}> Tło z pogody i pory dnia</label>
+      <label class="switch"><input type="checkbox" data-act="wxTog" data-k="${WXK.net}" ${netOn() ? 'checked' : ''}> Ruch sieciowy (kropki)</label>
+      <label class="switch"><input type="checkbox" data-act="wxTog" data-k="${HOLK}" ${holOn() ? 'checked' : ''}> Akcenty okolicznościowe (święta, Nowy Rok, Wielkanoc, 3 maja, 11 listopada)</label>
+      <label class="row" style="gap:8px;font-size:13.5px">Urodziny <input class="inp mono" type="text" inputmode="numeric" maxlength="5" placeholder="DD.MM" data-act="bday" value="${esc(S.cfg.Birthday || '')}" style="width:84px;min-height:32px;text-align:center"></label>
+      ${wxOn() ? (() => { const l = wxJSON(WXK.loc), d = wxJSON(WXK.data); return `<button class="btn sm" data-act="wxLoc" ${U.wxAsking ? 'disabled' : ''}>${U.wxAsking ? spin : I('home', 's')}Położenie z tej przeglądarki</button><span class="mut" style="font-size:12.5px">${l && !l.no ? `${l.lat}, ${l.lon}${d && d.code != null ? ' · ' + WXNAME[wxKind(d.code)] + ', ' + Math.round(d.temp) + ' °C' : ''} · pogoda z Open-Meteo` : l ? 'brak zgody na położenie – tło tylko z pory dnia' : 'jeszcze nie pobrane'}</span>`; })() : ''}
+    </div>
+    <div class="lab">Czcionka</div>
+    <div class="fonts">${FONTS.map(([k, n, d]) => `<button class="lay fontopt ${font() === k ? 'on' : ''}" data-act="font" data-v="${k}" data-font="${k}"><b>${n}</b><span class="sample">Aktualizacja · zażółć gęślą jaźń · 0123456789</span><small>${d}</small></button>`).join('')}</div>
+    ${[['out', 'Kolory przebiegu i logów'], ['term', 'Kolory terminala']].map(([kind, lab]) => ['ciemny', 'jasny'].map(m => `<div class="lab">${lab} – tryb ${m === 'jasny' ? 'jasny' : 'ciemny'}${theme() === m ? ' <span class="pill ok" style="text-transform:none;letter-spacing:0;margin-left:6px">teraz włączony</span>' : ''}</div>${palPick(kind, m)}`).join('')).join('')}
+    <div class="mut" style="font-size:12.5px">Każdy tryb ma własne kolory – po przełączeniu motywu przebieg, logi i otwarte terminale zmieniają je od razu.</div>
+    <div class="lab">Wykresy</div>
+    <div class="seg" style="margin:0;align-self:flex-start">${[['1', 'z cieniowaniem'], ['0', 'same linie']].map(([v, t]) => `<button class="${shade() === v ? 'on' : ''}" data-act="shade" data-v="${v}">${t}</button>`).join('')}</div>
+    <div class="lab">Gęstość</div>
+    <div class="seg" style="margin:0;align-self:flex-start">${[['zwarta', 'Zwarta – więcej na ekranie'], ['normalna', 'Normalna – większe odstępy']].map(([v, t]) => `<button class="${dense() === v ? 'on' : ''}" data-act="dense" data-v="${v}">${t}</button>`).join('')}</div>
+    <div class="mut" style="font-size:12.5px">Wszystko tutaj zmienia się od razu, bez zapisywania; motyw (ciemny / jasny) – przełącznik w menu. ${isWindow() ? 'Zapamiętane w tym oknie.' : 'Każde urządzenie pamięta swoje.'}</div></section>
+    ${viewAPI(f)}
+    ${viewNotify(f)}
+    <section class="card col"><div class="row"><div class="lab">Logowanie kluczem</div><div class="grow"></div><button class="btn sm" data-act="testKeys" ${b ? 'disabled' : ''}>${I('key', 's')}Sprawdź wszystkie</button></div>
+      ${S.targets.map(t => { const k = S.keyOk[t], fp = (S.hostKeys || {})[t]; return `<div class="row" data-key="${esc(t)}"><span class="mono">${esc(t)}</span>${fp ? `<span class="mut mono" style="font-size:11.5px" title="odcisk klucza serwera – porównaj na serwerze: ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub">${esc(fp)}</span>` : ''}<div class="grow"></div>${k === 'ok' ? `<span class="pill ok">${I('check')}klucz działa</span>` : k ? `<span class="pill sec" style="white-space:normal;height:auto;padding:4px 9px">${esc(k)}</span>` : '<span class="pill ghost">nie sprawdzano</span>'}
+        ${k !== 'ok' ? `<button class="btn sm" data-act="keyDlg" data-t="${esc(t)}" ${b ? 'disabled' : ''}>Skonfiguruj…</button>` : ''}
+        ${!/^root@/.test(t) ? `<button class="btn sm" data-act="prepDlg" data-t="${esc(t)}" ${b ? 'disabled' : ''}>Przygotuj host…</button>` : ''}</div>`; }).join('')}
+      <div class="mut" style="font-size:13px">Klucz bierze z ${esc(S.sshDir)} (id_ed25519, id_ecdsa, id_rsa)${isWindow() ? ' albo z usługi ssh-agent' : ''}. „Skonfiguruj” loguje się raz hasłem i dopisuje klucz na hoście. „Przygotuj host” – dla zwykłego użytkownika dopisuje regułę sudo bez hasła tylko dla apt-get.</div>
+      ${S.pubKey ? `<div class="field"><label for="pubkey">Klucz publiczny Baldura${isWeb() ? ' (na ' + esc(S.selfHost) + ')' : ''} – do ręcznego dopisania w ~/.ssh/authorized_keys</label><div class="row"><input id="pubkey" class="inp mono grow" readonly value="${esc(S.pubKey)}" style="font-size:12px"><button class="btn sm" data-act="copyKey">${I('copy', 's')}Kopiuj</button></div></div>` : ''}
+      ${kj ? `<div class="banner ${kj.running ? 'info' : kj.ok ? 'okb' : 'badb'}"><span>${kj.running ? spin + ' ' : ''}${esc(kj.title)}${kj.result ? ': ' + esc(kj.result) : ''}</span></div>${kj.lines.length ? `<div class="term box">${kj.lines.map(lineHTML).join('')}</div>` : ''}` : ''}
+    </section>
+    ${isWeb() ? viewAccess() : ''}
+    </div>
+    ${dirty ? `<div class="savebar"><span>${I('save', 's')}Niezapisane zmiany w ustawieniach</span><div class="grow"></div><button class="btn" data-act="formReset">Cofnij</button><button class="btn go" data-act="saveCfg">Zapisz</button></div>` : ''}`;
+}
+
+// ---------------------------------------------------------------- ustawienia: API Proxmoxa
+function viewAPI(f) {
+  // token widać podczas wpisywania; zapisany wraca z serwera jako kropki
+  const inp = (k, lbl, hint, ph) => `<div class="field"><label for="f-${k}">${lbl}</label><input id="f-${k}" class="inp mono" type="text" data-act="form" data-k="${k}" value="${esc(f[k] || '')}" placeholder="${esc(ph || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true">${hint ? `<small>${hint}</small>` : ''}</div>`;
+  const t = U.apiTest;
+  return `<section class="card col" style="gap:16px"><div class="row"><div class="lab">Proxmox API</div><span class="mut" style="font-size:12.5px">historia z Proxmoxa, zasilanie, migawki i backupy maszyn – aktualizacje dalej przez SSH</span></div>
+    <div class="form">
+      ${inp('PveAPI', 'Adres API', 'puste = ' + esc(S.apiURL || 'host PVE z pola wyżej, port 8006'), 'puste = ' + (S.apiURL || 'https://…:8006'))}
+      ${inp('PveToken', 'Token API', 'Centrum danych → Uprawnienia → Tokeny API; format uzytkownik@pve!nazwa=sekret. Zapisany pokazuje się jako kropki.', 'np. baldur@pve!baldur=sekret')}
+      ${inp('PveNode', 'Węzeł', 'puste = nazwa hosta PVE', 'puste = nazwa hosta PVE')}
+      ${inp('BackupSto', 'Magazyn na ręczne backupy', 'puste = pbs', 'puste = pbs')}
+    </div>
+    ${f.PvePin ? `<div class="row" style="font-size:12.5px"><span class="pill ok">${I('check')}certyfikat przypięty</span><span class="mono mut" style="font-size:11px;word-break:break-all">${esc(f.PvePin)}</span><button class="btn sm" data-act="formSet" data-k="PvePin" data-v="">Zapomnij</button></div>` : ''}
+    ${t && t.cert ? `<div class="banner"><div class="col" style="gap:6px"><b>Certyfikat Proxmoxa nie jest zaufany (${esc(t.why)}).</b><span style="font-size:12.5px">Porównaj odcisk z tym w Proxmoxie (Węzeł → System → Certyfikaty, kolumna odcisk) i zatwierdź, jeśli się zgadza:</span><span class="mono" style="font-size:11.5px;word-break:break-all">${esc(t.cert)}</span></div><div class="grow"></div><button class="btn" data-act="trustCert" data-v="${esc(t.cert)}">Zaufaj temu certyfikatowi</button></div>` : ''}
+    ${t && t.version ? `<div class="banner okb"><span>Połączono: Proxmox VE ${esc(t.version)}${t.perms && t.perms.length ? ' · uprawnienia do maszyn: ' + esc(t.perms.sort().join(', ')) : ' · token nie widzi uprawnień do /vms – nada się tylko do odczytu albo wcale'}</span></div>` : ''}
+    ${t && t.err ? `<div class="banner badb">${esc(t.err)}</div>` : ''}
+    ${U.apiHelp ? `<div class="term box" style="max-height:none;font-size:12px">${esc(`# na hoście Proxmox VE (raz) – użytkownik i token tylko z potrzebnymi uprawnieniami
+pveum user add baldur@pve --comment "Baldur"
+pveum role add Baldur --privs "VM.Audit,VM.PowerMgmt,VM.Snapshot,VM.Snapshot.Rollback,VM.Backup,Datastore.Audit,Datastore.AllocateSpace,Sys.Audit"
+pveum acl modify / --users baldur@pve --roles Baldur
+pveum user token add baldur@pve baldur --privsep 0
+# skopiuj „value” – to sekret; w Baldurze: baldur@pve!baldur=SEKRET`).split('\n').map(l => `<div class="ln">${l || ' '}</div>`).join('')}</div>` : ''}
+    <div class="row"><button class="btn sm" data-act="apiHelp">${U.apiHelp ? 'Schowaj' : 'Jak założyć token'}</button><div class="grow"></div>
+      <button class="btn" data-act="testAPI" ${f.PveToken && !U.apiTesting ? '' : 'disabled'}>${U.apiTesting ? spin : I('search')}Sprawdź połączenie</button>
+      ${saveBtns('api')}</div>
+  </section>`;
+}
+
+let tzCache = '';
+function tzNames() { if (!tzCache) { try { tzCache = Intl.supportedValuesOf('timeZone').map(z => `<option value="${z}">`).join(''); } catch (_) { tzCache = ' '; } } return tzCache; }
+// harmonogram i powiadomienia – pola należą do tego samego formularza co adresy (jeden przycisk Zapisz)
+function viewNotify(f) {
+  const inp = (k, lbl, hint, ph, type = 'text') => `<div class="field"><label for="f-${k}">${lbl}</label><input id="f-${k}" class="inp ${type === 'url' ? 'mono' : ''}" type="${type === 'url' ? 'text' : type}" data-act="form" data-k="${k}" value="${esc(f[k] || '')}" placeholder="${esc(ph || '')}" autocomplete="off" spellcheck="false">${hint ? `<small>${hint}</small>` : ''}</div>`;
+  const seg = (k, v, t) => `<button class="${(f[k] || '') === v ? 'on' : ''}" data-act="formSet" data-k="${k}" data-v="${v}">${t}</button>`;
+  const anyN = f.NotifyHA || f.NotifyNtfy || f.PushUser || f.PushToken;
+  return `<section class="card col" style="gap:16px"><div class="lab">Harmonogram i powiadomienia</div>
+    <div class="row" style="gap:18px;align-items:flex-end">
+      <label class="switch"><input type="checkbox" data-act="formChk" data-k="SchedOn" ${f.SchedOn === '1' ? 'checked' : ''}> Sprawdzaj codziennie o</label>
+      <input class="inp mono" type="text" inputmode="numeric" maxlength="5" placeholder="04:00" data-act="form" data-k="SchedAt" value="${esc(f.SchedAt || '04:00')}" style="width:84px;text-align:center" aria-label="Godzina sprawdzania (GG:MM)">
+      <span class="mut" style="font-size:12.5px">czas serwera: ${esc(S.serverTime || '')} (${esc(S.serverTZ || '')}) · samo sprawdzenie, niczego nie aktualizuje · po restarcie Baldura nadrabia dzisiejsze, jeśli przegapił</span>
+    </div>
+    <div class="form"><div class="field"><label for="f-TimeZone">Strefa czasowa Baldura</label><input id="f-TimeZone" class="inp" list="tzlist" data-act="form" data-k="TimeZone" value="${esc(f.TimeZone || '')}" placeholder="${isWindow() ? 'jak w systemie' : 'np. Europe/Berlin'}" autocomplete="off" spellcheck="false"><datalist id="tzlist">${tzNames()}</datalist><small>godziny w logach, historii i harmonogramie</small></div>${isWindow() ? '' : `<div class="field"><label for="nlang">Język powiadomień</label><select id="nlang" class="inp" data-act="nlang" data-nt>${LANGS.map(([v, t]) => `<option value="${v}" ${(S.cfg.Lang || LANG) === v ? 'selected' : ''}>${t}</option>`).join('')}</select><small>ntfy, Pushover i Home Assistant</small></div>`}</div>
+    <div class="form">
+      ${inp('NotifyHA', 'Home Assistant – webhook', 'http://ADRES_HA:8123/api/webhook/baldur – w HA automatyzacja z wyzwalaczem „Webhook”', 'np. http://homeassistant.local:8123/api/webhook/baldur', 'url')}
+      ${inp('NotifyNtfy', 'ntfy – temat', 'https://ntfy.sh/twoj-tajny-temat albo własny serwer ntfy', 'np. https://ntfy.sh/baldur-…', 'url')}
+      ${inp('NtfyToken', 'ntfy – token (opcjonalnie)', 'tylko dla tematów z dostępem na token', 'tk_…', 'password')}
+      ${inp('PushUser', 'Pushover – klucz użytkownika', 'pushover.net po zalogowaniu: „Your User Key”', 'u…', 'password')}
+      ${inp('PushToken', 'Pushover – token aplikacji', 'pushover.net → Create an Application/API Token (np. „Baldur”)', 'a…', 'password')}
+      ${inp('PublicURL', 'Adres Baldura', 'kliknięcie w powiadomienie otwiera tę stronę', 'np. https://baldur.example.com', 'url')}
+    </div>
+    <div class="row" style="gap:18px">
+      <span class="mut" style="font-size:13px">Po sprawdzeniu z harmonogramu:</span>
+      <div class="seg" style="margin:0">${seg('NotifyMode', 'zmiany', 'gdy jest coś do zrobienia')}${seg('NotifyMode', 'zawsze', 'zawsze')}</div>
+      <label class="switch"><input type="checkbox" data-act="formChk" data-k="NotifyJobs" ${f.NotifyJobs === '1' ? 'checked' : ''}> też po aktualizacji, instalacji, narzędziu i restarcie</label>
+      ${isWeb() ? `<label class="switch"><input type="checkbox" data-act="termNote" ${f.NotifyTerm !== '0' ? 'checked' : ''}> przy otwarciu terminala (z adresem IP)</label>` : ''}
+    </div>
+    ${U.haHelp ? `<div class="term box" style="max-height:none;font-size:12px">${esc(`# Home Assistant → Ustawienia → Automatyzacje → Nowa → Edytuj w YAML
+alias: Baldur – powiadomienie
+triggers:
+  - trigger: webhook
+    webhook_id: baldur
+    allowed_methods: [POST]
+    local_only: true
+actions:
+  - action: notify.mobile_app_TWOJ_TELEFON
+    data:
+      title: "{{ trigger.json.title }}"
+      message: "{{ trigger.json.message }}"
+      data:
+        clickAction: "{{ trigger.json.url }}"
+        url: "{{ trigger.json.url }}"`).split('\n').map(l => `<div class="ln">${l || ' '}</div>`).join('')}</div>` : ''}
+    <div class="row"><button class="btn sm" data-act="haHelp">${U.haHelp ? 'Schowaj' : 'Pokaż'} automatyzację dla Home Assistant</button><div class="grow"></div>
+      <button class="btn" data-act="testNotify" ${anyN && !U.testing ? '' : 'disabled'}>${U.testing ? spin : I('ul')}Wyślij próbę</button>
+      ${saveBtns('n')}</div>
+  </section>`;
+}
+
+function viewAccess() {
+  if (!U.sessLoaded) { U.sessLoaded = true; call('sessions').then(l => { U.sessions = l || []; render(); }).catch(() => {}); }
+  const p = U.pw || (U.pw = { old: '', nw: '', nw2: '' });
+  const okPw = p.old && p.nw.length >= 8 && p.nw === p.nw2;
+  return `<section class="card col"><div class="lab">Dostęp</div>
+    <div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div class="field"><label for="pw-old">Obecne hasło</label><input id="pw-old" class="inp" type="password" data-act="pw" data-k="old" autocomplete="current-password"></div>
+      <div class="field"><label for="pw-new">Nowe hasło</label><input id="pw-new" class="inp" type="password" data-act="pw" data-k="nw" autocomplete="new-password"><small>co najmniej 8 znaków</small></div>
+      <div class="field"><label for="pw-new2">Powtórz nowe</label><input id="pw-new2" class="inp" type="password" data-act="pw" data-k="nw2" autocomplete="new-password"></div>
+    </div>
+    <div class="row"><span class="mut" style="font-size:13px">Po zmianie hasła inne urządzenia zostaną wylogowane.</span><div class="grow"></div><button class="btn" data-act="changePw" ${okPw ? '' : 'disabled'}>Zmień hasło</button></div>
+    <div class="lab" style="margin-top:6px">Zalogowane urządzenia</div>
+    ${(U.sessions || []).map(x => `<div class="row" style="font-size:13px" data-key="${esc(x.id)}">${x.host ? `<b>${esc(x.host.split('.')[0])}</b>` : ''}<span class="mono${x.host ? ' mut' : ''}" title="${esc(x.host || '')}">${esc(x.ip)}</span><span class="mut" title="${esc(x.agent)}">${esc(uaShort(x.agent))}</span><div class="grow"></div>${x.current ? '<span class="pill ok">to urządzenie</span>' : `<span class="mut">ostatnio ${ago(x.lastSeen)}</span><button class="btn sm" data-act="revoke" data-v="${esc(x.id)}">Wyloguj</button>`}</div>`).join('') || '<div class="mut">–</div>'}
+    ${(U.sessions || []).length > 1 ? '<div class="row"><div class="grow"></div><button class="btn sm" data-act="revoke" data-v="*">Wyloguj wszystkie inne</button></div>' : ''}
+  </section>${viewTOTP()}`;
+}
+// kod z aplikacji (Google Authenticator itp.) jako drugi składnik logowania
+function tfLoad() { call('totpInfo').then(r => { U.tfInfo = r; render(); }).catch(() => {}); }
+function viewTOTP() {
+  if (!U.tfInfo) { if (!U.tfAsked) { U.tfAsked = true; tfLoad(); } return ''; }
+  const i = U.tfInfo, t = U.tf || {};
+  const pwc = (btn, act) => `<div class="form" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">
+      <div class="field"><label for="tf-pass">Hasło do Baldura</label><input id="tf-pass" class="inp" type="password" autocomplete="current-password"></div>
+      <div class="field"><label for="tf-code">Kod z aplikacji</label><input id="tf-code" class="inp mono" inputmode="numeric" autocomplete="one-time-code" placeholder="123456"></div></div>
+    ${t.err ? `<div class="bad" style="font-size:13px">${esc(t.err)}</div>` : ''}
+    <div class="row"><div class="grow"></div><button class="btn ${act === 'tfEnable' ? 'go' : 'danger'}" data-act="${act}" ${t.busy ? 'disabled' : ''}>${t.busy ? spin : ''}${btn}</button></div>`;
+  let body;
+  if (t.rec) body = `<div class="banner okb">Włączone ✓ – inne urządzenia zostały wylogowane i przy następnym logowaniu poproszą o kod.</div>
+    <div class="col" style="gap:6px"><b>Kody zapasowe – zapisz je teraz, drugi raz się nie pokażą</b><div class="mut" style="font-size:12.5px">Każdy działa raz, zamiast kodu z aplikacji (np. gdy zgubisz telefon).</div>
+    <div class="reccodes mono">${t.rec.map(esc).join('<br>')}</div><div class="row"><button class="btn sm" data-act="tfCopy">${I('copy', 's')}Kopiuj</button><button class="btn sm" data-act="tfDone">Zapisałem</button></div></div>`;
+  else if (t.qr) body = `<div class="row" style="align-items:flex-start;gap:18px;flex-wrap:wrap"><img class="tfqr" src="${t.qr}" alt="kod QR do aplikacji uwierzytelniającej">
+    <div class="col" style="gap:8px;flex:1;min-width:260px"><div style="font-size:13px">1. W Google Authenticator (albo Aegis, 1Password, Bitwarden) dodaj konto skanując kod QR.</div>
+      <div style="font-size:13px">Nie możesz zeskanować? Wpisz ręcznie klucz:</div><div class="mono" style="font-size:13px;word-break:break-all;user-select:all">${esc(t.secret.replace(/(.{4})/g, '$1 ').trim())}</div>
+      <div style="font-size:13px">2. Wpisz hasło i 6 cyfr, które pokazuje aplikacja.</div>${pwc('Włącz kod z aplikacji', 'tfEnable')}
+      <button class="btn sm" style="align-self:flex-start" data-act="tfCancel">Anuluj</button></div></div>`;
+  else if (i.on) body = `<div class="row"><span class="pill ok">${I('check')}włączone</span><span class="mut" style="font-size:13px">logowanie i otwieranie terminala wymagają kodu z aplikacji · kodów zapasowych zostało: ${i.recovery}</span></div>
+    ${t.off ? pwc('Wyłącz kod z aplikacji', 'tfDisable') : '<div class="row"><div class="grow"></div><button class="btn sm" data-act="tfOff">Wyłącz…</button></div>'}`;
+  else body = `<div class="row"><span class="mut" style="font-size:13px">Poza hasłem logowanie będzie wymagało 6 cyfr z aplikacji w telefonie (zmieniają się co 30 s). Dotyczy też otwierania terminala.</span><div class="grow"></div><button class="btn go" data-act="tfBegin" ${t.busy ? 'disabled' : ''}>${I('shield')}Włącz…</button></div>`;
+  return `<section class="card col"><div class="lab">Kod z aplikacji (Google Authenticator)</div>${body}
+    <div class="mut" style="font-size:12px">Zgubiony telefon i kody zapasowe? Na serwerze: <span class="mono">runuser -u baldur -- env HOME=/var/lib/baldur BALDUR_HOME=/var/lib/baldur baldur 2fa-off</span></div></section>`;
+}
+async function tfAct(kind) {
+  const t = U.tf || (U.tf = {});
+  const v = id => { const x = document.getElementById(id); return x ? x.value : ''; };
+  const pass = v('tf-pass'), code = v('tf-code');
+  t.busy = true; t.err = ''; render();
+  try {
+    if (kind === 'begin') { const r = await call('totpBegin'); Object.assign(t, { qr: r.qr, secret: r.secret }); }
+    if (kind === 'enable') { const rec = await call('totpEnable', { password: pass, code }); U.tf = { rec }; U.sessLoaded = false; tfLoad(); }
+    if (kind === 'disable') { await call('totpDisable', { password: pass, code }); U.tf = {}; tfLoad(); toast('Kod z aplikacji wyłączony', true); }
+  } catch (e) { t.err = e.message; }
+  if (U.tf) U.tf.busy = false;
+  render();
+}
+
+// ---------------------------------------------------------------- o programie
+function viewAbout() {
+  const self = S.self || {};
+  return `<section class="card" style="padding:34px"><div class="about"><img src="${IMG.logo}" alt="Baldur – zarządzanie serwerami">
+    <div class="col" style="gap:16px"><div class="brand" style="padding:0">${word().replace(/class="word/g, 'style="height:44px" class="word')}</div>
+      <div class="row"><span class="pill acc big">wersja ${esc(S.version)}</span>${isWeb() ? `<span class="pill ghost big">${esc(S.selfHost)} · Linux</span>` : isWindow() ? '<span class="pill ghost big">Windows · okno</span>' : '<span class="pill ghost big">podgląd</span>'}</div>
+      <div style="color:var(--tx2);max-width:600px;line-height:1.6">Aktualizacje po SSH: host Proxmox VE, Proxmox Backup Server, kontenery LXC i inne maszyny z Debianem lub Ubuntu. Najjaśniejszy z bogów, którego nic nie mogło zranić – pilnuje, żeby serwery były zdrowe.</div>
+      ${isWeb() ? `<div class="col" style="gap:8px"><div class="row"><button class="btn" data-act="pickFile" ${self.can ? '' : 'disabled'}>${I('ul')}Wgraj nową wersję…</button><span class="mut" style="font-size:12.5px">${self.can ? 'albo upuść paczkę baldur-server-*.tar.gz w dowolnym miejscu okna' : esc(self.why || '')}</span></div>
+        <input id="upfile" type="file" accept=".gz,.tgz,application/gzip" hidden data-act="upfile"></div>` : ''}
+      <div class="row"><button class="btn" data-act="repOpen">${I('bug')}Zgłoś błąd…</button><span class="mut" style="font-size:12.5px">przygotuje raport z ukrytymi nazwami, adresami i hasłami; Baldur sam niczego nie wysyła</span></div>
+      <div class="col mut" style="font-size:12.5px;gap:3px"><span>Ultima Tytus Łukaszewicz (Blåøyne) · licencja MIT</span><span><a href="${esc(S.repo)}" target="_blank" rel="noopener" data-act="repo">${esc(S.repo.replace('https://', ''))}</a></span><span>ustawienia: ${esc(S.cfgFile)}</span><span>logi: ${esc(S.logDir)}</span></div>
+    </div></div></section>
+    <section class="card col" style="gap:4px;max-width:960px" aria-label="Dziennik zmian"><h2 style="margin:0 0 6px;font-size:19px">Dziennik zmian</h2>${changelog()}</section>`;
+}
+
+// dziennik zmian (CHANGELOG.pl.md po polsku, CHANGELOG.md w pozostałych językach): „## wersja · data” i „- punkt”
+const chgOf = i => (LANG === 'pl' ? i.changesPl : i.changes) || i.changes || i.changesPl || [];
+function changelog() {
+  const out = [];
+  let n = 0;
+  for (const l of (LANG === 'pl' ? ZMIANY : CHANGELOG).split('\n')) {
+    const h = /^##\s+(\S+)\s*(?:·\s*(.*))?$/.exec(l);
+    if (h) {
+      if (n) out.push('</ul></div>');
+      n++;
+      const cur = h[1] === S.version || h[1] + '.0' === S.version;
+      out.push(`<div class="chg ${n > 3 && !U.allChanges ? 'old' : ''}"><div class="row" style="gap:8px;margin-top:${n > 1 ? 12 : 0}px"><span class="pill ${cur ? 'acc' : 'ghost'} big mono">${esc(h[1])}</span><span class="mut" style="font-size:12.5px">${esc(h[2] || '')}</span>${cur ? '<span class="pill ok">ta wersja</span>' : ''}</div><ul>`);
+    } else if (/^-\s+/.test(l)) out.push(`<li data-nt>${esc(l.replace(/^-\s+/, ''))}</li>`);
+  }
+  if (n) out.push('</ul></div>');
+  if (n > 3) out.push(`<div><button class="btn sm" data-act="allChanges">${U.allChanges ? 'Pokaż mniej' : 'Wszystkie wersje (' + n + ')'}</button></div>`);
+  return out.join('');
+}
+
+// ---------------------------------------------------------------- aktualizacja Baldura (upuszczenie paczki)
+function dropOverlay() {
+  const ok = isWeb() && S.self && S.self.can;
+  return `<div class="drop">${I('dl')}<h2>${ok ? 'Upuść, żeby zaktualizować Baldura' : 'Tu nie można zaktualizować Baldura'}</h2>
+    <div class="mut" style="max-width:520px">${ok ? 'Paczka <span class="mono acc">baldur-server-*.tar.gz</span>. Baldur sprawdzi ją, zanim cokolwiek podmieni.' : isWeb() ? esc((S.self && S.self.why) || '') : 'Okno na Windows aktualizuje się nowym plikiem exe – samoaktualizacja jest w wersji na serwerze.'}</div></div>`;
+}
+function uploadFile(f) {
+  if (!f) return;
+  if (!isWeb()) { toast('Samoaktualizacja działa w wersji na serwerze.'); return; }
+  if (!(S.self && S.self.can)) { toast((S.self && S.self.why) || 'Ta instalacja nie aktualizuje się sama.'); return; }
+  if (!/\.(tar\.gz|tgz)$/i.test(f.name)) { toast('To nie paczka baldur-server-…-linux-amd64.tar.gz'); return; }
+  if (busy()) { toast('Trwa zadanie – wgraj nową wersję, gdy się skończy.'); return; }
+  U.modal = { type: 'update', phase: 'upload', name: f.name, size: f.size };
+  render();
+  fetch('/upload', { method: 'POST', headers: { 'X-Baldur': '1', 'X-Name': /^[\x20-\x7e]+$/.test(f.name) ? f.name : 'paczka.tar.gz', 'Content-Type': 'application/gzip' }, body: f, credentials: 'same-origin' })
+    .then(r => r.json()).then(r => {
+      if (r.login) { location.href = '/login'; return; }
+      if (!U.modal || U.modal.type !== 'update') return;
+      if (r.error) U.modal = { type: 'update', phase: 'error', name: f.name, err: r.error };
+      else U.modal = { type: 'update', phase: 'ready', name: f.name, info: r.result };
+      render();
+    }).catch(e => { U.modal = { type: 'update', phase: 'error', name: f.name, err: e.message || String(e) }; render(); });
+}
+function updateModal(m) {
+  const head = `<h2>${m.phase === 'apply' ? 'Aktualizuję Baldura…' : 'Zaktualizować Baldura?'}</h2>`;
+  if (m.phase === 'upload') return `${head}<div class="row">${spin}<span>Wysyłam i sprawdzam ${esc(m.name)} (${(m.size / 1e6).toFixed(1)} MB)…</span></div>`;
+  if (m.phase === 'error') return `${head}<div class="banner badb">${esc(m.err)}</div><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Zamknij</button></div>`;
+  const i = m.info;
+  if (m.phase === 'apply') return `${head}<div class="row">${spin}<span>Baldur ${esc(i.version)} uruchamia się – strona wróci sama za kilka sekund.</span></div>${m.slow ? '<div class="banner">Trwa to dłużej niż zwykle. Jeśli nowa wersja nie wstanie, Baldur sam wróci do poprzedniej (po 3 próbach). Na serwerze: <span class="mono">journalctl -u baldur -n 50</span></div>' : ''}`;
+  return `${head}<div class="row"><span class="pill ghost big mono">${esc(i.current)}</span>${I('back', 's').replace('class="i s"', 'class="i s" style="transform:scaleX(-1)"')}<span class="pill ${i.newer ? 'ok' : 'sec'} big mono">${esc(i.version)}</span></div>
+    ${(chgOf(i)).length ? `<div class="col wnwrap" style="gap:6px"><div class="lab">Co nowego</div><div class="whatsnew">${chgOf(i).map(c => `<div class="chg"><div class="row" style="gap:8px"><span class="pill acc mono">${esc(c.version)}</span><span class="mut" style="font-size:12px">${esc(c.date)}</span></div><ul>${c.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div></div>` : ''}
+    <div class="checks">${i.checks.map(c => `<div class="${/STARSZA|ta sama/.test(c) ? 'sec' : 'ok'}">${/STARSZA|ta sama/.test(c) ? '!' : '✓'} ${esc(c)}</div>`).join('')}<div class="ok">✓ nic teraz nie trwa (sprawdzanie, aktualizacja, restart)</div></div>
+    <div class="banner info" style="font-size:13px">Baldur podmieni program i uruchomi się od nowa – strona zniknie na kilka sekund i wróci sama. Poprzednia wersja zostaje obok jako zapas; gdyby nowa nie wstała, wraca stara.</div>
+    <div class="mut" style="font-size:12.5px">Konto, klucz SSH, ustawienia i logi zostają.</div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="discardUpdate">Anuluj</button><button class="btn go" data-act="applyUpdate" ${busy() ? 'disabled' : ''}>${i.newer ? 'Zaktualizuj do ' + esc(i.version) : 'Podmień mimo to'}</button></div>`;
+}
+
+// ---------------------------------------------------------------- okna dialogowe
+// ---------------------------------------------------------------- raport błędu
+const REPHEAD = () => T('### Co się stało') + '\n', REPHINT = () => T('(opisz: co robiłeś, co miało być, co wyszło)');
+function repOpen() {
+  const j = S.job;
+  U.toast = null; U.more = false;
+  U.modal = { type: 'report', log: !!(j && !j.running && !j.ok), text: '', busy: true };
+  repLoad();
+}
+function repLoad() {
+  const m = U.modal, t = repText(); // przed rysowaniem: opis wpisany przez użytkownika
+  m.busy = true; m.err = ''; render();
+  const errs = errList().map(e => `${new Date(e.t).toLocaleString('pl-PL')} ${e.v} ${e.w}: ${e.m}${e.n > 1 ? ` (×${e.n})` : ''}`);
+  // opis zostaje przy zmianie „dołącz log”
+  const i = t.indexOf('\n### ', 1), own = t.startsWith(REPHEAD()) ? t.slice(REPHEAD().length, i < 0 ? undefined : i).trim() : '';
+  rawCall('report', { report: { browser: navigator.userAgent, screen: `${U.view} · ${innerWidth}×${innerHeight} · ${theme()}`, errors: errs, log: m.log } })
+    .then(r => { if (U.modal === m) m.text = REPHEAD() + '\n' + (own || REPHINT()) + '\n\n' + Tlines(r); }).catch(e => { m.err = e.message || String(e); })
+    .finally(() => { m.busy = false; render(); const x = document.getElementById('reptext'); if (x && U.modal === m) { x.value = m.text; const a = m.text.indexOf(REPHINT()); if (a >= 0) { x.focus(); x.setSelectionRange(a, a + REPHINT().length); } x.scrollTop = 0; } });
+}
+const repText = () => (document.getElementById('reptext') || {}).value || '';
+function openRepo(path) { if (isWindow()) call('openRepo', { name: path }).catch(e => toast(e.message)); else window.open(S.repo + path, '_blank', 'noopener'); }
+function repCopy() {
+  const x = document.getElementById('reptext');
+  const old = () => { x.select(); document.execCommand('copy'); };
+  (navigator.clipboard ? navigator.clipboard.writeText(x.value) : Promise.reject()).catch(old).then(() => toast('Raport skopiowany ✓', true));
+}
+function repSave() {
+  const u = URL.createObjectURL(new Blob([repText()], { type: 'text/plain;charset=utf-8' })), a = document.createElement('a');
+  a.href = u; a.download = `baldur-raport-${S.version}.txt`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+}
+function reportModal(m) {
+  return `<div class="modal-bg"><section class="modal rep" role="dialog" aria-label="Zgłoś błąd"><h2>Zgłoś błąd</h2>
+    <div class="mut" style="font-size:13px">Nazwy maszyn, domeny, adresy i użytkownicy są zamienieni na znaczniki (host-1, ip-1…), a hasła, tokeny i klucze usunięte. <b>Przeczytaj raport, zanim go komuś przekażesz</b> – automat może czegoś nie rozpoznać. Możesz go tu poprawić. Zgłoszenia na GitHubie są publiczne; Baldur otworzy formularz, a raport wkleisz sam.</div>
+    ${m.err ? `<div class="banner badb">${esc(m.err)}</div>` : ''}
+    <textarea id="reptext" class="inp mono" data-act="repText" spellcheck="false" aria-label="Treść raportu" ${m.busy ? 'readonly' : ''}></textarea>
+    <div class="row">${S.job ? `<label class="switch"><input type="checkbox" data-act="repLog" ${m.log ? 'checked' : ''} ${m.busy ? 'disabled' : ''}> Dołącz log ostatniego zadania</label>` : ''}${m.busy ? spin : ''}<div class="grow"></div>
+      <button class="btn" data-act="close">Zamknij</button><button class="btn" data-act="repSave" ${m.text ? '' : 'disabled'}>${I('save')}Zapisz do pliku</button><button class="btn" data-act="repCopy" ${m.text ? '' : 'disabled'}>${I('copy')}Kopiuj raport</button><button class="btn go" data-act="repGit" ${m.text ? '' : 'disabled'}>Kopiuj i otwórz GitHub</button></div></section></div>`;
+}
+function modal() {
+  const m = U.modal;
+  if (m.type === 'report') return reportModal(m);
+  if (m.type === 'gact') return gactModal(m);
+  if (m.type === 'elevate') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Potwierdź hasło" style="max-width:440px"><h2>${I('term')} Terminal – potwierdź hasło</h2>
+      <div class="mut" style="font-size:13px">Terminal daje roota na ${esc(m.title || 'maszynie')}. Wpisz hasło do Baldura – przez 15 minut kolejne terminale z tego urządzenia otworzą się bez pytania.</div>
+      <input id="elevpw" class="inp" type="password" autocomplete="current-password" aria-label="Hasło do Baldura" placeholder="hasło" autofocus>
+      ${U.tfInfo && U.tfInfo.on ? '<input id="elevcode" class="inp mono" inputmode="numeric" autocomplete="one-time-code" aria-label="Kod z aplikacji" placeholder="kod z aplikacji (6 cyfr)">' : ''}
+      ${m.err ? `<div class="bad" style="font-size:13px">${esc(m.err)}</div>` : ''}
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn go" data-act="elevate" ${m.busy ? 'disabled' : ''}>${m.busy ? spin : I('check')}Otwórz terminal</button></div></section></div>`;
+  if (m.type === 'update') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Aktualizacja Baldura">${updateModal(m)}</section></div>`;
+  if (m.type === 'ctopts') {
+    const risks = m.changes.filter(c => c.risk), rs = m.changes.some(c => c.restart);
+    return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Opcje"><h2>${m.node ? `Zapisać opcje hosta ${esc(m.name)}?` : `Zapisać opcje CT ${esc(m.id)} ${esc(m.name)}?`}</h2>
+      ${m.changes.length ? `<div class="lgrid" style="grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)">${m.changes.map(c => `<div class="lrow" data-key="${esc(c.name)}"><b>${esc(c.name)}</b><span class="mut" style="white-space:normal">${esc(c.old)}</span><span class="mut">→</span><span style="white-space:normal">${esc(c.new)}${c.restart ? ' <span class="pill sec">po restarcie</span>' : ''}</span></div>`).join('')}</div>` : '<div class="mut">Nic się nie zmienia.</div>'}
+      ${risks.map(c => `<div class="banner"><span><b>${esc(c.name)}:</b> ${esc(c.risk)}</span></div>`).join('')}
+      ${rs ? '<div class="mut" style="font-size:12.5px">Pozycje „po restarcie” Proxmox zapisze od razu, ale kontener zobaczy je dopiero po restarcie – Baldur sam go nie restartuje.</div>' : ''}
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close" ${m.busy ? 'disabled' : ''}>Anuluj</button><button class="btn go" data-act="${m.node ? 'noApply' : 'ctApply'}" ${m.busy || !m.changes.length ? 'disabled' : ''}>${m.busy ? spin : I('check')}Zapisz</button></div></section></div>`;
+  }
+  if (m.type === 'upgrade') {
+    const list = upgradable().filter(x => m.keys.includes(x.key));
+    const order = { CT: 0, HOST: 1, PBS: 2, PVE: 3 };
+    list.sort((a, b) => order[a.kind] - order[b.kind]);
+    return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Aktualizacja"><h2>Zaktualizować ${mach(list.length)}?</h2>
+      <div class="col" style="gap:7px">${list.map((x, i) => `<div class="row" data-key="${esc(x.key)}"><span class="mut mono">${i + 1}</span>${kindPill(x)}<b class="grow">${esc(x.name)}</b>${statePills(x)}</div>`).join('')}</div>
+      <div class="mut" style="font-size:13px">Kolejność: kontenery → inne hosty → PBS → host PVE.${S.cfg.Snapshot === '1' ? ' Przed każdym kontenerem snapshot (jeśli storage pozwala, zostaje tylko najnowszy).' : ''} Aktualizacja działa na serwerze niezależnie od połączenia.</div>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn go" data-act="doUpgrade">${I('up')}Aktualizuj</button></div></section></div>`;
+  }
+  if (m.type === 'reboot') {
+    const x = m.m, isPve = x.kind === 'PVE', user = (x.target.split('@')[0] || 'root');
+    const s = statusOf(x.target);
+    let body = '';
+    if (isPve) {
+      const res = ((pveStatus() || {}).res || []).filter(r => r.status === 'running').sort((a, b) => a.vmid - b.vmid);
+      body = `<div style="color:var(--tx2)">${x.reboot ? esc(x.reboot.replace(/^kernel /, 'Nowe jądro: ')) + '. ' : ''}Restart zatrzyma wszystkie kontenery i maszyny wirtualne na kilka minut.</div>
+        <div class="grid3" style="grid-template-columns:1fr 1fr;gap:6px 18px;font-size:14px">${res.map(r => `<div><span class="${r.onboot === false ? 'sec' : 'ok'}">●</span> ${r.type === 'lxc' ? 'CT' : 'VM'} ${esc(r.vmid)} ${esc(r.name)} <span class="${r.onboot === false ? 'sec' : 'mut'}">· ${r.onboot === false ? 'bez startu przy rozruchu' : r.onboot ? 'wstanie sam' : '?'}</span></div>`).join('')}</div>`;
+    } else if (x.kind === 'CT') {
+      body = `<div style="color:var(--tx2)">Krótka przerwa usług kontenera.${x.reboot ? ' Powód: ' + esc(x.reboot) + '.' : ''}</div>`;
+    } else {
+      body = `<div style="color:var(--tx2)">${x.reboot ? 'Powód: ' + esc(x.reboot) + '. ' : ''}Host będzie niedostępny przez chwilę.</div>`;
+    }
+    const selfCt = x.kind === 'CT' && S.selfHost && x.name.toLowerCase() === S.selfHost;
+    const selfOnPve = isPve && S.selfHost && ((pveStatus() || {}).res || []).some(r => (r.name || '').toLowerCase() === S.selfHost);
+    const selfWarn = isWeb() && (selfCt || selfOnPve) ? `<div class="banner">Baldur działa ${selfCt ? 'w tym kontenerze' : 'na tym hoście (' + esc(S.selfHost) + ')'} – strona zniknie na czas restartu i wróci sama${selfOnPve ? ', jeśli ' + esc(S.selfHost) + ' ma „start at boot”' : ''}.</div>` : '';
+    const pbsWarn = x.kind === 'PBS' ? (s && +s.kv.pbstasks ? `Na PBS trwa ${esc(s.kv.pbstasks)} ${plural(+s.kv.pbstasks, 'zadanie', 'zadania', 'zadań')} (kopia albo synchronizacja z B2) – restart je przerwie.` : 'Jeśli trwa kopia zapasowa albo synchronizacja z B2 – zostanie przerwana.') : '';
+    const want = x.hostname || x.name;
+    const okBtn = !isPve || (m.confirm || '').trim().toLowerCase() === want.toLowerCase();
+    return `<div class="modal-bg"><section class="modal ${isPve ? 'dangerous' : ''}" role="dialog" aria-label="Restart"><h2>Zrestartować ${esc(x.kind === 'CT' ? 'kontener ' + x.id + ' ' + x.name : x.name)}?</h2>
+      ${body}${pbsWarn ? `<div class="banner">${pbsWarn}</div>` : ''}${selfWarn}
+      ${isPve ? `<div class="field"><label for="rb-confirm">Wpisz <b class="mono">${esc(want)}</b>, żeby potwierdzić</label><input id="rb-confirm" class="inp mono" data-act="mval" data-k="confirm" value="${esc(m.confirm || '')}" autocomplete="off"></div>` : ''}
+      ${x.kind !== 'CT' && user !== 'root' ? `<div class="field"><label for="rb-pass">Hasło sudo użytkownika ${esc(user)}</label><input id="rb-pass" class="inp" type="password" data-act="mval" data-k="password" autocomplete="off"><small>tylko do tego restartu, nigdzie nie zapisywane</small></div>` : ''}
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn danger" data-act="doReboot" ${okBtn ? '' : 'disabled'}>Zrestartuj ${esc(x.kind === 'CT' ? 'CT ' + x.id : x.name)}</button></div></section></div>`;
+  }
+  if (m.type === 'key' || m.type === 'prep') {
+    const key = m.type === 'key';
+    return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="${key ? 'Logowanie kluczem' : 'Przygotuj host'}"><h2>${key ? 'Logowanie kluczem' : 'Przygotuj host'} – ${esc(m.t)}</h2>
+      <div style="color:var(--tx2)">${key ? 'Baldur zaloguje się raz hasłem i dopisze Twój klucz publiczny do ~/.ssh/authorized_keys. Gdy nie masz klucza – utworzy ~/.ssh/id_ed25519.' : 'Dopisze /etc/sudoers.d/baldur: ten użytkownik może bez hasła uruchamiać tylko apt-get. Potrzebne raz, dla zwykłego użytkownika (np. admin na nas1).'}</div>
+      <div class="field"><label for="k-pass">${key ? 'Hasło do ' + esc(m.t) : 'Hasło sudo użytkownika ' + esc(m.t.split('@')[0])}</label><input id="k-pass" class="inp" type="password" data-act="mval" data-k="password" autocomplete="off"><small>używane tylko teraz, nigdzie nie zapisywane</small></div>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn go" data-act="${key ? 'doKey' : 'doPrep'}" ${m.password ? '' : 'disabled'}>${key ? 'Wgraj klucz' : 'Przygotuj'}</button></div></section></div>`;
+  }
+  return '';
+}
+
+// ---------------------------------------------------------------- zdarzenia
+// stan rozwinięcia „Poprzednie” – inaczej odświeżenie widoku je zwija
+document.addEventListener('toggle', e => { const d = e.target; if (d && d.dataset && d.dataset.spk) { U.spOpen = U.spOpen || {}; U.spOpen[d.dataset.spk] = d.open; } }, true);
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const a = el.dataset.act;
+  if (el.tagName === 'INPUT' && el.type !== 'checkbox') return;
+  if (a === 'more' && e.target !== el && el.classList.contains('more')) { /* klik w środku arkusza – obsłuży przycisk */ }
+  switch (a) {
+    case 'view': U.jobBack = ''; U.view = el.dataset.v; U.more = false; if (U.view !== 'ustawienia') { if (U.form && !cfgDiff()) U.form = null; U.sessLoaded = false; U.pw = null; } if (U.view === 'logi') U.logsLoaded = false; if (U.view === 'pulpit' && S.job && !S.job.running) U.hideJob = S.job.id; render(); document.querySelector('.main') && (document.querySelector('.main').scrollTop = 0); break;
+    case 'more': if (e.target === el || el.tagName === 'BUTTON') { U.more = !U.more; render(); } break;
+    case 'theme': setTheme(el.dataset.v); break;
+    case 'themeTog': setTheme(theme() === 'jasny' ? 'ciemny' : 'jasny'); break;
+    case 'pal': setPal(el.dataset.kind, el.dataset.v, el.dataset.mode); break;
+    case 'ptOpen': { const t = (U.ptasks || {})[el.dataset.k]; if (t) { t.open = !t.open; t.keep = true; render(); } break; }
+    case 'ptFull': { const t = (U.ptasks || {})[el.dataset.k]; if (t) { t.full = !t.full; t.keep = true; render(); } break; }
+    case 'ptClose': delete (U.ptasks || {})[el.dataset.k]; render(); break;
+    case 'ctOpen': ctOpen(); break;
+    case 'noOpen': noOpen(); break;
+    case 'noPlan': noPlan(); break;
+    case 'noApply': noApply(); break;
+    case 'ctClose': U.ct = null; render(); break;
+    case 'ctReset': if (U.ct && U.ct.cur) { U.ct.f = Object.assign({}, U.ct.cur); U.ct.err = ''; render(); const e = document.getElementById('ct-description'); if (e) e.value = U.ct.f.description || ''; } break;
+    case 'ctPlan': ctPlan(); break;
+    case 'ctApply': ctApply(); break;
+    case 'ctc': if (U.ct && U.ct.f) { U.ct.f[el.dataset.k] = el.checked; render(); } break;
+    case 'wxLoc': wxLocate(true); render(); break;
+    case 'histOpen': U.histOpen = U.histOpen || {}; U.histOpen[el.dataset.k] = !U.histOpen[el.dataset.k]; render(); break;
+    case 'histMore': U.histN = (U.histN || 60) + 100; render(); break;
+    case 'monRow': U.monOpen = U.monOpen || {}; U.monOpen[el.dataset.k] = !U.monOpen[el.dataset.k]; render(); break;
+    case 'rowOpen': U.rowOpen = U.rowOpen || {}; U.rowOpen[el.dataset.k] = !U.rowOpen[el.dataset.k]; render(); break;
+    case 'font': setFont(el.dataset.v || ''); break;
+    case 'shade': store.set('baldur-cien', el.dataset.v); applyShade(); render(); break;
+    case 'lang': langSet(el.dataset.v || ''); break;
+    case 'dense': store.set('baldur-gestosc', el.dataset.v); applyDense(); U.dmapW = 0; render(); break;
+    case 'termOpen': termOpen(el.dataset.t); break;
+    case 'termResume': termResume(el.dataset.id); break;
+    case 'termTab': TM.act = el.dataset.id; TM.s[TM.act].focused = false; render(); break;
+    case 'termClose': termClose(el.dataset.id); break;
+    case 'diskOpen': diskOpen(el.dataset.t, el.dataset.n); break;
+    case 'diskPath': U.disk.path = el.dataset.p; U.disk.err = ''; render(); diskLoad(); break;
+    case 'diskScan': diskScan(); break;
+    case 'monLay': store.set('baldur-mon-uklad', el.dataset.v); render(); break;
+    case 'check': act('check').then(() => { U.sel = null; U.view = 'pulpit'; U.openJob = false; U.more = false; render(); }); break;
+    case 'refresh': act('refresh'); break;
+    case 'sel': { const s = selection(); el.checked ? s.add(el.dataset.k) : s.delete(el.dataset.k); render(); break; }
+    case 'selAll': { const s = selection(); if (el.checked) upgradable().forEach(m => s.add(m.key)); else s.clear(); render(); break; }
+    case 'upgradeSel': U.modal = { type: 'upgrade', keys: [...selection()] }; render(); break;
+    case 'upgradeOne': U.modal = { type: 'upgrade', keys: [el.dataset.k] }; render(); break;
+    case 'pkgGo': U.pkgHost = el.dataset.k; U.view = 'pakiety'; render(); break;
+    case 'upgradeAll': U.modal = { type: 'upgrade', keys: upgradable().map(m => m.key) }; render(); break;
+    case 'doUpgrade': { const keys = U.modal.keys; U.modal = null; act('upgrade', { keys }).then(() => { U.jobPick = null; U.allLines = false; U.follow = true; render(); }); render(); break; }
+    case 'stop': act('stop'); break;
+    case 'hideJob': U.hideJob = S.job ? S.job.id : 0; U.openJob = false; if (U.jobFull && U.jobBack) U.view = U.jobBack; U.jobFull = false; U.jobBack = ''; U.jobPick = null; render(); break;
+    case 'sideTog': store.set('baldur-menu', store.get('baldur-menu') === 'zwiniete' ? '' : 'zwiniete'); render(); break;
+    case 'dockMin': U.dockMin = !U.dockMin; render(); break;
+    case 'jobFull': U.jobBack = U.view; U.jobFull = true; U.view = 'pulpit'; render(); break; // pełny ekran przebiegu jest na Pulpicie; „Do okienka” wraca tam, skąd go otwarto
+    case 'jobDock': U.jobFull = false; if (U.jobBack) U.view = U.jobBack; U.jobBack = ''; render(); break;
+    case 'hideNote': U.noteHidden = true; render(); break;
+    case 'openJob': U.openJob = true; U.view = 'pulpit'; render(); break;
+    case 'jobPick': U.jobPick = el.dataset.k; U.allLines = false; U.follow = true; render(); break;
+    case 'allLines': U.allLines = !U.allLines; U.follow = true; render(); break;
+    case 'onlyWarn': U.onlyWarn = !U.onlyWarn; render(); break;
+    case 'follow': U.follow = !U.follow; render(); break;
+    case 'reboot': { const x = machines().find(m => m.key === el.dataset.k); if (x) { U.modal = { type: 'reboot', m: x }; render(); } break; }
+    case 'rebootHost': {
+      const t = el.dataset.t, kind = t === S.cfg.Pve ? 'PVE' : t === S.cfg.Pbs ? 'PBS' : 'HOST', s = statusOf(t);
+      const x = machines().find(m => m.target === t && m.kind === kind) || { key: kind + '|' + t + '|', kind, target: t, id: '', name: (s && s.kv.hostname) || t, hostname: s && s.kv.hostname, reboot: (s && s.kv.reboot) || '' };
+      U.modal = { type: 'reboot', m: x }; render(); break;
+    }
+    case 'doReboot': { const m = U.modal; U.modal = null; act('reboot', { key: m.m.key, confirm: m.confirm || '', password: m.password || '' }).then(() => { U.view = 'pulpit'; render(); }); render(); break; }
+    case 'close': U.modal = null; render(); break;
+    case 'elevate': elevate(); break;
+    case 'tfBegin': tfAct('begin'); break;
+    case 'tfEnable': tfAct('enable'); break;
+    case 'tfDisable': tfAct('disable'); break;
+    case 'tfOff': U.tf = { off: true }; render(); break;
+    case 'tfCancel': case 'tfDone': U.tf = {}; render(); break;
+    case 'tfCopy': navigator.clipboard && navigator.clipboard.writeText(U.tf.rec.join('\n')).then(() => toast('Skopiowane', true)).catch(() => toast('Zaznacz i skopiuj ręcznie')); break;
+    case 'ncOpen': ncOpen(); break;
+    case 'diskStop': call('diskStop').then(() => diskLoad()).catch(e => toast(e.message)); break;
+    case 'spStop': call('speedStop').catch(e => toast(e.message)); break;
+    case 'lanStop': if (U.lanW && U.lanW.ctl) { U.lanW.stopped = true; U.lanW.ctl.abort(); } break;
+    case 'spGo': U.spT = el.dataset.t; U.spH = null; U.jobBack = ''; U.view = 'siec'; render(); call('speedRun', { target: U.spT }).catch(e => toast(e.message)); break;
+    case 'spRun': call('speedRun', { target: U.spT }).catch(e => toast(e.message)); break;
+    case 'lanRun': lanRun(); break;
+    case 'ncc': U.nc.f[el.dataset.k] = el.checked; render(); break;
+    case 'ncStatic': U.nc.f.static = el.dataset.v === '1'; render(); break;
+    case 'ncIP': ncCheckIP(); break;
+    case 'ncCreate': ncCreate(); break;
+    case 'ncBaldurKey': { const f = U.nc.f; if (!f.keys.includes(S.pubKey.trim())) f.keys = (f.keys.trim() + '\n' + S.pubKey.trim()).trim(); render(); break; }
+    case 'termNote': F().NotifyTerm = el.checked ? '' : '0'; render(); break;
+    case 'pkgHost': U.pkgHost = el.dataset.v; render(); break;
+    case 'pkgSec': U.pkgSec = !U.pkgSec; render(); break;
+    case 'pkgGroup': U.pkgGroup = !U.pkgGroup; render(); break;
+    case 'pick': setPick(el.dataset.k, el.dataset.n, el.checked); render(); break;
+    case 'pickG': for (const k of el.dataset.ks.split('\u0002')) setPick(k, el.dataset.n, el.checked); render(); break;
+    case 'pickClear': U.pick.clear(); U.plan = null; render(); break;
+    case 'install': act('install', { sel: selObj() }).then(() => { U.pick.clear(); U.plan = null; U.jobPick = null; U.allLines = false; U.follow = true; render(); }); break;
+    case 'log': openLog(el.dataset.v); break;
+    case 'logM': U.logM = el.dataset.v; render(); break;
+    case 'logWarn': U.logWarn = !U.logWarn; render(); break;
+    case 'reloadLogs': U.logsLoaded = false; render(); break;
+    case 'openLogDir': act('openLogDir'); break;
+    case 'formChk': F()[el.dataset.k] = el.checked ? '1' : '0'; render(); break;
+    case 'layout': { // wygląd pulpitu zapisuje się od razu, bez ruszania innych niezapisanych pól
+      const v = el.dataset.v; if (U.form) U.form.Layout = v;
+      S.cfg = Object.assign({}, S.cfg, { Layout: v }); render();
+      act('saveConfig', { cfg: Object.assign({}, S.cfg, { Layout: v }) }, 'Wygląd pulpitu zapisany ✓');
+      break;
+    }
+    case 'formReset': {
+      const g = el.dataset.g, keys = g === 'n' ? notifyKeys() : GROUPS[g];
+      if (U.form && keys) for (const k of keys) U.form[k] = S.cfg[k]; else U.form = null;
+      render(); break;
+    }
+    case 'saveCfg': {
+      const f = F();
+      const tokenChanged = f.PveToken && f.PveToken !== S.cfg.PveToken || f.PveAPI !== S.cfg.PveAPI || f.PvePin !== S.cfg.PvePin;
+      act('saveConfig', { cfg: f }, 'Zapisano ✓').then(() => {
+        // od razu pokaż zapisane (stan z serwera dojdzie za chwilę); sekrety jak z serwera – kropki
+        const c = Object.assign({}, S.cfg, f); for (const k of SECRETS) if (c[k]) c[k] = MASK; S.cfg = c;
+        U.form = null; U.sel = null; U.monAt = 0; U.mon = null; render();
+        // nowy token – od razu sprawdź, czy działa
+        if (tokenChanged && f.PveToken) { U.apiTesting = true; U.apiTest = null; render(); call('testAPI', { cfg: f }).then(r => { U.apiTest = r; }).catch(e => { U.apiTest = { err: e.message || String(e) }; }).finally(() => { U.apiTesting = false; render(); }); }
+      });
+      break;
+    }
+    case 'testKeys': act('testKeys'); break;
+    case 'keyDlg': U.modal = { type: 'key', t: el.dataset.t }; render(); break;
+    case 'prepDlg': U.modal = { type: 'prep', t: el.dataset.t }; render(); break;
+    case 'doKey': { const m = U.modal; U.modal = null; act('setupKey', { target: m.t, password: m.password }); render(); break; }
+    case 'doPrep': { const m = U.modal; U.modal = null; act('prepareHost', { target: m.t, password: m.password }); render(); break; }
+    case 'logout': logout(); break;
+    case 'repOpen': repOpen(); break;
+    case 'repCopy': repCopy(); break;
+    case 'repGit': repCopy(); openRepo('/issues/new?template=bug_report.yml&version=' + encodeURIComponent(S.version)); break; // w adresie tylko wersja – raport idzie przez schowek
+    case 'repo': e.preventDefault(); openRepo(''); break;
+    case 'repSave': repSave(); break;
+    case 'copyKey': { const i = document.getElementById('pubkey'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => toast('Skopiowane ✓', true)).catch(() => { document.execCommand('copy'); toast('Skopiowane ✓', true); }); break; }
+    case 'changePw': act('changePassword', { old: U.pw.old, new: U.pw.nw }, 'Hasło zmienione ✓').then(() => { U.pw = null; for (const id of ['pw-old', 'pw-new', 'pw-new2']) { const x = document.getElementById(id); if (x) x.value = ''; } U.sessLoaded = false; render(); }); break;
+    case 'revoke': act('revoke', { id: el.dataset.v }).then(() => { U.sessLoaded = false; render(); }); break;
+    case 'tbl': store.set('baldur-tabela', el.dataset.v === '1' ? '' : '0'); render(); break;
+    case 'toolPick': U.tool = el.dataset.v; U.toolPlan = null; render(); break;
+    case 'toolM': { const s = toolSel(); s.has(el.dataset.k) ? s.delete(el.dataset.k) : s.add(el.dataset.k); U.toolPlan = null; render(); break; }
+    case 'toolAll': U.toolSel = el.dataset.v === '1' ? null : new Set(); U.toolPlan = null; render(); break;
+    case 'toolPlan': {
+      // na sucho po jednej maszynie (4 naraz): wiersze wypełniają się na bieżąco, widać, która jest sprawdzana
+      const keys = [...toolSel()], tool = U.tool, ms = machines();
+      const items = ms.filter(m => keys.includes(m.key)).map(m => ({ key: m.key, kind: m.kind, id: m.id, name: m.name, pending: true, packages: [], warn: [], errors: [] }));
+      const p = U.toolPlan = { tool, items, loading: true, done: 0 };
+      render();
+      let i = 0;
+      const next = () => {
+        if (U.toolPlan !== p || i >= items.length) return;
+        const idx = i++, it = items[idx];
+        it.run = true; render();
+        call('planTool', { tool, keys: [it.key] }).then(r => { items[idx] = r && r[0] ? r[0] : Object.assign(it, { pending: false, run: false, failed: true, errors: ['brak odpowiedzi'] }); })
+          .catch(e => { items[idx] = Object.assign(it, { pending: false, run: false, failed: true, errors: [e.message || String(e)] }); })
+          .finally(() => { if (U.toolPlan !== p) return; p.done++; if (p.done === items.length) p.loading = false; render(); next(); });
+      };
+      for (let k = 0; k < 4; k++) next();
+      if (!items.length) { p.loading = false; render(); }
+      break;
+    }
+    case 'toolRun': {
+      const tool = U.toolPlan.tool, keys = U.toolPlan.items.filter(m => toolNeeds(m, tool)).map(m => m.key), skip = {};
+      // zaznaczone, ale bez pracy do wykonania: idą do kolejki jako pominięte, z powodem
+      for (const m of U.toolPlan.items) if (!toolNeeds(m, tool)) skip[m.key] = m.failed ? 'błąd przy sprawdzeniu: ' + (m.errors[0] || '?') : m.skipped ? m.skipped : (m.note || (tool === 'clean' ? 'pusto' : 'nic do zrobienia')).replace(/\s*✓\s*/g, ' ').trim();
+      act('tool', { tool, keys, skip }).then(() => { U.toolPlan = null; U.jobPick = null; U.allLines = false; U.follow = true; render(); });
+      break;
+    }
+    case 'monSort': U.monSort = el.dataset.v; render(); break;
+    case 'openGuest': U.guest = { kind: el.dataset.kind, id: el.dataset.id, name: el.dataset.name, t: el.dataset.t || '', range: (U.guest && U.guest.range) || 'hour' }; U.view = 'maszyna'; U.snapName = ''; render(); document.querySelector('.main') && (document.querySelector('.main').scrollTop = 0); break;
+    case 'grange': U.guest.range = el.dataset.v; U.guest.data = null; guestLoad(); render(); break;
+    case 'gact': {
+      const g = U.guest, a = el.dataset.a;
+      if (a === 'start' || a === 'backup') { doGuestAct(g, a); break; }
+      if (a === 'snapshot') { const n = (document.querySelector('[data-act=snapName]') || {}).value || ''; doGuestAct(g, a, n.trim()); U.snapName = ''; break; }
+      U.modal = { type: 'gact', g, act: a, snap: el.dataset.s || '', start: true }; render(); break;
+    }
+    case 'gstart': U.modal.start = el.checked; break;
+    case 'gdo': { const m = U.modal; U.modal = null; render(); doGuestAct(m.g, m.act, m.snap, m.start); break; }
+    case 'apiHelp': U.apiHelp = !U.apiHelp; render(); break;
+    case 'testAPI': U.apiTesting = true; U.apiTest = null; render(); call('testAPI', { cfg: F() }).then(r => { U.apiTest = r; }).catch(e => { U.apiTest = { err: e.message || String(e) }; }).finally(() => { U.apiTesting = false; render(); }); break;
+    case 'trustCert': F().PvePin = el.dataset.v; U.apiTest = null; render(); document.querySelector('[data-act=testAPI]') && document.querySelector('[data-act=testAPI]').click(); break;
+    case 'formSet': F()[el.dataset.k] = el.dataset.v; render(); break;
+    case 'haHelp': U.haHelp = !U.haHelp; render(); break;
+    case 'testNotify': U.testing = true; render(); act('testNotify', { cfg: F() }, 'Powiadomienie wysłane ✓').finally(() => { U.testing = false; render(); }); break;
+    case 'allChanges': U.allChanges = !U.allChanges; render(); break;
+    case 'pickFile': document.getElementById('upfile').click(); break;
+    case 'discardUpdate': U.modal = null; call('discardUpdate').catch(() => {}); render(); break;
+    case 'applyUpdate': { const m = U.modal; act('applyUpdate').then(() => { U.modal = { type: 'update', phase: 'apply', info: m.info, at: Date.now() }; render(); }); break; }
+  }
+});
+document.addEventListener('change', e => { if (e.target.id === 'upfile') { uploadFile(e.target.files[0]); e.target.value = ''; } });
+document.addEventListener('input', e => {
+  const el = e.target, a = el.dataset && el.dataset.act;
+  if (a === 'pkgQ') { U.pkgQ = el.value; render(); }
+  if (a === 'snapName') U.snapName = el.value;
+  if (a === 'form') { F()[el.dataset.k] = el.value; render(); }
+  if (a === 'spPick') { U.spT = el.value; U.spH = null; render(); }
+  if (a === 'palSel') setPal(el.dataset.kind, el.value);
+  if (a === 'nof' && U.no && U.no.f) { U.no.f[el.dataset.k] = el.value; U.no.err = ''; render(); }
+  if (a === 'ctf' && U.ct && U.ct.f) { const k = el.dataset.k, num = ['cores', 'memory', 'swap', 'diskGB'].includes(k); U.ct.f[k] = num ? (parseInt(el.value, 10) || 0) : el.value; U.ct.err = ''; render(); }
+  if (a === 'repLog') { U.modal.log = el.checked; repLoad(); }
+  if (a === 'nlang') act('setLang', { data: el.value }, 'Zapisane ✓').catch(() => {});
+  if (a === 'bday') act('setBirthday', { data: el.value.trim() }, 'Zapisane ✓').catch(() => {});
+  if (a === 'wxTog') { store.set(el.dataset.k, el.checked ? '1' : '0'); render(); }
+  if (a === 'ncf' && U.nc && U.nc.f) { U.nc.f[el.dataset.k] = el.value; if (el.dataset.k === 'ip') U.nc.ipState = null; if (el.dataset.k === 'bridge') { const br = U.nc.info.bridges.find(x => x.iface === el.value); if (br && br.gateway) U.nc.f.gateway = br.gateway; } render(); }
+  if (a === 'pw') { U.pw[el.dataset.k] = el.value; const b = document.querySelector('[data-act=changePw]'); if (b) b.disabled = !(U.pw.old && U.pw.nw.length >= 8 && U.pw.nw === U.pw.nw2); }
+  if (a === 'mval' && U.modal) {
+    U.modal[el.dataset.k] = el.value;
+    const b = document.querySelector('[data-act=doReboot],[data-act=doKey],[data-act=doPrep]');
+    if (b) {
+      if (U.modal.type === 'gact') {
+        const m = U.modal, need = m.act === 'stop' ? m.g.name : m.snap;
+        const b2 = document.querySelector('[data-act=gdo]'); if (b2) b2.disabled = (m.typed || '').trim() !== need;
+      } else if (U.modal.type === 'reboot') {
+        const x = U.modal.m; const want = (x.hostname || x.name).toLowerCase();
+        b.disabled = x.kind === 'PVE' && (U.modal.confirm || '').trim().toLowerCase() !== want;
+      } else b.disabled = !U.modal.password;
+    }
+  }
+});
+// przewinięcie w górę wyłącza „przewijaj na bieżąco”, przewinięcie na dół – włącza
+document.addEventListener('scroll', e => {
+  const t = e.target;
+  if (!t.classList || !t.classList.contains('follow')) return;
+  const atBottom = t.scrollHeight - t.scrollTop - t.clientHeight < 30;
+  if (atBottom !== U.follow) { U.follow = atBottom; render(); }
+}, true);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (U.modal && U.modal.phase !== 'apply' && U.modal.phase !== 'upload') { if (U.modal.type === 'update') call('discardUpdate').catch(() => {}); U.modal = null; } U.more = false; render(); }
+  if (e.key === 'F5' && !isWeb()) { e.preventDefault(); act('refresh'); }
+  // wiersze i kafle klikalne myszą działają też z klawiatury (Enter / spacja)
+  if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('[data-act][tabindex]:not(button):not(input):not(select)')) { e.preventDefault(); e.target.click(); }
+  if (e.key === 'Enter' && e.target && (e.target.id === 'elevpw' || e.target.id === 'elevcode')) elevate();
+});
+// wartości pod kursorem na wykresach
+const tip = (() => {
+  const box = document.createElement('div'); box.className = 'ctip'; box.hidden = true;
+  const line = document.createElement('div'); line.className = 'cline'; line.hidden = true;
+  document.body.append(box, line);
+  return { box, line };
+})();
+function chartHover(svg, clientX) {
+  const c = (U.chartReg || [])[+svg.dataset.ci];
+  if (!c) return;
+  const r = svg.getBoundingClientRect(), k = r.width / c.W;
+  const xv = (clientX - r.left) / k;
+  if (xv < c.L - 4 || xv > c.W - c.R + 4) { chartHide(); return; }
+  const t = c.t0 + (Math.min(Math.max(xv, c.L), c.W - c.R) - c.L) / (c.W - c.L - c.R) * (c.t1 - c.t0);
+  // najbliższy punkt pierwszej serii wyznacza czas; pozostałe – ich punkt najbliżej tego czasu
+  const near = vals => vals.reduce((best, p) => p[1] != null && !isNaN(p[1]) && (!best || Math.abs(p[0] - t) < Math.abs(best[0] - t)) ? p : best, null);
+  const p0 = near(c.series[0].vals);
+  if (!p0) { chartHide(); return; }
+  const rows = c.series.map(s => { const p = near(s.vals); return `<div><i class="${s.cls}"></i>${esc(s.name)}<b>${p ? esc(c.fmt(p[1])) : '–'}</b></div>`; }).join('');
+  const d = new Date(p0[0] * 1000);
+  const when = c.range === 'hour' || c.range === 'day' ? d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) + (c.range === 'day' ? ', ' + d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'numeric' }) : '')
+    : d.toLocaleString('pl-PL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+  tip.box.innerHTML = `<div class="when">${when}</div>${rows}`; trDom(tip.box);
+  const x = r.left + (c.L + (p0[0] - c.t0) / Math.max(1, c.t1 - c.t0) * (c.W - c.L - c.R)) * k;
+  tip.line.style.cssText = `left:${x}px;top:${r.top}px;height:${r.height * (148 / 170)}px`;
+  tip.line.hidden = false; tip.box.hidden = false;
+  const bw = tip.box.offsetWidth, bh = tip.box.offsetHeight;
+  let bx = x + 12; if (bx + bw > window.innerWidth - 8) bx = x - 12 - bw;
+  tip.box.style.left = Math.max(8, bx) + 'px';
+  tip.box.style.top = Math.max(8, r.top + 6) + 'px';
+}
+function chartHide() { tip.box.hidden = true; tip.line.hidden = true; }
+document.addEventListener('mousemove', e => { const s = e.target.closest && e.target.closest('svg.chart'); s ? chartHover(s, e.clientX) : (tip.box.hidden || chartHide()); });
+document.addEventListener('touchstart', e => { const s = e.target.closest && e.target.closest('svg.chart'); if (s) chartHover(s, e.touches[0].clientX); else chartHide(); }, { passive: true });
+document.addEventListener('touchmove', e => { const s = e.target.closest && e.target.closest('svg.chart'); if (s) chartHover(s, e.touches[0].clientX); }, { passive: true });
+document.addEventListener('scroll', chartHide, true);
+
+// upuszczanie paczki z nową wersją
+let dragN = 0;
+const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+document.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); dragN++; if (!U.drop) { U.drop = true; render(); } });
+document.addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = isWeb() && S.self && S.self.can ? 'copy' : 'none'; });
+document.addEventListener('dragleave', e => { if (!hasFiles(e)) return; dragN = Math.max(0, dragN - 1); if (!dragN && U.drop) { U.drop = false; render(); } });
+document.addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); dragN = 0; U.drop = false; render(); if (isWeb() && S.self && S.self.can) uploadFile(e.dataTransfer.files[0]); });
+if (window.matchMedia) { matchMedia('(max-width: 720px)').addEventListener('change', () => render()); matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { applyTheme(); applyPal(); render(); }); }
+
+setInterval(() => {
+  if (S && S.job && S.job.running) render();
+  if (U.view === 'monitoring' || U.view === 'maszyna' || (U.view === 'pulpit' && S && S.cfg.Layout === 'nabrzeze')) monPoll(false);
+  if (U.view === 'siec' && S && S.speed && S.speed.running && S.speed.running === U.spT && !U.spLoading) spLoad(); // pomiar na żywo
+  if (U.view === 'maszyna' && U.guest && U.guest.at && Date.now() - U.guest.at > 30000) guestLoad();
+  if (U.view === 'dysk' && U.disk && U.disk.d && U.disk.d.running && Date.now() - (U.disk.at || 0) > 2500) { U.disk.at = Date.now(); diskLoad(); }
+  if (U.modal && U.modal.type === 'update' && U.modal.phase === 'apply' && !U.modal.slow && Date.now() - U.modal.at > 60000) { U.modal.slow = true; render(); }
+}, 1000);
+
+// ---------------------------------------------------------------- konsola: terminal (xterm.js) i mapa dysku
+var TM = { lib: null, s: {}, act: '' };
+applyPal(); // s[id] = { id, title, target, term, fit, el, from, alive, q, cols, rows }
+async function xtermLoad() {
+  if (TM.lib) return TM.lib;
+  const r = await call('xterm');
+  const st = document.createElement('style'); st.textContent = r.css; document.head.appendChild(st);
+  const sc = document.createElement('script'); sc.textContent = r.js; document.head.appendChild(sc);
+  if (!window.Terminal) throw new Error('nie udało się wczytać terminala');
+  // xterm mierzy znaki przy otwarciu – czcionka z symbolami musi być już wczytana
+  try { await document.fonts.load("13px 'Symbols Nerd Font Mono'", '\ue0b0'); } catch (_) {}
+  TM.lib = { Terminal: window.Terminal, Fit: window.FitAddon && window.FitAddon.FitAddon };
+  return TM.lib;
+}
+function termHost() {
+  let h = document.getElementById('termhost');
+  if (!h) { h = document.createElement('div'); h.id = 'termhost'; h.hidden = true; document.body.appendChild(h); }
+  return h;
+}
+const b64bytes = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+async function elevate() {
+  const m = U.modal, i = document.getElementById('elevpw');
+  if (!m || m.type !== 'elevate' || m.busy) return;
+  const pw = i ? i.value : '', ce = document.getElementById('elevcode'), code = ce ? ce.value : '';
+  m.busy = true; m.err = ''; render();
+  try { await call('elevate', { password: pw, code }); U.modal = null; render(); termOpen(m.target); }
+  catch (e) { m.busy = false; m.err = e.message; render(); const j = document.getElementById('elevpw'); if (j) { j.value = ''; j.focus(); } }
+}
+function termName(target, title) {
+  const x = konsolaTargets().find(x => x.t === target);
+  return x ? (x.kind.startsWith('CT') ? x.kind + ' ' : '') + x.name : title;
+}
+// powrót z terminala, mapy dysku i kreatora kontenera – tam, skąd się przyszło (karta maszyny, Monitoring, Pulpit)
+function setBack() { if (!['terminal', 'dysk', 'nowy'].includes(U.view)) U.back = U.view; }
+function backView() { const v = U.back || 'monitoring'; return v === 'maszyna' && !U.guest ? 'monitoring' : v; }
+function backBtn() {
+  const v = backView(), txt = v === 'maszyna' ? U.guest.name : v === 'pulpit' ? 'Pulpit' : v === 'pakiety' ? 'Pakiety' : 'Monitoring';
+  return `<button class="btn sm" data-act="view" data-v="${v}">${I('back', 's')}${esc(txt)}</button>`;
+}
+async function termOpen(target) {
+  if (U.termBusy) return;
+  const have = (S.terms || []).find(t => t.target === target);
+  if (have && (!TM.s[have.id] || TM.s[have.id].alive)) return termResume(have.id); // już otwarty – wracamy do niego
+  setBack();
+  U.termBusy = true; render();
+  try {
+    await xtermLoad();
+    let r;
+    try { r = await call('termOpen', { target, cols: 120, rows: 32 }); } catch (e) {
+      if (e.message !== 'potwierdź hasło') throw e;
+      if (!U.tfInfo) { try { U.tfInfo = await call('totpInfo'); } catch (_) {} }
+      U.modal = { type: 'elevate', target, title: termName(target, '') }; render();
+      setTimeout(() => { const i = document.getElementById('elevpw'); if (i) i.focus(); }, 30);
+      return;
+    }
+    termAttach(r.id, termName(target, r.title), target);
+    TM.act = r.id; U.view = 'terminal'; render();
+  } catch (e) { toast(e.message); } finally { U.termBusy = false; render(); }
+}
+async function termResume(id) {
+  try { await xtermLoad(); } catch (e) { toast(e.message); return; }
+  const t = (S.terms || []).find(x => x.id === id);
+  if (!TM.s[id]) { if (!t) return; termAttach(id, termName(t.target, t.title), t.target); }
+  setBack(); TM.act = id; U.view = 'terminal'; render();
+}
+function termAttach(id, title, target) {
+  const L = TM.lib, el = document.createElement('div');
+  el.className = 'xtw'; el.hidden = true; termHost().appendChild(el);
+  const mono = getComputedStyle(document.documentElement).getPropertyValue('--mono').trim() || 'monospace';
+  const term = new L.Terminal({ fontFamily: mono + ", 'Symbols Nerd Font Mono'", fontSize: 13, lineHeight: 1.15, cursorBlink: true, scrollback: 5000, allowProposedApi: false, theme: xtermTheme(palTerm()) });
+  const fit = L.Fit ? new L.Fit() : null;
+  if (fit) term.loadAddon(fit);
+  term.open(el);
+  const s = TM.s[id] = { id, title, target, term, fit, el, from: 0, alive: true, q: '', cols: 0, rows: 0 };
+  term.onData(d => { if (!s.alive) return; s.q += d; if (!s.qt) s.qt = setTimeout(() => termFlush(s), 8); });
+  term.onResize(({ cols, rows }) => { clearTimeout(s.rt); s.rt = setTimeout(() => { if (s.alive) call('termResize', { tid: id, cols, rows }).catch(() => {}); }, 150); });
+  termLoop(s);
+}
+function termFlush(s) {
+  s.qt = 0; const d = s.q; s.q = '';
+  if (d) call('termWrite', { tid: s.id, data: d }).catch(e => { s.term.write('\r\n\x1b[31m[' + e.message + ']\x1b[0m\r\n'); });
+}
+async function termLoop(s) {
+  let fails = 0;
+  while (s.alive) {
+    let r;
+    try { r = await call('termRead', { tid: s.id, from: s.from }); fails = 0; } catch (e) {
+      if (++fails > 20) { s.alive = false; s.term.write(`\r\n\x1b[2m${T('[brak połączenia z Baldurem]')}\x1b[0m\r\n`); break; }
+      await new Promise(f => setTimeout(f, 1500)); continue;
+    }
+    if (!TM.s[s.id]) return;
+    if (r.data) s.term.write(b64bytes(r.data));
+    s.from = r.next;
+    if (r.end) { s.alive = false; s.term.write('\r\n\x1b[2m[' + (r.why || 'sesja zakończona') + ']\x1b[0m\r\n'); render(); }
+  }
+}
+function termClose(id) {
+  const s = TM.s[id];
+  if (s) { s.alive = false; call('termClose', { tid: id }).catch(() => {}); s.term.dispose(); s.el.remove(); delete TM.s[id]; }
+  else call('termClose', { tid: id }).catch(() => {});
+  if (TM.act === id) { TM.act = Object.keys(TM.s)[0] || ''; if (!TM.act) U.view = backView(); }
+  render();
+}
+// po każdym rysowaniu: terminal leży nad miejscem .termslot (xterm nie może być przerysowywany morfem)
+function termPlace() {
+  const h = document.getElementById('termhost');
+  if (!h) return;
+  const slot = U.view === 'terminal' && document.querySelector('.termslot');
+  const s = TM.s[TM.act];
+  if (!slot || !s) { h.hidden = true; TM.shown = ''; return; }
+  const r = slot.getBoundingClientRect();
+  if (h.hidden || TM.shown !== TM.act) s.focused = false;
+  TM.shown = TM.act;
+  h.hidden = false;
+  Object.assign(h.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  for (const k in TM.s) TM.s[k].el.hidden = k !== TM.act;
+  if (s.fit && (s.w !== r.width || s.h !== r.height)) { s.w = r.width; s.h = r.height; try { s.fit.fit(); } catch (_) {} }
+  if (!s.focused) { s.focused = true; s.term.focus(); }
+}
+window.addEventListener('resize', () => termPlace());
+document.addEventListener('scroll', () => termPlace(), true);
+
+function konsolaTargets() {
+  const hosts = S.targets.map(t => ({ t: 'host:' + t, kind: t === S.cfg.Pve ? 'PVE' : t === S.cfg.Pbs ? 'PBS' : 'HOST', name: (t.split('@')[1] || t).split('.')[0], sub: t }));
+  // kontenery: z Monitoringu (wszystkie, ze stanem) i z ostatniego sprawdzenia
+  const byId = {};
+  for (const m of machines().filter(m => m.kind === 'CT')) byId[m.id] = { t: 'ct:' + m.id, kind: 'CT ' + m.id, name: m.name, sub: '' };
+  for (const x of (U.mon ? U.mon.items : []).filter(x => x.type === 'lxc')) byId[x.id] = { t: 'ct:' + x.id, kind: 'CT ' + x.id, name: x.name, sub: x.status === 'running' ? '' : 'zatrzymany', off: x.status !== 'running' };
+  return hosts.concat(Object.values(byId).sort((a, b) => +a.t.slice(3) - +b.t.slice(3)));
+}
+function viewTerminal() {
+  const s = TM.s[TM.act];
+  if (!s) { U.view = 'monitoring'; return viewMonitor(); }
+  const tabs = Object.values(TM.s).map(x => `<button class="${x.id === TM.act ? 'on' : ''}" data-act="termTab" data-id="${esc(x.id)}">${x.alive ? '' : '✕ '}${esc(x.title)}</button>`).join('');
+  return `<div class="top">${backBtn()}<div class="seg" style="margin:0">${tabs}</div><div class="grow"></div>${palSelect('term')}
+      ${s.alive ? '' : `<button class="btn sm" data-act="termOpen" data-t="${esc(s.target)}">${I('rot', 's')}Połącz ponownie</button>`}
+      <button class="btn sm" data-act="termClose" data-id="${esc(s.id)}">${I('x', 's')}Zamknij</button></div>
+    <div class="termslot"></div>`;
+}
+
+// mapa dysku: kafelki o polu równym rozmiarowi, kolor = rodzaj danych 
+const DC = [['kopie zapasowe', '#e9b45c', p => /backup|\/dump\/|\.bak$/.test(p)], ['bazy danych', '#e58aa8', p => /postgres|mysql|mariadb|pgdata|sqlite|\.db$|victoria|influx/.test(p)], ['zdjęcia i filmy', '#c79be8', p => /immich|photo|zdj|library|media|movie|film|serial|\.(jpe?g|png|heic|mp4|mkv|mov|avi)$/.test(p)], ['obrazy Dockera', '#7db4ef', (p, t) => t === 'docker' || /\/(docker|containerd)(\/|$)/.test(p)], ['logi', '#ef9a6b', p => /\/log(s)?(\/|$)|\.log|journal/.test(p)], ['pamięć podręczna', '#c9b18c', p => /cache/.test(p)], ['system', '#93a9ad', p => /^\/(usr|lib|lib64|bin|sbin|etc|boot|var\/lib\/(apt|dpkg))(\/|$)/.test(p)], ['programy i pobrane', '#8bc48a', p => /^\/(opt|srv|root|home|mnt|data)(\/|$)|download|torrent/.test(p)], ['inne', '#7fc7c2', () => true]];
+const dcat = (p, t) => DC.findIndex(c => c[2](p.toLowerCase(), t));
+const B0 = b => b >= 1073741824 ? (b / 1073741824).toFixed(b >= 10737418240 ? 0 : 1) + ' GiB' : b >= 1048576 ? Math.round(b / 1048576) + ' MiB' : Math.round(b / 1024) + ' KiB';
+function dprep(n, par) {
+  n._p = n.p || (n.t === 'docker' ? n.n : (par === '/' ? '' : par) + '/' + n.n);
+  const cs = {}; let s = 0;
+  for (const k of n.k || []) { s += k.b; const c = dprep(k, n._p); for (const x in c) cs[x] = (cs[x] || 0) + c[x]; }
+  if (n.b > s) { const c = dcat(n._p, n.t); cs[c] = (cs[c] || 0) + n.b - s; }
+  n._cs = cs; n._c = +(Object.keys(cs).sort((a, b) => cs[b] - cs[a])[0] ?? 8);
+  return cs;
+}
+const dfind = (n, p) => { if (!n || n.p === p) return n; for (const k of n.k || []) if (k.p && (p === k.p || p.startsWith(k.p + '/'))) { const r = dfind(k, p); if (r) return r; } return null; };
+function diskOpen(target, name, path = '/') {
+  const same = U.disk && U.disk.target === target;
+  U.disk = { target, name: same ? U.disk.name : name, path, d: same ? U.disk.d : null, err: '' };
+  setBack(); U.view = 'dysk'; render(); diskLoad();
+}
+async function diskLoad() {
+  const k = U.disk; if (!k) return;
+  const { target, path } = k;
+  let d;
+  try { d = await call('diskGet', { target, path }); } catch (e) { if (U.disk === k) { k.err = e.message; render(); } return; }
+  if (U.disk !== k || k.path !== path) return;
+  if (d.report && !d.report._prep) { dprep(d.report.tree, ''); d.report._prep = true; }
+  k.d = d; k.err = d.error || ''; k.at = Date.now(); render();
+}
+async function diskScan() {
+  const k = U.disk; k.err = '';
+  try { await call('diskScan', { target: k.target, path: k.path }); } catch (e) { k.err = e.message; }
+  diskLoad();
+}
+function squarify(items, x, y, w, h) {
+  const out = [], tot = items.reduce((s, d) => s + d.b, 0);
+  if (!(tot > 0 && w > 0 && h > 0)) return out;
+  const sc = w * h / tot; let row = [], sum = 0;
+  const worst = (r, s, side) => { let mx = 0, mn = 1 / 0; for (const a of r) { mx = Math.max(mx, a.a); mn = Math.min(mn, a.a); } return Math.max(side * side * mx / (s * s), s * s / (side * side * mn)); };
+  const lay = () => { if (w >= h) { const c = sum / h; let q = y; for (const d of row) { out.push([x, q, c, d.a / c, d.d]); q += d.a / c; } x += c; w -= c; } else { const c = sum / w; let q = x; for (const d of row) { out.push([q, y, d.a / c, c, d.d]); q += d.a / c; } y += c; h -= c; } row = []; sum = 0; };
+  for (const d of items.map(d => ({ a: d.b * sc, d })).sort((a, b) => b.a - a.a)) { const side = Math.min(w, h); if (row.length && worst([...row, d], sum + d.a, side) > worst(row, sum, side)) lay(); row.push(d); sum += d.a; }
+  if (row.length) lay();
+  return out;
+}
+function dmap(root, cur) {
+  const W = U.dmapW || 1000, H = 420, h = [];
+  const can = n => n.p && n.p !== cur && n.t !== 'file' && n.t !== 'docker';
+  const add = (cls, x, y, w, hh, n, inner) => h.push(`<div class="${cls}${can(n) ? ' go' : ''}" ${can(n) ? `data-act="diskPath" data-p="${esc(n.p)}"` : ''} title="${esc(n._p + ': ' + B0(n.b) + ' · ' + DC[n._c][0])}" style="left:${(x / W * 100).toFixed(3)}%;top:${y.toFixed(1)}px;width:calc(${(w / W * 100).toFixed(3)}% - 1px);height:${Math.max(0, hh - 1).toFixed(1)}px;--c:${DC[n._c][1]}">${inner}</div>`);
+  const rec = (n, x, y, w, hh, dep) => {
+    const k = (n.k || []).slice(), s = k.reduce((a, q) => a + q.b, 0);
+    if (k.length && n.b - s > n.b * .004) k.push({ n: 'drobne pliki', b: n.b - s, _p: n._p, _c: dcat(n._p, n.t) });
+    if (dep && (!k.length || w < 60 || hh < 44 || dep > 5)) { add('t', x, y, w, hh, n, w > 54 && hh > 22 ? `<b>${esc(n.n.slice(n.n.lastIndexOf('/') + 1))}</b>${hh > 40 ? `<span>${B0(n.b)}</span>` : ''}` : ''); return; }
+    if (dep) { add('f', x, y, w, hh, n, `<b>${esc(n.n)}</b> ${B0(n.b)}`); x += 2; y += 20; w -= 5; hh -= 23; }
+    for (const [a, b, c, e, q] of squarify(k.filter(q => q.b > 0), x, y, w, hh)) rec(q, a, b, c, e, dep + 1);
+  };
+  rec(root, 0, 0, W, H, 0);
+  return `<div class="dmap" style="height:${H}px">${h.join('')}</div>`;
+}
+function viewDisk() {
+  const k = U.disk;
+  if (!k) { U.view = 'monitoring'; return viewMonitor(); }
+  const d = k.d, r = d && d.report, n = r && dfind(r.tree, k.path);
+  let acc = '';
+  const crumbs = `<button class="linkbtn" data-act="diskPath" data-p="/">/</button>` + k.path.split('/').filter(Boolean).map(s => { acc += '/' + s; return `<button class="linkbtn" data-act="diskPath" data-p="${esc(acc)}">${esc(s)}</button>`; }).join('<span class="dim">/</span>');
+  const other = d && d.running && !d.mine ? d.running.split('|') : null;
+  let st = k.err ? `<div class="banner badb">${esc(k.err[0].toUpperCase() + k.err.slice(1))}</div>` : '';
+  if (d && d.mine) st += `<div class="banner info">${spin} Liczę zajęte miejsce – zwykle do paru minut. Możesz przejść gdzie indziej, wynik się zapamięta.</div>`;
+  else if (other) st += `<div class="banner info">Trwa liczenie na innej maszynie (${esc(other[0])} ${esc(other[1])}) – jedno naraz.</div>`;
+  if (!d && !k.err) st += `<div class="card empty">${spin} wczytuję…</div>`;
+  if (d && !r && !d.running) st += '<div class="card empty">Tego jeszcze nie liczono. Skan tylko czyta i działa z najniższym priorytetem; pomija dyski sieciowe i warstwy Dockera.</div>';
+  const disks = r ? `<div class="dks">${r.disks.map(x => `<button class="dk" data-act="diskPath" data-p="${esc(x.mount)}"><div class="stat"><b class="mono">${esc(x.mount)}</b><span class="mono">${tb(x.used)} / ${tb(x.size)}</span></div>${bar(x.used / (x.size || 1))}<small class="mut">wolne ${tb(x.free)} · ${esc(x.dev)}</small></button>`).join('')}</div>` : '';
+  let body = '';
+  if (n) {
+    const leg = Object.keys(n._cs).filter(c => n._cs[c] > n.b * .002).sort((a, b) => n._cs[b] - n._cs[a]).map(c => `<span><i style="background:${DC[c][1]}"></i>${DC[c][0]} <b>${B0(n._cs[c])}</b></span>`).join('');
+    const row = (l, b, mx, c, go, x = '') => `<div class="drow">${`<i style="background:${DC[c][1]}"></i>`}${go ? `<button class="linkbtn" data-act="diskPath" data-p="${esc(go)}">${esc(l)}</button>` : `<span>${esc(l)}${x}</span>`}<div class="grow"><div class="bar"><i style="width:${Math.max(1, Math.min(100, b / (mx || 1) * 100))}%;background:${DC[c][1]}"></i></div></div><b class="mono">${B0(b)}</b></div>`;
+    const big = r.big.filter(f => k.path === '/' || f.path.startsWith(k.path + '/')).slice(0, 25);
+    const im = k.path === '/' ? r.images : [], un = im.filter(i => i.unused).reduce((a, i) => a + i.bytes, 0);
+    body = `<section class="card col"><div class="dleg">${leg}</div>${dmap(n, k.path)}</section>
+      <div class="grid2" style="grid-template-columns:1fr 1fr">
+        <section class="card col"><div class="lab">Katalogi</div>${(n.k || []).slice(0, 25).map(c => row(c.n, c.b, n.b, c._c, c.t === 'file' || c.t === 'docker' ? '' : c.p)).join('') || '<div class="mut">nic większego tu nie ma</div>'}</section>
+        <section class="card col"><div class="lab">Największe pliki</div>${big.map(f => row(f.path, f.bytes, big[0].bytes, dcat(f.path))).join('') || '<div class="mut">brak plików powyżej 50 MiB</div>'}</section></div>
+      ${im.length ? `<section class="card col"><div class="lab">Obrazy Dockera${un ? ` · nieużywane ${B0(un)}` : ''}</div>${im.slice(0, 20).map(i => row(i.name, i.bytes, im[0].bytes, 3, '', i.unused ? ' <span class="pill ghost">nieużywany</span>' : '')).join('')}</section>` : ''}`;
+  }
+  return `<div class="top">${backBtn()}<h1>Dysk: ${esc(k.name)}</h1><div class="grow"></div>
+      ${d && d.mine ? `<span class="pill acc">${spin}liczę…</span><button class="btn danger" data-act="diskStop" title="Przerwij liczenie – poprzedni wynik zostaje">${I('stop')}Zatrzymaj</button>` : `<button class="btn start" data-act="diskScan" ${d && d.running ? 'disabled' : ''}>${I(r ? 'rot' : 'play', 's')}${r && r.path === k.path ? 'Policz od nowa' : 'Policz'}</button>`}</div>
+    <div class="row crumbs">${crumbs}${r ? `<span class="mut" style="font-size:12.5px;margin-left:10px">policzone ${new Date(r.at).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${r.path !== k.path ? ' dla ' + esc(r.path) : ''} w ${r.secs} s · tutaj ${n ? B0(n.b) : 'brak danych – policz ten katalog'}${r.partial ? ' · <b class="sec">przerwane limitem czasu – wynik niepełny</b>' : ''}</span>` : ''}</div>
+    ${st}${disks}${body}`;
+}
+
+// ---------------------------------------------------------------- kreator nowego kontenera
+function ncOpen() {
+  setBack(); U.view = 'nowy'; U.nc = { f: null, info: null, err: '', loading: true }; render();
+  call('createInfo').then(info => {
+    const nc = U.nc; if (!nc) return;
+    nc.info = info; nc.loading = false;
+    const deb = info.templates.find(t => /debian-13/.test(t.volid)) || info.templates.find(t => /debian/.test(t.volid)) || info.templates[0];
+    const st = info.storages.find(s => s.storage === 'local-lvm') || info.storages[0];
+    const br = info.bridges.find(b => b.iface === 'vmbr0') || info.bridges.find(b => b.gateway) || info.bridges[0];
+    const jobs = info.jobs.filter(j => j.vmid && j.enabled !== 0);
+    const job = jobs.find(j => /^\d+:\d+$|daily|\*-\*-\*/.test(j.schedule || '')) || jobs.sort((a, b) => b.vmid.split(',').length - a.vmid.split(',').length)[0];
+    nc.f = { id: info.nextid || 100, hostname: '', template: deb ? deb.volid : '', storage: st ? st.storage : '', disk: 8, cores: 2, memory: 1024, swap: 512,
+      bridge: br ? br.iface : 'vmbr0', static: true, ip: info.suggestIP ? info.suggestIP + '/' + (info.prefix || 24) : '', gateway: info.gateway || '',
+      unpriv: true, nesting: true, onboot: true, start: true, update: true, ohmyzsh: true, job: job ? job.id : '', keys: info.keys || '' };
+    render();
+    if (info.suggestIP) ncCheckIP();
+  }).catch(e => { if (U.nc) { U.nc.loading = false; U.nc.err = e.message; render(); } });
+}
+function ncCheckIP() {
+  const nc = U.nc, ip = (nc.f.ip || '').split('/')[0];
+  nc.ipState = { ip, busy: true }; render();
+  call('ipCheck', { ip }).then(r => { if (U.nc === nc) { nc.ipState = { ip, taken: r.busy }; render(); } }).catch(e => { if (U.nc === nc) { nc.ipState = { ip, err: e.message }; render(); } });
+}
+function ncProblems(f, info) {
+  const p = [];
+  if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(f.hostname)) p.push('nazwa: małe litery, cyfry, myślniki');
+  else if (info.names.includes(f.hostname)) p.push('taka nazwa już jest');
+  if (f.static && !/^(\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/.test(f.ip)) p.push('adres w postaci 192.168.50.180/24');
+  if (f.static && info.usedIPs.includes(f.ip.split('/')[0])) p.push('ten adres ma już inny kontener');
+  if (!f.template) p.push('brak szablonu – pobierz go w Proxmoxie (local → CT Templates)');
+  return p;
+}
+function viewNowy() {
+  const nc = U.nc;
+  if (!nc) { ncOpen(); return ''; }
+  const head = `<div class="top">${backBtn()}<h1>Nowy kontener</h1><span class="mut" style="font-size:12.5px">przez SSH na ${esc((S.cfg.Pve || '').split('@')[1] || 'hoście PVE')} (pct create) – token API nie jest potrzebny</span></div>`;
+  if (nc.loading) return head + `<div class="card empty">${spin} pobieram szablony, magazyny i mosty…</div>`;
+  if (!nc.f) return head + `<div class="banner badb">${esc(nc.err || 'nie udało się')}</div>`;
+  const f = nc.f, info = nc.info, b = busy();
+  const num = (k, lbl, unit, min, max) => `<div class="field"><label for="nc-${k}">${lbl}</label><div class="row" style="gap:6px;flex-wrap:nowrap"><input id="nc-${k}" class="inp mono" type="number" min="${min}" max="${max}" data-act="ncf" data-k="${k}" value="${esc(f[k])}" style="width:100%">${unit ? `<span class="mut">${unit}</span>` : ''}</div></div>`;
+  const txt = (k, lbl, ph, hint) => `<div class="field"><label for="nc-${k}">${lbl}</label><input id="nc-${k}" class="inp mono" data-act="ncf" data-k="${k}" value="${esc(f[k])}" placeholder="${esc(ph || '')}">${hint ? `<small>${hint}</small>` : ''}</div>`;
+  const sel = (k, lbl, opts, hint) => `<div class="field"><label for="nc-${k}">${lbl}</label><select id="nc-${k}" class="inp" data-act="ncf" data-k="${k}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(f[k]) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>${hint ? `<small>${hint}</small>` : ''}</div>`;
+  const chk = (k, t) => `<label class="switch"><input type="checkbox" data-act="ncc" data-k="${k}" ${f[k] ? 'checked' : ''}> ${t}</label>`;
+  const gib = n => (n / 1073741824).toFixed(0) + ' GB';
+  const ips = nc.ipState;
+  const ipNote = !f.static ? '' : ips && ips.ip === f.ip.split('/')[0] ? (ips.busy ? spin + ' sprawdzam…' : ips.err ? `<span class="bad">${esc(ips.err)}</span>` : ips.taken ? '<span class="bad">zajęty – coś w sieci odpowiada na ten adres</span>' : '<span class="ok">wolny (nic nie odpowiada na ping ani ARP)</span>') : 'zajęte przez kontenery: ' + esc(info.usedIPs.join(', ') || 'brak');
+  const prob = ncProblems(f, info);
+  const job = info.jobs.find(j => j.id === f.job);
+  return head + `
+    ${nc.err ? `<div class="banner badb">${esc(nc.err)}</div>` : ''}
+    <div class="setgrid">
+    <section class="card col"><div class="lab">Kontener</div><div class="form">
+      ${num('id', 'Numer (VMID)', '', 100, 999999999)}
+      ${txt('hostname', 'Nazwa (hostname)', 'np. falun', 'małe litery, cyfry, myślniki')}
+      ${sel('template', 'Szablon', info.templates.map(t => [t.volid, t.volid.replace(/^.*vztmpl\//, '').replace(/\.tar\.\w+$/, '')]), info.templates.length ? 'pobrane w Proxmoxie' : 'brak pobranych szablonów')}
+    </div></section>
+    <section class="card col"><div class="lab">Zasoby</div><div class="form">
+      ${num('cores', 'Rdzenie', '', 1, 128)}${num('memory', 'RAM', 'MB', 64, 1048576)}${num('swap', 'Swap', 'MB', 0, 1048576)}${num('disk', 'Dysk', 'GB', 1, 8192)}
+      ${sel('storage', 'Magazyn dysku', info.storages.map(s => [s.storage, `${s.storage} (${s.type}) · wolne ${gib(s.avail || 0)}`]))}
+    </div></section>
+    <section class="card col"><div class="lab">Sieć</div><div class="form">
+      ${sel('bridge', 'Most', info.bridges.map(x => [x.iface, x.iface + (x.cidr ? ' · ' + x.cidr : '') + (x.comments ? ' · ' + x.comments.trim() : '')]))}
+      <div class="field"><label>Adres</label><div class="seg" style="margin:0;align-self:flex-start"><button class="${f.static ? 'on' : ''}" data-act="ncStatic" data-v="1">statyczny</button><button class="${f.static ? '' : 'on'}" data-act="ncStatic" data-v="0">DHCP</button></div></div>
+      ${f.static ? `<div class="field"><label for="nc-ip">IP / maska</label><div class="row" style="gap:6px;flex-wrap:nowrap"><input id="nc-ip" class="inp mono" data-act="ncf" data-k="ip" value="${esc(f.ip)}" placeholder="192.168.50.180/24" style="width:100%"><button class="btn sm" data-act="ncIP" ${ips && ips.busy ? 'disabled' : ''}>Sprawdź</button></div><small>${ipNote}</small></div>
+      ${txt('gateway', 'Brama', 'np. 192.168.50.100', info.gateway ? 'z mostu ' + esc(f.bridge) : '')}` : ''}
+    </div></section>
+    <section class="card col"><div class="lab">Opcje</div>
+      <div class="row" style="gap:6px 22px">${chk('unpriv', 'nieuprzywilejowany')}${chk('nesting', 'nesting (Docker w środku)')}${chk('onboot', 'start z hostem')}${chk('start', 'uruchom po utworzeniu')}</div>
+      <div class="row" style="gap:6px 22px">${chk('update', 'od razu aktualizacja pakietów')}${chk('ohmyzsh', 'Oh My Zsh dla roota')}</div>
+      ${sel('job', 'Zadanie backupu', [['', 'nie dopisuj']].concat(info.jobs.filter(j => j.vmid).map(j => [j.id, `${j.schedule} → ${j.storage} · teraz: ${j.vmid}`])), job ? 'numer kontenera zostanie dopisany do listy maszyn tego zadania' : '')}
+      ${!f.start && (f.update || f.ohmyzsh) ? '<div class="sec" style="font-size:12.5px">aktualizacja i Oh My Zsh wymagają uruchomienia</div>' : ''}
+    </section>
+    <section class="card col"><div class="lab">Klucze SSH roota</div>
+      <textarea class="inp mono" rows="4" data-act="ncf" data-k="keys" style="padding:8px 10px;font-size:11.5px;resize:vertical" placeholder="ssh-ed25519 AAAA… admin@laptop">${esc(f.keys)}</textarea>
+      <div class="mut" style="font-size:12px">Jeden klucz w linii (np. z ~/.ssh/id_ed25519.pub na Twoim komputerze); zapamiętane na następny kontener. Logowanie hasłem zostaje wyłączone – bez hasła roota; terminal w Baldurze działa przez pct enter.</div>
+      ${S.pubKey ? `<button class="btn sm" style="align-self:flex-start" data-act="ncBaldurKey">${I('key', 's')}Dopisz też klucz Baldura</button>` : ''}
+    </section>
+    </div>
+    <section class="card row" style="gap:10px">${prob.length ? `<span class="sec" style="font-size:13px">${prob.map(esc).join(' · ')}</span>` : `<span class="mut" style="font-size:13px">CT ${esc(f.id)} <b>${esc(f.hostname)}</b> · ${f.cores} rdz. · ${f.memory} MB · ${f.disk} GB na ${esc(f.storage)} · ${f.static ? esc(f.ip) : 'DHCP'} na ${esc(f.bridge)}</span>`}<div class="grow"></div>
+      <button class="btn go" data-act="ncCreate" ${prob.length || b ? 'disabled' : ''}>${I('box')}Utwórz kontener</button></section>`;
+}
+function ncCreate() {
+  const f = U.nc.f;
+  const ct = { id: +f.id, hostname: f.hostname, template: f.template, storage: f.storage, disk: +f.disk, cores: +f.cores, memory: +f.memory, swap: +f.swap,
+    bridge: f.bridge, ip: f.static ? f.ip : 'dhcp', gateway: f.static ? f.gateway : '', unpriv: f.unpriv, nesting: f.nesting, onboot: f.onboot, start: f.start,
+    update: f.start && f.update, ohmyzsh: f.start && f.ohmyzsh, job: f.job, keys: f.keys };
+  call('createCT', { ct }).then(() => { U.nc = null; U.openJob = true; U.view = 'pulpit'; render(); }).catch(e => { U.nc.err = e.message; render(); });
+}
+
+// ---------------------------------------------------------------- sieć: testy przepustowości
+const mbit = v => v >= 100 ? Math.round(v) : v >= 10 ? v.toFixed(1) : v.toFixed(2);
+function speedChart(ds, us) { // ds – lewa strona (złota), us – prawa (niebieska)
+  const W = 600, H = 110, n = Math.max(ds.length, us.length, 2), top = Math.max(1, ...ds, ...us) * 1.08;
+  const pts = s => s.map((v, i) => `${(i / (n - 1) * W).toFixed(1)},${(H - v / top * H).toFixed(1)}`).join(' ');
+  const area = s => s.length > 1 ? `<polygon class="a" points="0,${H} ${pts(s)} ${((s.length - 1) / (n - 1) * W).toFixed(1)},${H}"/>` : '';
+  return `<svg class="spchart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><g class="dn">${area(ds)}<polyline points="${pts(ds)}"/></g><g class="upl">${area(us)}<polyline points="${pts(us)}"/></g></svg>
+    <div class="row mut" style="font-size:11.5px;justify-content:space-between"><span>0 s</span><span>max ${mbit(Math.max(0, ...ds, ...us))} Mbit/s</span><span>${(n / 2).toFixed(0)} s</span></div>`;
+}
+function speedCard(o) {
+  const r = o.r, sc = Math.max(1000, r ? r.l / 1e6 : 0, r ? r.rr / 1e6 : 0);
+  const big = (lbl, v, cls) => `<div class="col" style="gap:4px;min-width:0"><span class="mut" style="font-size:12.5px">${lbl}</span><b class="spnum">${r && !r.err ? mbit(v / 1e6) + ' <small>Mbit/s</small>' : '–'}</b><div class="spbar ${cls}"><i style="width:${r && !r.err ? Math.min(100, v / 1e6 / sc * 100) : 0}%"></i></div></div>`;
+  const ago = t => { const s = Math.round(Date.now() / 1000 - t); return s < 90 ? 'przed chwilą' : s < 5400 ? Math.round(s / 60) + ' min temu' : s < 129600 ? Math.round(s / 3600) + ' h temu' : Math.round(s / 86400) + ' d temu'; };
+  return `<section class="card col spcard" data-key="${esc(o.key)}"><div class="row" style="flex-wrap:nowrap"><span class="spico">${I('gauge')}</span><div class="col grow sphead" style="gap:1px;min-width:0"><b style="font-size:15px">${esc(o.title)}</b><span class="mut" style="font-size:12.5px">${o.sub}</span></div>${o.pick || ''}${o.busy && o.stop ? `<button class="btn danger" data-act="${o.stop}" title="Przerwij pomiar – wynik nie zostanie zapisany">${I('stop')}Zatrzymaj</button>` : `<button class="btn start" data-act="${o.act}" ${o.busy || o.dis ? 'disabled' : ''}>${o.busy ? spin + (o.phase || 'mierzę…') : I('play') + 'Zmierz'}</button>`}</div>
+    <div class="mut splive" style="font-size:12.5px">${o.busy ? `${spin} ${esc(o.phase || 'mierzę…')}${o.live ? ' · ' + esc(o.live) : ''}` : ''}</div>
+    ${r && r.err ? `<div class="banner badb">${esc(r.err)}</div>` : ''}
+    <div class="grid2 keep2" style="grid-template-columns:1fr 1fr;gap:16px">${big(o.dl, r ? r.l : 0, 'u')}${big(o.ul, r ? r.rr : 0, 'd')}</div>
+    ${r && !r.err ? `<div class="mut spnote" style="font-size:12.5px">RTT ${r.rtt ? r.rtt.toFixed(1) + ' ms' : '?'} · ${o.note} · ${ago(r.at)}</div>${speedChart(r.ls || [], r.rs || [])}` : !r && !o.busy ? '<div class="mut" style="font-size:13px">jeszcze nie mierzono</div>' : ''}
+    ${o.hist && o.hist.length > 1 ? `<details data-spk="${esc(o.key)}" ${U.spOpen && U.spOpen[o.key] ? 'open' : ''}><summary class="mut" style="font-size:12.5px;cursor:pointer">Poprzednie (${o.hist.length - 1})</summary><table class="tbl" style="margin-top:6px"><thead><tr><th>kiedy</th><th>${esc(o.dl)}</th><th>${esc(o.ul)}</th><th>RTT</th></tr></thead><tbody>${o.hist.slice(1).map(h => `<tr><td>${new Date(h.at * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td>${h.err ? `<td colspan="3" class="bad">${esc(h.err)}</td>` : `<td class="mono">${mbit(h.l / 1e6)} Mbit/s</td><td class="mono">${mbit(h.rr / 1e6)} Mbit/s</td><td class="mono">${h.rtt ? h.rtt.toFixed(1) + ' ms' : ''}</td>`}</tr>`).join('')}</tbody></table></details>` : ''}
+  </section>`;
+}
+function viewSiec() {
+  const ts = konsolaTargets().filter(x => !x.off);
+  if (!U.spT || !ts.some(x => x.t === U.spT)) U.spT = ts.length ? ts[0].t : '';
+  if (U.spT && (!U.spH || U.spH.t !== U.spT) && !U.spLoading) spLoad();
+  if (!U.mon && !U.monBusy && !U.monErr) setTimeout(() => monPoll(true), 0);
+  const tgt = ts.find(x => x.t === U.spT), name = tgt ? tgt.name : '?';
+  const run = S.speed && S.speed.running, mine = run === U.spT;
+  const h = U.spH && U.spH.t === U.spT ? U.spH.hist : [];
+  // maszyna → Internet = wysyłanie (lewa), Internet → maszyna = pobieranie (prawa)
+  const lr = x => Object.assign({}, x, { l: x.up, rr: x.down, ls: x.us, rs: x.ds });
+  // w trakcie: wynik na żywo (próbki co 0,5 s) – widać, która faza trwa i ile teraz idzie
+  const lv = mine && U.spH && U.spH.t === U.spT && U.spH.live ? U.spH.live : null;
+  const lvTxt = mine ? (() => {
+    const ph = (U.spH && U.spH.phase) || 'łączę';
+    if (!lv) return ph === 'opóźnienie' ? 'mierzę opóźnienie…' : 'łączę…';
+    const s = ph === 'wysyłanie' ? lv.us : lv.ds, cur = s && s.length ? s[s.length - 1] : 0;
+    if (lv.ookla) return `Ookla · ${ph}${lv.server ? ' · ' + lv.server : ''} · ${Math.round((lv.prog || 0) * 100)}%${ph !== 'opóźnienie' ? ` · teraz ${mbit(ph === 'wysyłanie' ? lv.up / 1e6 : lv.down / 1e6)} Mbit/s` : ''}`;
+    return `${ph} · ${((s || []).length / 2).toFixed(0)} z 11 s · teraz ${mbit(cur)} Mbit/s`;
+  })() : '';
+  const inet = speedCard({ key: 'inet', title: `${name} ↔ Internet`, sub: ((lv || h[0] || {}).ookla ? 'Ookla Speedtest CLI na samej maszynie – ten sam pomiar co speedtest.net' : 'Hetzner + Cloudflare, 4 strumienie (z Ooklą, jeśli jest na maszynie)'), r: lv ? lr(lv) : mine ? null : h[0] ? lr(h[0]) : null, hist: mine ? [] : h.map(lr), live: lvTxt,
+    busy: mine, stop: 'spStop', dis: !!run && !mine, phase: (lv && U.spH && U.spH.phase) || 'mierzę…', act: 'spRun', dl: `${name} → Internet`, ul: `Internet → ${name}`,
+    note: (() => { const x = lv || h[0] || {}; if (x.ookla) return `Ookla · serwer ${esc(x.server || '?')}${x.isp ? ' · ' + esc(x.isp) : ''} · karta ${esc(x.dev || '?')}${x.url ? ` · <a href="${esc(x.url)}" target="_blank" rel="noopener">wynik na speedtest.net</a>` : ''}`; const src = x.src ? x.src.split(' ').map(v => /hetzner/.test(v) ? 'Hetzner ' + (v.match(/\/\/([a-z0-9]+)-/) || [,''])[1] : 'Cloudflare').join(' + ') : ''; return `11 s w każdą stronę (liczone od 2,5 s) · 4 strumienie · karta ${esc(x.dev || '?')}${src ? ` · pobieranie z ${esc(src)}, wysyłanie do Cloudflare` : ''}${x.curld ? `<br><span class="sec">curl pobieranie: ${esc(x.curld)}${x.curlu ? ` · wysyłanie: ${esc(x.curlu)}` : ''}</span>` : ''}${x.probe ? `<br><span class="sec">próby źródeł: ${esc(x.probe)}</span>` : ''}`; })(),
+    pick: `<select class="inp" data-act="spPick" style="max-width:230px;min-height:30px">${ts.map(x => `<option value="${esc(x.t)}" ${x.t === U.spT ? 'selected' : ''}>${esc(x.kind + ' ' + x.name)}</option>`).join('')}</select>` });
+  if (!isWindow() && !U.lanH && !U.lanLoading) { U.lanLoading = true; lanLoad(); }
+  const lh = U.lanH || [], lw = U.lanW || {};
+  const lan = !isWindow() ? speedCard({ key: 'lan', title: 'Ten komputer ↔ Baldur', sub: `prosto do ${esc(S.selfHost || 'kontenera Baldura')} po HTTP w sieci domowej, z pominięciem NPM – sama sieć między komputerem a kontenerem`, r: lw.busy ? lw.live || null : lh[0], hist: lw.busy ? [] : lh,
+    busy: lw.busy, stop: 'lanStop', phase: lw.phase, live: lw.cur != null ? `teraz ${mbit(lw.cur)} Mbit/s` : '', act: 'lanRun', dl: 'komputer → Baldur', ul: 'Baldur → komputer',
+    note: '10 s w każdą stronę (liczone od 2,5 s) · 4 strumienie · HTTP bez NPM, losowe dane' }).replace('</section>', U.lanErr ? `<div class="banner badb">${esc(U.lanErr)}</div></section>` : '</section>') : '';
+  return `<div class="top"><h1>Sieć</h1><span class="mut" style="font-size:12.5px">przepustowość na zawołanie</span></div>
+    <div class="spgrid">${lan}${inet}</div>
+    <div class="mut" style="font-size:12px">Maszyna ↔ Internet potrzebuje curl na maszynie; liczy z licznika karty z trasą domyślną, więc inny ruch w tym czasie też się wliczy. Do środka VM Baldur nie wchodzi – tylko kontenery i hosty.${!isWindow() ? ' Komputer ↔ Baldur: przy pierwszym pomiarze przeglądarka może zapytać o dostęp do sieci lokalnej; wynik zależy też od Wi-Fi.' : ''}</div>`;
+}
+function spLoad() {
+  const t = U.spT; U.spLoading = true;
+  call('speedGet', { target: t }).then(r => { U.spH = { t, hist: r.hist, live: r.live, phase: r.phase }; }).catch(e => { U.spH = { t, hist: [] }; toast(e.message); }).finally(() => { U.spLoading = false; render(); });
+}
+// spMeasure – pomiar przeglądarka ↔ Baldur prosto po HTTP w sieci domowej (bez NPM): n strumieni, 10 s w każdą stronę, liczone od 2,5 s.
+// Wszystko przez fetch z targetAddressSpace – tylko tak strona na HTTPS może zapytać adres w sieci lokalnej (Chrome/Brave pytają o zgodę).
+async function spMeasure(o) {
+  const n = o.streams || 4, hdr = o.headers || {}, r = { at: Date.now() / 1000, l: 0, rr: 0, ls: [], rs: [], n };
+  if (o.start) o.start(r);
+  const tas = /^http:\/\/(127\.|localhost[:/])/.test(o.base) ? 'loopback' : 'local';
+  const opt = x => Object.assign({ cache: 'no-store', headers: hdr }, o.base ? { targetAddressSpace: tas } : {}, x || {});
+  let rtt = 1e9;
+  for (let i = 0; i < 5; i++) { const t = performance.now(); await fetch(o.base + '/healthz', opt({ headers: {} })); rtt = Math.min(rtt, performance.now() - t); }
+  r.rtt = rtt;
+  const sampler = (series, total) => { const t0 = performance.now(); let last = 0, lt = t0, sb = 0, st = 0;
+    const id = setInterval(() => { const now = performance.now(), dt = (now - lt) / 1000, tot = total(), v = (tot - last) * 8 / dt / 1e6; series.push(v); if ((lt - t0) / 1000 >= 2.5) { sb += (tot - last) * 8; st += dt; } last = tot; lt = now; o.tick(v); }, 500);
+    return () => { clearInterval(id); return st ? sb / st : 0; }; };
+  o.phase('pobieranie'); let got = 0;
+  const ctl = new AbortController(), stopD = sampler(r.rs, () => got), kill = setTimeout(() => ctl.abort(), 10000);
+  const ext = o.signal, halt = () => { if (ext && ext.aborted) throw new Error('zatrzymany'); };
+  if (ext) ext.addEventListener('abort', () => ctl.abort());
+  await Promise.all(Array.from({ length: n }, async () => {
+    try { const res = await fetch(o.base + '/speed/down', opt({ signal: ctl.signal })); if (!res.ok) throw new Error('HTTP ' + res.status);
+      const rd = res.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; } } catch (e) { if (!ctl.signal.aborted) throw e; }
+  }));
+  clearTimeout(kill); r.rr = stopD(); halt();
+  // wysyłanie: kawałki po 2 MB losowych danych jeden za drugim w każdym strumieniu
+  o.phase('wysyłanie');
+  const blob = (() => { const parts = [], c = new Uint8Array(65536); for (let i = 0; i < 32; i++) { crypto.getRandomValues(c); parts.push(c.slice()); } return new Blob(parts); })();
+  const u0 = performance.now(); let sent = 0;
+  const stopU = sampler(r.ls, () => sent);
+  await Promise.all(Array.from({ length: n }, async () => {
+    while (performance.now() - u0 < 10000) {
+      if (ext && ext.aborted) break;
+      let res;
+      try { res = await fetch(o.base + '/speed/up', opt({ method: 'POST', body: blob, signal: ext, headers: Object.assign({ 'Content-Type': 'application/octet-stream' }, hdr) })); } catch (e) { if (ext && ext.aborted) break; throw e; }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      sent += blob.size;
+    }
+  })).finally(() => { if (ext && ext.aborted) stopU(); });
+  halt();
+  r.l = stopU(); r.at = Date.now() / 1000;
+  return r;
+}
+function lanLoad() { call('speedLAN').then(r => { U.lanH = r || []; render(); }).catch(() => {}); }
+async function lanRun() {
+  const w = U.lanW = { busy: true, phase: 'łączę…', ctl: new AbortController() }; U.lanErr = ''; render();
+  let base = '';
+  try {
+    const t = await call('speedToken');
+    base = location.origin === t.base ? '' : t.base;
+    const r = await spMeasure({ base, streams: 4, signal: w.ctl.signal, headers: { 'X-Speed-Token': t.token }, start: x => { w.live = x; },
+      phase: p => { w.phase = p + '…'; w.cur = null; render(); }, tick: v => { w.cur = v; if (w.live) { if (w.phase.startsWith('pobieranie')) w.live.rr = v * 1e6; else w.live.l = v * 1e6; } render(); } });
+    await call('speedLANSave', r);
+    lanLoad();
+  } catch (e) {
+    U.lanErr = w.stopped ? ''
+      : e instanceof TypeError && base
+      ? `Przeglądarka nie puściła połączenia do ${base} (strona jest na HTTPS, a to zwykłe HTTP w sieci domowej). Chrome i Brave pytają o zgodę na dostęp do urządzeń w sieci lokalnej – zezwól i zmierz jeszcze raz. W Firefoksie otwórz Baldura przez ${base} i zmierz stamtąd.`
+      : 'Pomiar przerwany: ' + e.message;
+  }
+  U.lanW = null; render();
+}
+
+// start
+call('getState').then(st => window.onBaldurState(st)).catch(e => { document.getElementById('root').innerHTML = `<div class="empty bad">${esc(T(e.message))}</div>`; });
+if (typeof window.baldurCall !== 'function' && window.EventSource) {
+  // strumień stanu; po zerwaniu (restart usługi, uśpiony telefon) – nowy i świeży stan
+  let es = null, lastMsg = Date.now();
+  const open = () => {
+    if (es) es.close();
+    es = new EventSource('/events');
+    es.onmessage = ev => { lastMsg = Date.now(); window.onBaldurState(JSON.parse(ev.data)); };
+    es.onerror = () => { if (es.readyState === 2) setTimeout(() => { call('getState').then(window.onBaldurState).catch(() => {}); open(); }, 3000); };
+  };
+  open();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - lastMsg > 60000) { call('getState').then(window.onBaldurState).catch(() => {}); open(); }
+  });
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
+}

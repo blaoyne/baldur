@@ -1,0 +1,40 @@
+name: Bug report
+description: Something does not work (English or Polish)
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is **public**. In Baldur, About → **Report a bug…** prepares a report with names, addresses and passwords masked. Read it before you paste it.
+        Found a security problem? Use **Security → Report a vulnerability** instead.
+  - type: input
+    id: version
+    attributes:
+      label: Baldur version
+      placeholder: 4.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: variant
+    attributes:
+      label: Which version do you use?
+      options:
+        - Server (LXC)
+        - Windows
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: What happened, and the report from Baldur
+      description: What you did, what you expected, what you got. Paste the report below it (it is already in your clipboard).
+    validations:
+      required: true
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Privacy
+      options:
+        - label: I read the report and it contains no passwords, tokens or addresses I do not want to share.
+          required: true

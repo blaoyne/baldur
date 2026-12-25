@@ -1,0 +1,10 @@
+name: Feature request
+description: An idea for Baldur (English or Polish)
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do, and how do you do it now?
+    validations:
+      required: true

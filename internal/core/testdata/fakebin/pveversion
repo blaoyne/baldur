@@ -1,0 +1,2 @@
+#!/bin/bash
+echo "pve-manager/9.3.1/abcdef (running kernel: 6.17.2-1-pve)"

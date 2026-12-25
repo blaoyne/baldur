@@ -1,0 +1,22 @@
+[Unit]
+Description=Baldur – Proxmox updates (web)
+After=network-online.target
+Wants=network-online.target
+# self-update ends the process and systemd starts the new version; if it does not come up, guard.sh restores the previous one
+StartLimitIntervalSec=120
+StartLimitBurst=10
+
+[Service]
+User=baldur
+Group=baldur
+Environment=HOME=/var/lib/baldur BALDUR_HOME=/var/lib/baldur
+ExecStartPre=/var/lib/baldur/bin/guard.sh
+ExecStart=/var/lib/baldur/bin/baldur -serve 0.0.0.0:@PORT@ -proxy @PROXY@
+Restart=always
+RestartSec=3
+# no mount namespaces (ProtectSystem etc.) – they can fail in an unprivileged LXC
+NoNewPrivileges=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

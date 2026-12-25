@@ -1,0 +1,427 @@
+# opcje kontenera i hosta, narzędzia, ustawienia, okna
+Opcje kontenera ¦ Container options ¦ Container-Optionen ¦ Opciones del contenedor
+czytam konfigurację z Proxmoxa… ¦ reading the configuration from Proxmox… ¦ lese Konfiguration aus Proxmox… ¦ leyendo la configuración de Proxmox…
+nieuprzywilejowany ¦ unprivileged ¦ unprivilegiert ¦ sin privilegios
+uprzywilejowany ¦ privileged ¦ privilegiert ¦ con privilegios
+hoście ¦ the host ¦ dem Host ¦ el host
+{0} · zmiany przez pct set na {1} ¦ {0} · changes via pct set on {1} ¦ {0} · Änderungen über pct set auf {1} ¦ {0} · cambios con pct set en {1}
+zmiany przez pct set na {0} ¦ changes via pct set on {0} ¦ Änderungen über pct set auf {0} ¦ cambios con pct set en {0}
+Zasoby ¦ Resources ¦ Ressourcen ¦ Recursos
+od razu, bez restartu ¦ immediately, no restart ¦ sofort, ohne Neustart ¦ al instante, sin reiniciar
+Rdzenie ¦ Cores ¦ Kerne ¦ Núcleos
+0 = bez limitu · host ma {0} ¦ 0 = no limit · host has {0} ¦ 0 = kein Limit · Host hat {0} ¦ 0 = sin límite · el host tiene {0}
+Dysk (GB) ¦ Disk (GB) ¦ Disk (GB) ¦ Disco (GB)
+tylko powiększanie ¦ can only grow ¦ nur vergrößern ¦ solo ampliar
+teraz {0} GB ¦ now {0} GB ¦ jetzt {0} GB ¦ ahora {0} GB
+Powiększenia nie da się cofnąć – mniejszy dysk to tylko backup i odtworzenie. ¦ Growing cannot be undone – a smaller disk means backup and restore. ¦ Vergrößern lässt sich nicht rückgängig machen – kleiner geht nur über Backup und Wiederherstellung. ¦ Ampliar no se puede deshacer: para un disco menor hay que hacer copia y restaurar.
+Rozmiar {0} nie jest w pełnych GB – zmień w Proxmoxie. ¦ Size {0} is not in whole GB – change it in Proxmox. ¦ Größe {0} ist nicht in ganzen GB – in Proxmox ändern. ¦ El tamaño {0} no está en GB enteros: cámbialo en Proxmox.
+Start ¦ Start ¦ Start ¦ Arranque
+Uruchamiaj razem z hostem ¦ Start with the host ¦ Mit dem Host starten ¦ Arrancar con el host
+Ochrona przed usunięciem ¦ Protection against deletion ¦ Löschschutz ¦ Protección contra borrado
+Proxmox odmówi usunięcia kontenera i jego dysku ¦ Proxmox will refuse to delete the container and its disk ¦ Proxmox verweigert das Löschen von Container und Disk ¦ Proxmox se negará a borrar el contenedor y su disco
+Kolejność startu ¦ Start order ¦ Startreihenfolge ¦ Orden de arranque
+niższa = wcześniej; puste = dowolnie ¦ lower = earlier; empty = any ¦ niedriger = früher; leer = beliebig ¦ menor = antes; vacío = cualquiera
+Przerwa po starcie (s) ¦ Delay after start (s) ¦ Pause nach Start (s) ¦ Pausa tras arrancar (s)
+ile czekać przed następną maszyną ¦ how long to wait before the next machine ¦ Wartezeit bis zur nächsten Maschine ¦ cuánto esperar antes de la siguiente máquina
+Nazwa hosta ¦ Host name ¦ Hostname ¦ Nombre de host
+zadziała po restarcie kontenera ¦ takes effect after the container restarts ¦ gilt nach Neustart des Containers ¦ se aplica tras reiniciar el contenedor
+Tagi ¦ Tags ¦ Tags ¦ Etiquetas
+rozdzielone spacją ¦ separated by spaces ¦ durch Leerzeichen getrennt ¦ separadas por espacios
+np. prod web ¦ e.g. prod web ¦ z. B. prod web ¦ p. ej. prod web
+Notatka ¦ Notes ¦ Notiz ¦ Nota
+Sieć (net0) ¦ Network (net0) ¦ Netzwerk (net0) ¦ Red (net0)
+działa od razu – pomyłka odcina kontener ¦ takes effect immediately – a mistake cuts the container off ¦ gilt sofort – ein Fehler trennt den Container ab ¦ se aplica al instante: un error deja el contenedor sin red
+Adres IP ¦ IP address ¦ IP-Adresse ¦ Dirección IP
+z maską, np. {0}, albo dhcp ¦ with mask, e.g. {0}, or dhcp ¦ mit Maske, z. B. {0}, oder dhcp ¦ con máscara, p. ej. {0}, o dhcp
+Serwery DNS ¦ DNS servers ¦ DNS-Server ¦ Servidores DNS
+Domena wyszukiwania ¦ Search domain ¦ Suchdomäne ¦ Dominio de búsqueda
+puste = jak host ¦ empty = same as host ¦ leer = wie der Host ¦ vacío = como el host
+To kontener, w którym działa Baldur – po zmianie adresu strona będzie pod nowym, a NPM trzeba przestawić ręcznie. ¦ Baldur runs in this container – after changing the address the site moves to the new one, and the reverse proxy has to be changed by hand. ¦ In diesem Container läuft Baldur – nach der Änderung ist die Seite unter der neuen Adresse, der Reverse Proxy muss von Hand angepasst werden. ¦ Baldur corre en este contenedor: al cambiar la dirección, la web pasa a la nueva y hay que ajustar el proxy a mano.
+Kontener nie ma karty net0 – sieć ustaw w Proxmoxie. ¦ The container has no net0 interface – set up the network in Proxmox. ¦ Der Container hat keine net0-Karte – Netzwerk in Proxmox einrichten. ¦ El contenedor no tiene interfaz net0: configura la red en Proxmox.
+Funkcje ¦ Features ¦ Funktionen ¦ Funciones
+po restarcie kontenera ¦ after the container restarts ¦ nach Neustart des Containers ¦ tras reiniciar el contenedor
+Docker i systemd w nowszych systemach ¦ Docker, and systemd on newer systems ¦ Docker und systemd auf neueren Systemen ¦ Docker, y systemd en sistemas nuevos
+potrzebne Dockerowi w nieuprzywilejowanym kontenerze ¦ needed by Docker in an unprivileged container ¦ braucht Docker im unprivilegierten Container ¦ lo necesita Docker en un contenedor sin privilegios
+systemy plików w przestrzeni użytkownika ¦ file systems in user space ¦ Dateisysteme im Userspace ¦ sistemas de archivos en espacio de usuario
+Typ kontenera, punkty montowania i wpisy lxc.* – w Proxmoxie. ¦ Container type, mount points and lxc.* entries – in Proxmox. ¦ Containertyp, Mountpoints und lxc.*-Einträge – in Proxmox. ¦ Tipo de contenedor, puntos de montaje y entradas lxc.*: en Proxmox.
+Zmienione pola są podświetlone. Przed zapisem zobaczysz, co dokładnie się zmieni. ¦ Changed fields are highlighted. Before saving you will see exactly what changes. ¦ Geänderte Felder sind hervorgehoben. Vor dem Speichern siehst du genau, was sich ändert. ¦ Los campos cambiados están resaltados. Antes de guardar verás exactamente qué cambia.
+Bez zmian. ¦ No changes. ¦ Keine Änderungen. ¦ Sin cambios.
+Zamknij opcje ¦ Close options ¦ Optionen schließen ¦ Cerrar opciones
+Cofnij zmiany ¦ Undo changes ¦ Änderungen verwerfen ¦ Deshacer cambios
+Zapisz zmiany… ¦ Save changes… ¦ Änderungen speichern… ¦ Guardar cambios…
+Opcje hosta ¦ Host options ¦ Host-Optionen ¦ Opciones del host
+Opcje hosta {0} ¦ Options of host {0} ¦ Optionen von Host {0} ¦ Opciones del host {0}
+Opcje {0} ¦ Options of {0} ¦ Optionen von {0} ¦ Opciones de {0}
+czytam ustawienia z Proxmoxa… ¦ reading settings from Proxmox… ¦ lese Einstellungen aus Proxmox… ¦ leyendo los ajustes de Proxmox…
+to, co w Proxmoxie: Węzeł → System → DNS, Czas, Opcje ¦ same as in Proxmox: Node → System → DNS, Time, Options ¦ wie in Proxmox: Knoten → System → DNS, Zeit, Optionen ¦ lo mismo que en Proxmox: Nodo → Sistema → DNS, Hora, Opciones
+z tego korzysta host i kontenery bez własnego DNS ¦ used by the host and by containers without their own DNS ¦ nutzen der Host und Container ohne eigenen DNS ¦ lo usan el host y los contenedores sin DNS propio
+Serwer 1 ¦ Server 1 ¦ Server 1 ¦ Servidor 1
+Serwer 2 ¦ Server 2 ¦ Server 2 ¦ Servidor 2
+Serwer 3 ¦ Server 3 ¦ Server 3 ¦ Servidor 3
+opcjonalny ¦ optional ¦ optional ¦ opcional
+Czas i start ¦ Time and boot ¦ Zeit und Start ¦ Hora y arranque
+Strefa czasowa ¦ Time zone ¦ Zeitzone ¦ Zona horaria
+jak w /usr/share/zoneinfo ¦ as in /usr/share/zoneinfo ¦ wie in /usr/share/zoneinfo ¦ como en /usr/share/zoneinfo
+Opóźnienie startu maszyn (s) ¦ Machine start delay (s) ¦ Startverzögerung der Maschinen (s) ¦ Retardo de arranque de las máquinas (s)
+po uruchomieniu hosta, 0–300; puste = od razu ¦ after the host boots, 0–300; empty = immediately ¦ nach dem Start des Hosts, 0–300; leer = sofort ¦ tras arrancar el host, 0–300; vacío = al instante
+MAC do Wake-on-LAN ¦ Wake-on-LAN MAC ¦ MAC für Wake-on-LAN ¦ MAC para Wake-on-LAN
+do budzenia tego hosta z innego węzła; puste = brak ¦ for waking this host from another node; empty = none ¦ um diesen Host von einem anderen Knoten zu wecken; leer = keine ¦ para despertar este host desde otro nodo; vacío = ninguna
+widać ją w Proxmoxie w podsumowaniu węzła ¦ shown in Proxmox in the node summary ¦ in Proxmox in der Knotenübersicht sichtbar ¦ se ve en Proxmox en el resumen del nodo
+Sieć hosta (bridge, adresy), repozytoria i certyfikaty – w Proxmoxie; pomyłka tam odcina wszystko naraz. ¦ Host network (bridge, addresses), repositories and certificates – in Proxmox; a mistake there cuts everything off at once. ¦ Host-Netzwerk (Bridge, Adressen), Repositories und Zertifikate – in Proxmox; ein Fehler dort trennt alles auf einmal ab. ¦ Red del host (bridge, direcciones), repositorios y certificados: en Proxmox; un error ahí lo corta todo a la vez.
+np. {0} ¦ e.g. {0} ¦ z. B. {0} ¦ p. ej. {0}
+uruchamianie ¦ starting ¦ startet ¦ iniciando
+wyłączanie ¦ shutting down ¦ fährt herunter ¦ apagando
+zatrzymywanie ¦ stopping ¦ stoppt ¦ deteniendo
+cofanie migawki ¦ rolling back ¦ setzt zurück ¦ restaurando instantánea
+usuwanie migawki ¦ deleting snapshot ¦ löscht Snapshot ¦ borrando instantánea
+Wyłączyć {0}? ¦ Shut down {0}? ¦ {0} herunterfahren? ¦ ¿Apagar {0}?
+Zrestartować {0}? ¦ Reboot {0}? ¦ {0} neu starten? ¦ ¿Reiniciar {0}?
+Zatrzymać {0}? ¦ Stop {0}? ¦ {0} stoppen? ¦ ¿Detener {0}?
+Cofnąć {0}? ¦ Roll back {0}? ¦ {0} zurücksetzen? ¦ ¿Restaurar {0}?
+Usunąć migawkę {0}? ¦ Delete snapshot {0}? ¦ Snapshot {0} löschen? ¦ ¿Borrar la instantánea {0}?
+Proxmox poprosi system w środku o zamknięcie (jak przycisk zasilania). Usługi kontenera przestaną działać, aż go uruchomisz. ¦ Proxmox will ask the system inside to shut down (like the power button). The container's services stop until you start it. ¦ Proxmox bittet das System, herunterzufahren (wie der Ein/Aus-Knopf). Die Dienste des Containers stehen, bis du ihn startest. ¦ Proxmox pedirá al sistema que se apague (como el botón de encendido). Los servicios del contenedor se paran hasta que lo inicies.
+Krótka przerwa usług – system zamknie się i wstanie od nowa. ¦ Short service interruption – the system shuts down and comes back up. ¦ Kurze Unterbrechung – das System fährt herunter und startet neu. ¦ Breve corte de servicio: el sistema se apaga y vuelve a arrancar.
+To jak wyjęcie wtyczki: bez zamykania systemu, niezapisane dane mogą przepaść. Używaj, gdy „Wyłącz” nie działa. ¦ Like pulling the plug: no clean shutdown, unsaved data may be lost. Use it when “Shut down” does not work. ¦ Wie Stecker ziehen: kein sauberes Herunterfahren, ungespeicherte Daten können verloren gehen. Nur nutzen, wenn „Herunterfahren“ nicht hilft. ¦ Es como tirar del enchufe: sin apagado limpio, se pueden perder datos sin guardar. Úsalo si «Apagar» no funciona.
+Wszystko, co zmieniło się od tej migawki, zniknie bezpowrotnie – pliki, bazy, konfiguracja. Kontener zostanie przy tym zatrzymany. ¦ Everything changed since this snapshot is lost for good – files, databases, configuration. The container will be stopped. ¦ Alles, was sich seit diesem Snapshot geändert hat, geht endgültig verloren – Dateien, Datenbanken, Konfiguration. Der Container wird dabei gestoppt. ¦ Todo lo cambiado desde esta instantánea se pierde para siempre: archivos, bases de datos, configuración. El contenedor se detendrá.
+Nie będzie już można wrócić do tego stanu. ¦ You will no longer be able to return to this state. ¦ Eine Rückkehr zu diesem Stand ist dann nicht mehr möglich. ¦ Ya no se podrá volver a este estado.
+W tym kontenerze działa Baldur – strona zniknie na czas restartu i wróci sama. ¦ Baldur runs in this container – the site disappears during the restart and comes back by itself. ¦ In diesem Container läuft Baldur – die Seite verschwindet während des Neustarts und kommt von selbst zurück. ¦ Baldur corre en este contenedor: la web desaparece durante el reinicio y vuelve sola.
+W tym kontenerze działa Baldur – strona zniknie i nie wróci, dopóki nie uruchomisz kontenera w Proxmoxie. ¦ Baldur runs in this container – the site disappears and does not come back until you start the container in Proxmox. ¦ In diesem Container läuft Baldur – die Seite verschwindet und kommt erst zurück, wenn du den Container in Proxmox startest. ¦ Baldur corre en este contenedor: la web desaparece y no vuelve hasta que inicies el contenedor en Proxmox.
+uruchom kontener po cofnięciu ¦ start the container after the rollback ¦ Container nach dem Zurücksetzen starten ¦ iniciar el contenedor tras restaurar
+Wpisz ¦ Type ¦ Gib ¦ Escribe
+Wpisz {0} ¦ Type {0} ¦ Gib {0} ¦ Escribe {0}
+, żeby potwierdzić ¦ to confirm ¦ ein, um zu bestätigen ¦ para confirmar
+Zrestartuj ¦ Reboot ¦ Neu starten ¦ Reiniciar
+Zrestartuj {0} ¦ Reboot {0} ¦ {0} neu starten ¦ Reiniciar {0}
+Cofnij ¦ Undo ¦ Rückgängig ¦ Deshacer
+Usuń migawkę ¦ Delete snapshot ¦ Snapshot löschen ¦ Borrar instantánea
+Anuluj ¦ Cancel ¦ Abbrechen ¦ Cancelar
+Sprzątanie ¦ Cleanup ¦ Aufräumen ¦ Limpieza
+sprzątanie ¦ cleanup ¦ Aufräumen ¦ limpieza
+stare jądra i zbędne pakiety ¦ old kernels and unneeded packages ¦ alte Kernel und unnötige Pakete ¦ kernels antiguos y paquetes sobrantes
+Usuwa stare jądra i pakiety, których nic już nie potrzebuje. Na PVE zostaje działające jądro i najnowsze. ¦ Removes old kernels and packages nothing needs any more. On PVE the running kernel and the newest one stay. ¦ Entfernt alte Kernel und Pakete, die nichts mehr braucht. Auf PVE bleiben der laufende und der neueste Kernel. ¦ Elimina kernels antiguos y paquetes que ya nadie necesita. En PVE se conservan el kernel en uso y el más nuevo.
+Cache apt ¦ apt cache ¦ apt-Cache ¦ Caché de apt
+cache apt ¦ apt cache ¦ apt-Cache ¦ caché de apt
+pobrane paczki .deb ¦ downloaded .deb files ¦ heruntergeladene .deb-Dateien ¦ archivos .deb descargados
+Kasuje pobrane paczki .deb z /var/cache/apt/archives – zainstalowane programy zostają. ¦ Deletes downloaded .deb files from /var/cache/apt/archives – installed programs stay. ¦ Löscht heruntergeladene .deb-Dateien aus /var/cache/apt/archives – installierte Programme bleiben. ¦ Borra los .deb descargados de /var/cache/apt/archives; los programas instalados se quedan.
+Naprawa ¦ Repair ¦ Reparatur ¦ Reparación
+naprawa ¦ repair ¦ Reparatur ¦ reparación
+po przerwanej aktualizacji ¦ after an interrupted update ¦ nach abgebrochenem Update ¦ tras una actualización interrumpida
+Po przerwanej aktualizacji: dokończa konfigurację pakietów i naprawia zależności. ¦ After an interrupted update: finishes configuring packages and fixes dependencies. ¦ Nach abgebrochenem Update: schließt die Paketkonfiguration ab und repariert Abhängigkeiten. ¦ Tras una actualización interrumpida: termina de configurar los paquetes y repara dependencias.
+Dziennik ¦ Journal ¦ Journal ¦ Diario
+dziennik ¦ journal ¦ Journal ¦ diario
+logi systemd do 200 MB ¦ systemd logs down to 200 MB ¦ systemd-Logs auf 200 MB ¦ registros de systemd hasta 200 MB
+Przycina logi systemd do 200 MB. Tylko root (na hostach bez roota – pominięte). ¦ Trims systemd logs to 200 MB. Root only (hosts without root are skipped). ¦ Kürzt systemd-Logs auf 200 MB. Nur root (Hosts ohne root werden ausgelassen). ¦ Recorta los registros de systemd a 200 MB. Solo root (los hosts sin root se omiten).
+zsh z Oh My Zsh, motywem powerlevel10k i wtyczkami (podpowiedzi, kolorowanie). Ustawienia promptu kopiuje z kontenera, który już je ma; stary .zshrc zostaje jako .zshrc.przed-baldurem. Potrzebny dostęp do github.com. ¦ zsh with Oh My Zsh, the powerlevel10k theme and plugins (suggestions, highlighting). Prompt settings are copied from a container that already has them; the old .zshrc is kept as .zshrc.przed-baldurem. Needs access to github.com. ¦ zsh mit Oh My Zsh, dem Theme powerlevel10k und Plugins (Vorschläge, Hervorhebung). Prompt-Einstellungen kommen aus einem Container, der sie schon hat; die alte .zshrc bleibt als .zshrc.przed-baldurem. Braucht Zugriff auf github.com. ¦ zsh con Oh My Zsh, el tema powerlevel10k y complementos (sugerencias, resaltado). Los ajustes del prompt se copian de un contenedor que ya los tenga; el .zshrc anterior queda como .zshrc.przed-baldurem. Necesita acceso a github.com.
+sprawdzam… ¦ checking… ¦ prüfe… ¦ comprobando…
+zwolni {0} ¦ will free {0} ¦ gibt {0} frei ¦ liberará {0}
+pusto ¦ empty ¦ leer ¦ vacío
+doinstaluje {0} ¦ will install {0} ¦ installiert {0} ¦ instalará {0}
+Najpierw sprawdź aktualizacje – narzędzia działają na maszynach z ostatniego sprawdzenia. ¦ Check for updates first – tools work on the machines from the last check. ¦ Zuerst Updates prüfen – Werkzeuge arbeiten mit den Maschinen der letzten Prüfung. ¦ Primero busca actualizaciones: las herramientas usan las máquinas de la última comprobación.
+wykonanie odblokuje się po sprawdzeniu na sucho ¦ running unlocks after the dry run ¦ Ausführen wird nach dem Probelauf freigeschaltet ¦ la ejecución se desbloquea tras la simulación
+Sprawdzam {0} z {1}… ¦ Checking {0} of {1}… ¦ Prüfe {0} von {1}… ¦ Comprobando {0} de {1}…
+Sprawdź na sucho ({0}) ¦ Dry run ({0}) ¦ Probelauf ({0}) ¦ Simular ({0})
+najpierw sprawdź na sucho ¦ do a dry run first ¦ zuerst Probelauf ¦ primero simula
+sprawdzam na sucho – nic się nie zmienia na maszynach ({0} z {1}) ¦ dry run – nothing changes on the machines ({0} of {1}) ¦ Probelauf – auf den Maschinen ändert sich nichts ({0} von {1}) ¦ simulación: no cambia nada en las máquinas ({0} de {1})
+Wykonanie obejmie tylko {0}, na których jest coś do zrobienia. ¦ Only {0} with something to do will be included. ¦ Ausgeführt wird nur auf {0}, wo es etwas zu tun gibt. ¦ Solo se ejecutará en {0} donde haya algo que hacer.
+Nigdzie nie ma nic do zrobienia ✓ ¦ Nothing to do anywhere ✓ ¦ Nirgends etwas zu tun ✓ ¦ No hay nada que hacer en ninguna ✓
+Plan: {0} ¦ Plan: {0} ¦ Plan: {0} ¦ Plan: {0}
+najpierw na sucho ¦ dry run first ¦ zuerst Probelauf ¦ primero simulación
+potem wykonanie ¦ then run ¦ dann ausführen ¦ luego ejecutar
+Narzędzie ¦ Tool ¦ Werkzeug ¦ Herramienta
+Wszystkie ¦ All ¦ Alle ¦ Todas
+Żadna ¦ None ¦ Keine ¦ Ninguna
+{0}: wykonaj ¦ {0}: run ¦ {0}: ausführen ¦ {0}: ejecutar
+{0}: wykonaj na {1} ¦ {0}: run on {1} ¦ {0}: auf {1} ausführen ¦ {0}: ejecutar en {1}
+żadna maszyna nie zgłasza potrzeby restartu ✓ ¦ no machine reports it needs a reboot ✓ ¦ keine Maschine meldet einen nötigen Neustart ✓ ¦ ninguna máquina necesita reiniciar ✓
+potrzebę restartu widać po sprawdzeniu aktualizacji ¦ reboot needs show up after checking for updates ¦ nötige Neustarts erscheinen nach der Update-Prüfung ¦ la necesidad de reinicio se ve tras buscar actualizaciones
+Restart hosta bez zgłoszonej potrzeby – zawsze z potwierdzeniem. ¦ Rebooting a host that does not need it – always asks for confirmation. ¦ Host-Neustart ohne gemeldeten Bedarf – immer mit Bestätigung. ¦ Reiniciar un host que no lo pide: siempre con confirmación.
+Hosty ¦ Hosts ¦ Hosts ¦ Hosts
+sprawdzenie ¦ check ¦ Prüfung ¦ comprobación
+aktualizacja ¦ update ¦ Update ¦ actualización
+klucz ¦ key ¦ Schlüssel ¦ clave
+przygotuj ¦ prepare ¦ vorbereiten ¦ preparar
+opcje ¦ options ¦ Optionen ¦ opciones
+Otwórz folder ¦ Open folder ¦ Ordner öffnen ¦ Abrir carpeta
+brak logów ¦ no logs ¦ keine Logs ¦ sin registros
+Wszystko ¦ Everything ¦ Alles ¦ Todo
+Pobierz ¦ Download ¦ Herunterladen ¦ Descargar
+Odśwież ¦ Refresh ¦ Aktualisieren ¦ Actualizar
+Pliki logów ¦ Log files ¦ Log-Dateien ¦ Archivos de registro
+Treść logu ¦ Log content ¦ Log-Inhalt ¦ Contenido del registro
+Zapisz ¦ Save ¦ Speichern ¦ Guardar
+Pierwsze uruchomienie – wpisz adres hosta Proxmox VE i zapisz. Potem w „Logowanie kluczem” dopisz klucz Baldura na każdej maszynie. ¦ First start – enter the address of your Proxmox VE host and save. Then add Baldur's key on each machine under “Key login”. ¦ Erster Start – Adresse des Proxmox-VE-Hosts eintragen und speichern. Danach unter „Anmeldung mit Schlüssel“ Baldurs Schlüssel auf jeder Maschine hinterlegen. ¦ Primer inicio: escribe la dirección del host Proxmox VE y guarda. Después, en «Acceso con clave», añade la clave de Baldur en cada máquina.
+Host Proxmox VE (ssh) ¦ Proxmox VE host (ssh) ¦ Proxmox-VE-Host (ssh) ¦ Host Proxmox VE (ssh)
+kontenery LXC aktualizowane są przez ten host – nie potrzebują własnych kluczy ¦ LXC containers are updated through this host – they need no keys of their own ¦ LXC-Container werden über diesen Host aktualisiert – sie brauchen keine eigenen Schlüssel ¦ los contenedores LXC se actualizan a través de este host: no necesitan claves propias
+puste = bez PBS ¦ empty = no PBS ¦ leer = ohne PBS ¦ vacío = sin PBS
+Inne hosty (Debian/Ubuntu) ¦ Other hosts (Debian/Ubuntu) ¦ Andere Hosts (Debian/Ubuntu) ¦ Otros hosts (Debian/Ubuntu)
+po przecinku, np. {0} ¦ comma separated, e.g. {0} ¦ mit Komma getrennt, z. B. {0} ¦ separados por comas, p. ej. {0}
+Pomijane kontenery ¦ Skipped containers ¦ Ausgelassene Container ¦ Contenedores omitidos
+numery, np. {0} ¦ numbers, e.g. {0} ¦ Nummern, z. B. {0} ¦ números, p. ej. {0}
+Snapshot kontenera przed aktualizacją ¦ Snapshot the container before updating ¦ Container-Snapshot vor dem Update ¦ Instantánea del contenedor antes de actualizar
+Sprzątanie (autoremove + autoclean) ¦ Cleanup (autoremove + autoclean) ¦ Aufräumen (autoremove + autoclean) ¦ Limpieza (autoremove + autoclean)
+Wygląd pulpitu ¦ Dashboard layout ¦ Aussehen der Übersicht ¦ Aspecto del panel
+A · Lista maszyn ¦ A · Machine list ¦ A · Maschinenliste ¦ A · Lista de máquinas
+tabela z zaznaczaniem, podsumowanie na górze ¦ table with selection, summary on top ¦ Tabelle mit Auswahl, Zusammenfassung oben ¦ tabla con selección, resumen arriba
+B · Host i kontenery ¦ B · Host and containers ¦ B · Host und Container ¦ B · Host y contenedores
+karta PVE z kontenerami, PBS i hosty obok ¦ PVE card with containers, PBS and hosts beside it ¦ PVE-Karte mit Containern, daneben PBS und Hosts ¦ tarjeta PVE con contenedores, PBS y hosts al lado
+C · Zadanie na żywo ¦ C · Live job ¦ C · Laufender Auftrag ¦ C · Tarea en directo
+kolejka i przebieg aktualizacji na pierwszym planie ¦ queue and update output up front ¦ Warteschlange und Update-Ausgabe im Vordergrund ¦ cola y salida de la actualización en primer plano
+D · Nabrzeże ¦ D · Quayside ¦ D · Hafenzeile ¦ D · Muelle
+domki z maszynami na górze, pod spodem lista jak w A ¦ machines as houses on top, the list from A below ¦ Maschinen als Häuser oben, darunter die Liste wie in A ¦ máquinas como casas arriba y la lista de A debajo
+Nabrzeże (układ D) ¦ Quayside (layout D) ¦ Hafenzeile (Layout D) ¦ Muelle (diseño D)
+Tło z pogody i pory dnia ¦ Background from weather and time of day ¦ Hintergrund nach Wetter und Tageszeit ¦ Fondo según el tiempo y la hora
+Ruch sieciowy (kropki) ¦ Network traffic (dots) ¦ Netzwerkverkehr (Punkte) ¦ Tráfico de red (puntos)
+Akcenty okolicznościowe (święta, Nowy Rok, Wielkanoc, 3 maja, 11 listopada) ¦ Seasonal touches (Christmas, New Year, Easter) ¦ Festliche Akzente (Weihnachten, Neujahr, Ostern, 3. Oktober) ¦ Detalles festivos (Navidad, Año Nuevo, Reyes, Pascua, 12 de octubre)
+Urodziny ¦ Birthday ¦ Geburtstag ¦ Cumpleaños
+DD.MM ¦ DD.MM ¦ TT.MM ¦ DD.MM
+Położenie z tej przeglądarki ¦ Location from this browser ¦ Standort aus diesem Browser ¦ Ubicación de este navegador
+{0} · pogoda z Open-Meteo ¦ {0} · weather from Open-Meteo ¦ {0} · Wetter von Open-Meteo ¦ {0} · tiempo de Open-Meteo
+{#0}, {1} · {2}, {3} · pogoda z Open-Meteo ¦ {0}, {1} · {2}, {3} · weather from Open-Meteo ¦ {0}, {1} · {2}, {3} · Wetter von Open-Meteo ¦ {0}, {1} · {2}, {3} · tiempo de Open-Meteo
+brak zgody na położenie – tło tylko z pory dnia ¦ no location permission – background from time of day only ¦ keine Standortfreigabe – Hintergrund nur nach Tageszeit ¦ sin permiso de ubicación: fondo solo según la hora
+jeszcze nie pobrane ¦ not fetched yet ¦ noch nicht abgerufen ¦ aún sin obtener
+Język ¦ Language ¦ Sprache ¦ Idioma
+jak w przeglądarce ¦ same as the browser ¦ wie im Browser ¦ el del navegador
+Czcionka ¦ Font ¦ Schrift ¦ Fuente
+Obecna ¦ Default ¦ Standard ¦ Predeterminada
+systemowa (Segoe UI / Inter) ¦ system font (Segoe UI / Inter) ¦ Systemschrift (Segoe UI / Inter) ¦ del sistema (Segoe UI / Inter)
+najczytelniejsza, wyraźne cyfry i litery ¦ most readable, distinct digits and letters ¦ am besten lesbar, klare Ziffern und Buchstaben ¦ la más legible, cifras y letras claras
+techniczna, lekko zwężona ¦ technical, slightly condensed ¦ technisch, leicht schmal ¦ técnica, algo condensada
+zaokrąglona, wąska ¦ rounded, narrow ¦ abgerundet, schmal ¦ redondeada, estrecha
+Aktualizacja · zażółć gęślą jaźń · 0123456789 ¦ Update · quick brown fox · 0123456789 ¦ Aktualisierung · Größe äöüß · 0123456789 ¦ Actualización · pingüino ñandú · 0123456789
+Kolory przebiegu i logów – tryb ciemny ¦ Output and log colours – dark mode ¦ Farben für Ausgabe und Logs – dunkler Modus ¦ Colores de salida y registros – modo oscuro
+Kolory przebiegu i logów – tryb jasny ¦ Output and log colours – light mode ¦ Farben für Ausgabe und Logs – heller Modus ¦ Colores de salida y registros – modo claro
+Kolory terminala – tryb ciemny ¦ Terminal colours – dark mode ¦ Terminalfarben – dunkler Modus ¦ Colores del terminal – modo oscuro
+Kolory terminala – tryb jasny ¦ Terminal colours – light mode ¦ Terminalfarben – heller Modus ¦ Colores del terminal – modo claro
+teraz włączony ¦ active now ¦ jetzt aktiv ¦ activo ahora
+Baldur jasny ¦ Baldur light ¦ Baldur hell ¦ Baldur claro
+jasne ¦ light ¦ hell ¦ claros
+ciemne ¦ dark ¦ dunkel ¦ oscuros
+Kolory w trybie jasnym ¦ Colours in light mode ¦ Farben im hellen Modus ¦ Colores en modo claro
+Kolory w trybie ciemnym ¦ Colours in dark mode ¦ Farben im dunklen Modus ¦ Colores en modo oscuro
+Kolory w trybie {0} (drugi tryb ma własny wybór – w Ustawieniach) ¦ Colours for the current mode (the other mode has its own choice – in Settings) ¦ Farben für den aktuellen Modus (der andere hat eine eigene Auswahl – in den Einstellungen) ¦ Colores del modo actual (el otro tiene su propia elección, en Ajustes)
+Każdy tryb ma własne kolory – po przełączeniu motywu przebieg, logi i otwarte terminale zmieniają je od razu. ¦ Each mode has its own colours – switching the theme changes output, logs and open terminals right away. ¦ Jeder Modus hat eigene Farben – beim Wechsel ändern sich Ausgabe, Logs und offene Terminals sofort. ¦ Cada modo tiene sus colores: al cambiar de tema, la salida, los registros y los terminales abiertos cambian al instante.
+Wykresy ¦ Charts ¦ Diagramme ¦ Gráficas
+z cieniowaniem ¦ shaded ¦ mit Füllung ¦ con relleno
+same linie ¦ lines only ¦ nur Linien ¦ solo líneas
+Gęstość ¦ Density ¦ Dichte ¦ Densidad
+Zwarta – więcej na ekranie ¦ Compact – more on screen ¦ Kompakt – mehr auf dem Schirm ¦ Compacta – más en pantalla
+Normalna – większe odstępy ¦ Normal – more spacing ¦ Normal – größere Abstände ¦ Normal – más espacio
+Wszystko tutaj zmienia się od razu, bez zapisywania; motyw (ciemny / jasny) – przełącznik w menu. Zapamiętane w tym oknie. ¦ Everything here changes immediately, without saving; the theme (dark / light) is switched in the menu. Remembered in this window. ¦ Hier ändert sich alles sofort, ohne Speichern; das Design (dunkel / hell) wechselst du im Menü. In diesem Fenster gemerkt. ¦ Aquí todo cambia al instante, sin guardar; el tema (oscuro / claro) se cambia en el menú. Se recuerda en esta ventana.
+Wszystko tutaj zmienia się od razu, bez zapisywania; motyw (ciemny / jasny) – przełącznik w menu. Każde urządzenie pamięta swoje. ¦ Everything here changes immediately, without saving; the theme (dark / light) is switched in the menu. Each device remembers its own. ¦ Hier ändert sich alles sofort, ohne Speichern; das Design (dunkel / hell) wechselst du im Menü. Jedes Gerät merkt sich seine eigenen. ¦ Aquí todo cambia al instante, sin guardar; el tema (oscuro / claro) se cambia en el menú. Cada dispositivo recuerda los suyos.
+odcisk klucza serwera – porównaj na serwerze: {0} ¦ server key fingerprint – compare on the server: {0} ¦ Fingerabdruck des Serverschlüssels – auf dem Server vergleichen: {0} ¦ huella de la clave del servidor: compárala en el servidor: {0}
+klucz działa ¦ key works ¦ Schlüssel funktioniert ¦ la clave funciona
+nie sprawdzano ¦ not checked ¦ nicht geprüft ¦ sin comprobar
+Skonfiguruj… ¦ Set up… ¦ Einrichten… ¦ Configurar…
+Przygotuj host… ¦ Prepare host… ¦ Host vorbereiten… ¦ Preparar host…
+Logowanie kluczem ¦ Key login ¦ Anmeldung mit Schlüssel ¦ Acceso con clave
+Sprawdź wszystkie ¦ Check all ¦ Alle prüfen ¦ Comprobar todas
+Klucz bierze z {0} (id_ed25519, id_ecdsa, id_rsa). „Skonfiguruj” loguje się raz hasłem i dopisuje klucz na hoście. „Przygotuj host” – dla zwykłego użytkownika dopisuje regułę sudo bez hasła tylko dla apt-get. ¦ The key comes from {0} (id_ed25519, id_ecdsa, id_rsa). “Set up” signs in once with a password and adds the key on the host. “Prepare host” – for a regular user, adds a passwordless sudo rule for apt-get only. ¦ Der Schlüssel kommt aus {0} (id_ed25519, id_ecdsa, id_rsa). „Einrichten“ meldet sich einmal mit Passwort an und hinterlegt den Schlüssel auf dem Host. „Host vorbereiten“ – für normale Benutzer eine sudo-Regel ohne Passwort, nur für apt-get. ¦ La clave se toma de {0} (id_ed25519, id_ecdsa, id_rsa). «Configurar» entra una vez con contraseña y añade la clave en el host. «Preparar host»: para un usuario normal, añade una regla sudo sin contraseña solo para apt-get.
+Klucz bierze z {0} (id_ed25519, id_ecdsa, id_rsa) albo z usługi ssh-agent. {1} ¦ The key comes from {0} (id_ed25519, id_ecdsa, id_rsa) or from ssh-agent. “Set up” signs in once with a password and adds the key on the host. “Prepare host” – for a regular user, adds a passwordless sudo rule for apt-get only. ¦ Der Schlüssel kommt aus {0} (id_ed25519, id_ecdsa, id_rsa) oder vom ssh-agent. „Einrichten“ meldet sich einmal mit Passwort an und hinterlegt den Schlüssel auf dem Host. „Host vorbereiten“ – für normale Benutzer eine sudo-Regel ohne Passwort, nur für apt-get. ¦ La clave se toma de {0} (id_ed25519, id_ecdsa, id_rsa) o de ssh-agent. «Configurar» entra una vez con contraseña y añade la clave en el host. «Preparar host»: para un usuario normal, añade una regla sudo sin contraseña solo para apt-get.
+Klucz publiczny Baldura – do ręcznego dopisania w ~/.ssh/authorized_keys ¦ Baldur's public key – to add by hand to ~/.ssh/authorized_keys ¦ Baldurs öffentlicher Schlüssel – von Hand in ~/.ssh/authorized_keys eintragen ¦ Clave pública de Baldur, para añadir a mano en ~/.ssh/authorized_keys
+Klucz publiczny Baldura (na {0}) – do ręcznego dopisania w ~/.ssh/authorized_keys ¦ Baldur's public key (on {0}) – to add by hand to ~/.ssh/authorized_keys ¦ Baldurs öffentlicher Schlüssel (auf {0}) – von Hand in ~/.ssh/authorized_keys eintragen ¦ Clave pública de Baldur (en {0}), para añadir a mano en ~/.ssh/authorized_keys
+Kopiuj ¦ Copy ¦ Kopieren ¦ Copiar
+Niezapisane zmiany w ustawieniach ¦ Unsaved changes in settings ¦ Nicht gespeicherte Änderungen in den Einstellungen ¦ Cambios sin guardar en los ajustes
+Adres API ¦ API address ¦ API-Adresse ¦ Dirección de la API
+puste = {0} ¦ empty = {0} ¦ leer = {0} ¦ vacío = {0}
+host PVE z pola wyżej, port 8006 ¦ the PVE host from the field above, port 8006 ¦ PVE-Host aus dem Feld oben, Port 8006 ¦ el host PVE del campo de arriba, puerto 8006
+nazwa hosta PVE ¦ PVE host name ¦ Name des PVE-Hosts ¦ nombre del host PVE
+Token API ¦ API token ¦ API-Token ¦ Token de la API
+Centrum danych → Uprawnienia → Tokeny API; format uzytkownik@pve!nazwa=sekret. Zapisany pokazuje się jako kropki. ¦ Datacenter → Permissions → API Tokens; format user@pve!name=secret. Once saved it is shown as dots. ¦ Rechenzentrum → Rechte → API-Token; Format benutzer@pve!name=geheimnis. Gespeichert erscheint er als Punkte. ¦ Centro de datos → Permisos → Tokens de API; formato usuario@pve!nombre=secreto. Una vez guardado se muestra con puntos.
+Węzeł ¦ Node ¦ Knoten ¦ Nodo
+Magazyn na ręczne backupy ¦ Storage for manual backups ¦ Speicher für manuelle Backups ¦ Almacén para copias manuales
+certyfikat przypięty ¦ certificate pinned ¦ Zertifikat gemerkt ¦ certificado fijado
+Zapomnij ¦ Forget ¦ Vergessen ¦ Olvidar
+Certyfikat Proxmoxa nie jest zaufany ({0}). ¦ The Proxmox certificate is not trusted ({0}). ¦ Das Proxmox-Zertifikat ist nicht vertrauenswürdig ({0}). ¦ El certificado de Proxmox no es de confianza ({0}).
+Porównaj odcisk z tym w Proxmoxie (Węzeł → System → Certyfikaty, kolumna odcisk) i zatwierdź, jeśli się zgadza: ¦ Compare the fingerprint with the one in Proxmox (Node → System → Certificates) and approve it if it matches: ¦ Fingerabdruck mit dem in Proxmox vergleichen (Knoten → System → Zertifikate) und bei Übereinstimmung bestätigen: ¦ Compara la huella con la de Proxmox (Nodo → Sistema → Certificados) y acéptala si coincide:
+Zaufaj temu certyfikatowi ¦ Trust this certificate ¦ Diesem Zertifikat vertrauen ¦ Confiar en este certificado
+Połączono: Proxmox VE {0} · uprawnienia do maszyn: {1} ¦ Connected: Proxmox VE {0} · machine permissions: {1} ¦ Verbunden: Proxmox VE {0} · Rechte für Maschinen: {1} ¦ Conectado: Proxmox VE {0} · permisos sobre máquinas: {1}
+Połączono: Proxmox VE {0} · token nie widzi uprawnień do /vms – nada się tylko do odczytu albo wcale ¦ Connected: Proxmox VE {0} · the token has no permissions on /vms – read-only at best ¦ Verbunden: Proxmox VE {0} · der Token hat keine Rechte auf /vms – höchstens zum Lesen ¦ Conectado: Proxmox VE {0} · el token no tiene permisos en /vms: como mucho, solo lectura
+# na hoście Proxmox VE (raz) – użytkownik i token tylko z potrzebnymi uprawnieniami ¦ # on the Proxmox VE host (once) – a user and token with only the needed permissions ¦ # auf dem Proxmox-VE-Host (einmal) – Benutzer und Token nur mit den nötigen Rechten ¦ # en el host Proxmox VE (una vez): usuario y token solo con los permisos necesarios
+# skopiuj „value” – to sekret; w Baldurze: baldur@pve!baldur=SEKRET ¦ # copy “value” – that is the secret; in Baldur: baldur@pve!baldur=SECRET ¦ # „value“ kopieren – das ist das Geheimnis; in Baldur: baldur@pve!baldur=GEHEIMNIS ¦ # copia «value»: es el secreto; en Baldur: baldur@pve!baldur=SECRETO
+Schowaj ¦ Hide ¦ Ausblenden ¦ Ocultar
+Jak założyć token ¦ How to create a token ¦ Token anlegen – so geht's ¦ Cómo crear un token
+historia z Proxmoxa, zasilanie, migawki i backupy maszyn – aktualizacje dalej przez SSH ¦ Proxmox history, power, snapshots and backups – updates still go over SSH ¦ Verlauf aus Proxmox, Ein/Aus, Snapshots und Backups – Updates laufen weiter über SSH ¦ historial de Proxmox, encendido, instantáneas y copias; las actualizaciones siguen por SSH
+Sprawdź połączenie ¦ Test connection ¦ Verbindung testen ¦ Probar conexión
+jak w systemie ¦ same as the system ¦ wie im System ¦ la del sistema
+http://ADRES_HA:8123/api/webhook/baldur – w HA automatyzacja z wyzwalaczem „Webhook” ¦ http://HA_ADDRESS:8123/api/webhook/baldur – in HA an automation with a “Webhook” trigger ¦ http://HA_ADRESSE:8123/api/webhook/baldur – in HA eine Automation mit Auslöser „Webhook“ ¦ http://DIRECCION_HA:8123/api/webhook/baldur: en HA, una automatización con disparador «Webhook»
+ntfy – temat ¦ ntfy – topic ¦ ntfy – Topic ¦ ntfy – tema
+https://ntfy.sh/twoj-tajny-temat albo własny serwer ntfy ¦ https://ntfy.sh/your-secret-topic or your own ntfy server ¦ https://ntfy.sh/dein-geheimes-topic oder eigener ntfy-Server ¦ https://ntfy.sh/tu-tema-secreto o tu propio servidor ntfy
+ntfy – token (opcjonalnie) ¦ ntfy – token (optional) ¦ ntfy – Token (optional) ¦ ntfy – token (opcional)
+tylko dla tematów z dostępem na token ¦ only for topics that require a token ¦ nur für Topics mit Token-Zugang ¦ solo para temas con acceso por token
+Pushover – klucz użytkownika ¦ Pushover – user key ¦ Pushover – Benutzerschlüssel ¦ Pushover – clave de usuario
+pushover.net po zalogowaniu: „Your User Key” ¦ pushover.net after signing in: “Your User Key” ¦ pushover.net nach dem Anmelden: „Your User Key“ ¦ pushover.net tras iniciar sesión: «Your User Key»
+Pushover – token aplikacji ¦ Pushover – application token ¦ Pushover – App-Token ¦ Pushover – token de la aplicación
+pushover.net → Create an Application/API Token (np. „Baldur”) ¦ pushover.net → Create an Application/API Token (e.g. “Baldur”) ¦ pushover.net → Create an Application/API Token (z. B. „Baldur“) ¦ pushover.net → Create an Application/API Token (p. ej. «Baldur»)
+Adres Baldura ¦ Baldur's address ¦ Adresse von Baldur ¦ Dirección de Baldur
+kliknięcie w powiadomienie otwiera tę stronę ¦ clicking a notification opens this page ¦ Klick auf eine Benachrichtigung öffnet diese Seite ¦ al pulsar una notificación se abre esta página
+gdy jest coś do zrobienia ¦ when there is something to do ¦ wenn es etwas zu tun gibt ¦ cuando haya algo que hacer
+zawsze ¦ always ¦ immer ¦ siempre
+przy otwarciu terminala (z adresem IP) ¦ when a terminal is opened (with the IP address) ¦ beim Öffnen eines Terminals (mit IP-Adresse) ¦ al abrir un terminal (con la dirección IP)
+# Home Assistant → Ustawienia → Automatyzacje → Nowa → Edytuj w YAML ¦ # Home Assistant → Settings → Automations → New → Edit in YAML ¦ # Home Assistant → Einstellungen → Automatisierungen → Neu → In YAML bearbeiten ¦ # Home Assistant → Ajustes → Automatizaciones → Nueva → Editar en YAML
+alias: Baldur – powiadomienie ¦ alias: Baldur – notification ¦ alias: Baldur – Benachrichtigung ¦ alias: Baldur – notificación
+- action: notify.mobile_app_TWOJ_TELEFON ¦ - action: notify.mobile_app_YOUR_PHONE ¦ - action: notify.mobile_app_DEIN_HANDY ¦ - action: notify.mobile_app_TU_MOVIL
+Harmonogram i powiadomienia ¦ Schedule and notifications ¦ Zeitplan und Benachrichtigungen ¦ Programación y notificaciones
+Sprawdzaj codziennie o ¦ Check daily at ¦ Täglich prüfen um ¦ Comprobar a diario a las
+Godzina sprawdzania (GG:MM) ¦ Check time (HH:MM) ¦ Prüfzeit (HH:MM) ¦ Hora de comprobación (HH:MM)
+czas serwera: {0} ({1}) · samo sprawdzenie, niczego nie aktualizuje · po restarcie Baldura nadrabia dzisiejsze, jeśli przegapił ¦ server time: {0} ({1}) · only checks, updates nothing · after a restart Baldur catches up on today's check if it was missed ¦ Serverzeit: {0} ({1}) · nur Prüfung, aktualisiert nichts · nach einem Neustart holt Baldur die heutige Prüfung nach ¦ hora del servidor: {0} ({1}) · solo comprueba, no actualiza nada · tras reiniciar, Baldur recupera la de hoy si se la perdió
+Strefa czasowa Baldura ¦ Baldur's time zone ¦ Zeitzone von Baldur ¦ Zona horaria de Baldur
+godziny w logach, historii i harmonogramie ¦ times in logs, history and schedule ¦ Zeiten in Logs, Verlauf und Zeitplan ¦ horas en registros, historial y programación
+Język powiadomień ¦ Notification language ¦ Sprache der Benachrichtigungen ¦ Idioma de las notificaciones
+ntfy, Pushover i Home Assistant ¦ ntfy, Pushover and Home Assistant ¦ ntfy, Pushover und Home Assistant ¦ ntfy, Pushover y Home Assistant
+Po sprawdzeniu z harmonogramu: ¦ After a scheduled check: ¦ Nach einer geplanten Prüfung: ¦ Tras una comprobación programada:
+też po aktualizacji, instalacji, narzędziu i restarcie ¦ also after an update, installation, tool and reboot ¦ auch nach Update, Installation, Werkzeug und Neustart ¦ también tras actualizar, instalar, usar una herramienta y reiniciar
+Pokaż automatyzację dla Home Assistant ¦ Show the Home Assistant automation ¦ Automation für Home Assistant anzeigen ¦ Ver la automatización para Home Assistant
+Schowaj automatyzację dla Home Assistant ¦ Hide the Home Assistant automation ¦ Automation für Home Assistant ausblenden ¦ Ocultar la automatización para Home Assistant
+Wyślij próbę ¦ Send a test ¦ Test senden ¦ Enviar prueba
+to urządzenie ¦ this device ¦ dieses Gerät ¦ este dispositivo
+ostatnio {0} ¦ last seen {0} ¦ zuletzt {0} ¦ visto {0}
+Wyloguj wszystkie inne ¦ Sign out all others ¦ Alle anderen abmelden ¦ Cerrar las demás sesiones
+Dostęp ¦ Access ¦ Zugang ¦ Acceso
+Obecne hasło ¦ Current password ¦ Aktuelles Passwort ¦ Contraseña actual
+Nowe hasło ¦ New password ¦ Neues Passwort ¦ Contraseña nueva
+co najmniej 8 znaków ¦ at least 8 characters ¦ mindestens 8 Zeichen ¦ al menos 8 caracteres
+Powtórz nowe ¦ Repeat new ¦ Neues wiederholen ¦ Repetir la nueva
+Po zmianie hasła inne urządzenia zostaną wylogowane. ¦ Changing the password signs out other devices. ¦ Nach der Änderung werden andere Geräte abgemeldet. ¦ Al cambiar la contraseña se cierran las sesiones de otros dispositivos.
+Zmień hasło ¦ Change password ¦ Passwort ändern ¦ Cambiar contraseña
+Zalogowane urządzenia ¦ Signed-in devices ¦ Angemeldete Geräte ¦ Dispositivos con sesión
+Hasło do Baldura ¦ Baldur password ¦ Baldur-Passwort ¦ Contraseña de Baldur
+Hasło ¦ Password ¦ Passwort ¦ Contraseña
+hasło ¦ password ¦ Passwort ¦ contraseña
+Kod z aplikacji ¦ App code ¦ Code aus der App ¦ Código de la aplicación
+Włączone ✓ – inne urządzenia zostały wylogowane i przy następnym logowaniu poproszą o kod. ¦ Enabled ✓ – other devices were signed out and will ask for a code next time. ¦ Aktiviert ✓ – andere Geräte wurden abgemeldet und fragen beim nächsten Mal nach dem Code. ¦ Activado ✓: se cerraron las demás sesiones y la próxima vez pedirán el código.
+Kody zapasowe – zapisz je teraz, drugi raz się nie pokażą ¦ Recovery codes – save them now, they will not be shown again ¦ Ersatzcodes – jetzt sichern, sie werden nicht noch einmal angezeigt ¦ Códigos de recuperación: guárdalos ahora, no se volverán a mostrar
+Każdy działa raz, zamiast kodu z aplikacji (np. gdy zgubisz telefon). ¦ Each works once instead of the app code (e.g. if you lose your phone). ¦ Jeder gilt einmal statt des App-Codes (z. B. bei verlorenem Handy). ¦ Cada uno sirve una vez en lugar del código de la aplicación (p. ej. si pierdes el móvil).
+Zapisałem ¦ I saved them ¦ Gesichert ¦ Los he guardado
+Włącz kod z aplikacji ¦ Enable app code ¦ App-Code aktivieren ¦ Activar código de la aplicación
+kod QR do aplikacji uwierzytelniającej ¦ QR code for the authenticator app ¦ QR-Code für die Authenticator-App ¦ código QR para la aplicación de autenticación
+1. W Google Authenticator (albo Aegis, 1Password, Bitwarden) dodaj konto skanując kod QR. ¦ 1. In Google Authenticator (or Aegis, 1Password, Bitwarden) add an account by scanning the QR code. ¦ 1. In Google Authenticator (oder Aegis, 1Password, Bitwarden) per QR-Code ein Konto hinzufügen. ¦ 1. En Google Authenticator (o Aegis, 1Password, Bitwarden) añade una cuenta escaneando el código QR.
+Nie możesz zeskanować? Wpisz ręcznie klucz: ¦ Can't scan? Enter the key by hand: ¦ Scannen geht nicht? Schlüssel von Hand eingeben: ¦ ¿No puedes escanear? Escribe la clave a mano:
+2. Wpisz hasło i 6 cyfr, które pokazuje aplikacja. ¦ 2. Enter your password and the 6 digits shown by the app. ¦ 2. Passwort und die 6 Ziffern aus der App eingeben. ¦ 2. Escribe la contraseña y los 6 dígitos que muestra la aplicación.
+Wyłącz kod z aplikacji ¦ Disable app code ¦ App-Code deaktivieren ¦ Desactivar código de la aplicación
+Wyłącz… ¦ Disable… ¦ Deaktivieren… ¦ Desactivar…
+Włącz… ¦ Enable… ¦ Aktivieren… ¦ Activar…
+włączone ¦ enabled ¦ aktiv ¦ activado
+logowanie i otwieranie terminala wymagają kodu z aplikacji · kodów zapasowych zostało: {0} ¦ signing in and opening a terminal require the app code · recovery codes left: {0} ¦ Anmeldung und Terminal brauchen den App-Code · verbleibende Ersatzcodes: {0} ¦ iniciar sesión y abrir un terminal piden el código · códigos de recuperación restantes: {0}
+Poza hasłem logowanie będzie wymagało 6 cyfr z aplikacji w telefonie (zmieniają się co 30 s). Dotyczy też otwierania terminala. ¦ Besides the password, signing in will require 6 digits from a phone app (they change every 30 s). Applies to opening a terminal too. ¦ Zusätzlich zum Passwort werden 6 Ziffern aus einer Handy-App verlangt (wechseln alle 30 s). Gilt auch für das Terminal. ¦ Además de la contraseña, se pedirán 6 dígitos de una aplicación del móvil (cambian cada 30 s). También para abrir un terminal.
+Kod z aplikacji (Google Authenticator) ¦ App code (Google Authenticator) ¦ App-Code (Google Authenticator) ¦ Código de la aplicación (Google Authenticator)
+Zgubiony telefon i kody zapasowe? Na serwerze: ¦ Lost your phone and recovery codes? On the server: ¦ Handy und Ersatzcodes verloren? Auf dem Server: ¦ ¿Perdiste el móvil y los códigos? En el servidor:
+Kod z aplikacji wyłączony ¦ App code disabled ¦ App-Code deaktiviert ¦ Código de la aplicación desactivado
+Windows · okno ¦ Windows · window ¦ Windows · Fenster ¦ Windows · ventana
+podgląd ¦ preview ¦ Vorschau ¦ vista previa
+albo upuść paczkę baldur-server-*.tar.gz w dowolnym miejscu okna ¦ or drop a baldur-server-*.tar.gz package anywhere in the window ¦ oder ein Paket baldur-server-*.tar.gz irgendwo ins Fenster ziehen ¦ o suelta un paquete baldur-server-*.tar.gz en cualquier parte de la ventana
+Wgraj nową wersję… ¦ Upload a new version… ¦ Neue Version hochladen… ¦ Subir versión nueva…
+Baldur – zarządzanie serwerami ¦ Baldur – server management ¦ Baldur – Serververwaltung ¦ Baldur – gestión de servidores
+wersja {0} ¦ version {0} ¦ Version {0} ¦ versión {0}
+Aktualizacje po SSH: host Proxmox VE, Proxmox Backup Server, kontenery LXC i inne maszyny z Debianem lub Ubuntu. Najjaśniejszy z bogów, którego nic nie mogło zranić – pilnuje, żeby serwery były zdrowe. ¦ Updates over SSH: Proxmox VE host, Proxmox Backup Server, LXC containers and other Debian or Ubuntu machines. The brightest of the gods, whom nothing could harm – he keeps your servers healthy. ¦ Updates per SSH: Proxmox-VE-Host, Proxmox Backup Server, LXC-Container und andere Maschinen mit Debian oder Ubuntu. Der strahlendste der Götter, den nichts verletzen konnte – er hält die Server gesund. ¦ Actualizaciones por SSH: host Proxmox VE, Proxmox Backup Server, contenedores LXC y otras máquinas con Debian o Ubuntu. El más luminoso de los dioses, al que nada podía herir, cuida la salud de tus servidores.
+Zgłoś błąd… ¦ Report a bug… ¦ Fehler melden… ¦ Informar de un error…
+Zgłoś błąd ¦ Report a bug ¦ Fehler melden ¦ Informar de un error
+przygotuje raport z ukrytymi nazwami, adresami i hasłami; Baldur sam niczego nie wysyła ¦ prepares a report with names, addresses and passwords hidden; Baldur sends nothing by itself ¦ erstellt einen Bericht mit verborgenen Namen, Adressen und Passwörtern; Baldur sendet nichts von selbst ¦ prepara un informe con nombres, direcciones y contraseñas ocultos; Baldur no envía nada por su cuenta
+{0} · licencja MIT ¦ {0} · MIT licence ¦ {0} · MIT-Lizenz ¦ {0} · licencia MIT
+ustawienia: {0} ¦ settings: {0} ¦ Einstellungen: {0} ¦ ajustes: {0}
+logi: {0} ¦ logs: {0} ¦ Logs: {0} ¦ registros: {0}
+Dziennik zmian ¦ Changelog ¦ Änderungsprotokoll (auf Englisch) ¦ Historial de cambios (en inglés)
+ta wersja ¦ this version ¦ diese Version ¦ esta versión
+Pokaż mniej ¦ Show less ¦ Weniger anzeigen ¦ Mostrar menos
+Wszystkie wersje ({0}) ¦ All versions ({0}) ¦ Alle Versionen ({0}) ¦ Todas las versiones ({0})
+Upuść, żeby zaktualizować Baldura ¦ Drop to update Baldur ¦ Loslassen, um Baldur zu aktualisieren ¦ Suelta para actualizar Baldur
+Tu nie można zaktualizować Baldura ¦ Baldur cannot be updated here ¦ Baldur lässt sich hier nicht aktualisieren ¦ Aquí no se puede actualizar Baldur
+Paczka ¦ Package ¦ Paket ¦ Paquete
+. Baldur sprawdzi ją, zanim cokolwiek podmieni. ¦ . Baldur checks it before replacing anything. ¦ . Baldur prüft es, bevor etwas ersetzt wird. ¦ . Baldur lo comprueba antes de sustituir nada.
+Okno na Windows aktualizuje się nowym plikiem exe – samoaktualizacja jest w wersji na serwerze. ¦ The Windows app is updated with a new exe file – self-update is in the server version. ¦ Die Windows-App wird mit einer neuen exe aktualisiert – das Selbst-Update gibt es in der Server-Version. ¦ La aplicación de Windows se actualiza con un exe nuevo; la autoactualización está en la versión de servidor.
+Samoaktualizacja działa w wersji na serwerze. ¦ Self-update works in the server version. ¦ Das Selbst-Update funktioniert in der Server-Version. ¦ La autoactualización funciona en la versión de servidor.
+Ta instalacja nie aktualizuje się sama. ¦ This installation does not update itself. ¦ Diese Installation aktualisiert sich nicht selbst. ¦ Esta instalación no se actualiza sola.
+To nie paczka baldur-server-…-linux-amd64.tar.gz ¦ This is not a baldur-server-…-linux-amd64.tar.gz package ¦ Das ist kein Paket baldur-server-…-linux-amd64.tar.gz ¦ No es un paquete baldur-server-…-linux-amd64.tar.gz
+Trwa zadanie – wgraj nową wersję, gdy się skończy. ¦ A job is running – upload the new version when it finishes. ¦ Ein Auftrag läuft – neue Version danach hochladen. ¦ Hay una tarea en curso: sube la versión nueva cuando termine.
+Aktualizuję Baldura… ¦ Updating Baldur… ¦ Baldur wird aktualisiert… ¦ Actualizando Baldur…
+Zaktualizować Baldura? ¦ Update Baldur? ¦ Baldur aktualisieren? ¦ ¿Actualizar Baldur?
+Aktualizacja Baldura ¦ Baldur update ¦ Baldur-Update ¦ Actualización de Baldur
+Wysyłam i sprawdzam {0} ({1} MB)… ¦ Uploading and checking {0} ({1} MB)… ¦ {0} ({1} MB) wird hochgeladen und geprüft… ¦ Subiendo y comprobando {0} ({1} MB)…
+Trwa to dłużej niż zwykle. Jeśli nowa wersja nie wstanie, Baldur sam wróci do poprzedniej (po 3 próbach). Na serwerze: ¦ This is taking longer than usual. If the new version does not start, Baldur returns to the previous one (after 3 attempts). On the server: ¦ Das dauert länger als sonst. Startet die neue Version nicht, kehrt Baldur (nach 3 Versuchen) zur vorigen zurück. Auf dem Server: ¦ Está tardando más de lo normal. Si la versión nueva no arranca, Baldur vuelve a la anterior (tras 3 intentos). En el servidor:
+Baldur {0} uruchamia się – strona wróci sama za kilka sekund. ¦ Baldur {0} is starting – the page comes back in a few seconds. ¦ Baldur {0} startet – die Seite kommt in ein paar Sekunden zurück. ¦ Baldur {0} está arrancando: la página volverá en unos segundos.
+Co nowego ¦ What's new ¦ Neuigkeiten ¦ Novedades
+Zaktualizuj do {0} ¦ Update to {0} ¦ Auf {0} aktualisieren ¦ Actualizar a {0}
+Podmień mimo to ¦ Replace anyway ¦ Trotzdem ersetzen ¦ Sustituir de todos modos
+✓ nic teraz nie trwa (sprawdzanie, aktualizacja, restart) ¦ ✓ nothing is running now (check, update, reboot) ¦ ✓ gerade läuft nichts (Prüfung, Update, Neustart) ¦ ✓ no hay nada en curso (comprobación, actualización, reinicio)
+Baldur podmieni program i uruchomi się od nowa – strona zniknie na kilka sekund i wróci sama. Poprzednia wersja zostaje obok jako zapas; gdyby nowa nie wstała, wraca stara. ¦ Baldur replaces the program and restarts – the page disappears for a few seconds and comes back. The previous version is kept as a spare; if the new one does not start, the old one returns. ¦ Baldur ersetzt das Programm und startet neu – die Seite ist ein paar Sekunden weg und kommt zurück. Die vorige Version bleibt als Reserve; startet die neue nicht, kehrt die alte zurück. ¦ Baldur sustituye el programa y se reinicia: la página desaparece unos segundos y vuelve. La versión anterior queda de reserva; si la nueva no arranca, vuelve la vieja.
+Konto, klucz SSH, ustawienia i logi zostają. ¦ Account, SSH key, settings and logs stay. ¦ Konto, SSH-Schlüssel, Einstellungen und Logs bleiben. ¦ La cuenta, la clave SSH, los ajustes y los registros se conservan.
+Baldur {0} działa ✓ ¦ Baldur {0} is running ✓ ¦ Baldur {0} läuft ✓ ¦ Baldur {0} funciona ✓
+### Co się stało ¦ ### What happened ¦ ### Was ist passiert ¦ ### Qué ha pasado
+(opisz: co robiłeś, co miało być, co wyszło) ¦ (describe: what you did, what you expected, what you got) ¦ (beschreibe: was du getan hast, was du erwartet hast, was passiert ist) ¦ (describe: qué hiciste, qué esperabas, qué ocurrió)
+### Środowisko ¦ ### Environment ¦ ### Umgebung ¦ ### Entorno
+### Ostatnie zadanie ¦ ### Last job ¦ ### Letzter Auftrag ¦ ### Última tarea
+### Błędy interfejsu ¦ ### Interface errors ¦ ### Fehler der Oberfläche ¦ ### Errores de la interfaz
+### Dziennik serwera ¦ ### Server log ¦ ### Server-Log ¦ ### Registro del servidor
+### Log zadania ¦ ### Job log ¦ ### Log des Auftrags ¦ ### Registro de la tarea
+- system Baldura: {0} ¦ - Baldur's system: {0} ¦ - System von Baldur: {0} ¦ - sistema de Baldur: {0}
+- przeglądarka: {0} ¦ - browser: {0} ¦ - Browser: {0} ¦ - navegador: {0}
+- ekran: {0} ¦ - screen: {0} ¦ - Ansicht: {0} ¦ - pantalla: {0}
+- maszyny: {0} ¦ - machines: {0} ¦ - Maschinen: {0} ¦ - máquinas: {0}
+- wynik: {0} ¦ - result: {0} ¦ - Ergebnis: {0} ¦ - resultado: {0}
+- {0}: udane ¦ - {0}: succeeded ¦ - {0}: erfolgreich ¦ - {0}: correcta
+- {0}: nieudane ¦ - {0}: failed ¦ - {0}: fehlgeschlagen ¦ - {0}: fallida
+- {0}: trwa ¦ - {0}: running ¦ - {0}: läuft ¦ - {0}: en curso
+(początek pominięty) ¦ (beginning omitted) ¦ (Anfang ausgelassen) ¦ (inicio omitido)
+Raport skopiowany ✓ ¦ Report copied ✓ ¦ Bericht kopiert ✓ ¦ Informe copiado ✓
+Dołącz log ostatniego zadania ¦ Attach the log of the last job ¦ Log des letzten Auftrags anhängen ¦ Adjuntar el registro de la última tarea
+Nazwy maszyn, domeny, adresy i użytkownicy są zamienieni na znaczniki (host-1, ip-1…), a hasła, tokeny i klucze usunięte. ¦ Machine names, domains, addresses and users are replaced with tags (host-1, ip-1…), and passwords, tokens and keys are removed. ¦ Maschinennamen, Domains, Adressen und Benutzer sind durch Platzhalter ersetzt (host-1, ip-1…), Passwörter, Tokens und Schlüssel entfernt. ¦ Los nombres de máquinas, dominios, direcciones y usuarios se sustituyen por etiquetas (host-1, ip-1…) y se eliminan contraseñas, tokens y claves.
+Przeczytaj raport, zanim go komuś przekażesz ¦ Read the report before sharing it ¦ Lies den Bericht, bevor du ihn weitergibst ¦ Lee el informe antes de compartirlo
+– automat może czegoś nie rozpoznać. Możesz go tu poprawić. Zgłoszenia na GitHubie są publiczne; Baldur otworzy formularz, a raport wkleisz sam. ¦ – the filter may miss something. You can edit it here. GitHub issues are public; Baldur opens the form and you paste the report yourself. ¦ – der Filter kann etwas übersehen. Du kannst ihn hier ändern. Meldungen auf GitHub sind öffentlich; Baldur öffnet das Formular, den Bericht fügst du selbst ein. ¦ : el filtro puede pasar algo por alto. Puedes editarlo aquí. Los avisos en GitHub son públicos; Baldur abre el formulario y tú pegas el informe.
+Treść raportu ¦ Report text ¦ Berichtstext ¦ Texto del informe
+Zapisz do pliku ¦ Save to file ¦ In Datei speichern ¦ Guardar en archivo
+Kopiuj raport ¦ Copy report ¦ Bericht kopieren ¦ Copiar informe
+Potwierdź hasło ¦ Confirm password ¦ Passwort bestätigen ¦ Confirma la contraseña
+Terminal – potwierdź hasło ¦ Terminal – confirm password ¦ Terminal – Passwort bestätigen ¦ Terminal – confirma la contraseña
+Terminal daje roota na {0}. Wpisz hasło do Baldura – przez 15 minut kolejne terminale z tego urządzenia otworzą się bez pytania. ¦ A terminal gives root on {0}. Enter your Baldur password – for 15 minutes further terminals from this device open without asking. ¦ Das Terminal gibt root auf {0}. Baldur-Passwort eingeben – 15 Minuten lang öffnen weitere Terminals auf diesem Gerät ohne Nachfrage. ¦ El terminal da root en {0}. Escribe la contraseña de Baldur: durante 15 minutos los siguientes terminales de este dispositivo se abren sin preguntar.
+kod z aplikacji (6 cyfr) ¦ app code (6 digits) ¦ App-Code (6 Ziffern) ¦ código de la aplicación (6 dígitos)
+Otwórz terminal ¦ Open terminal ¦ Terminal öffnen ¦ Abrir terminal
+Zapisać opcje hosta {0}? ¦ Save options of host {0}? ¦ Optionen von Host {0} speichern? ¦ ¿Guardar las opciones del host {0}?
+Zapisać opcje CT {0}? ¦ Save options of CT {0}? ¦ Optionen von CT {0} speichern? ¦ ¿Guardar las opciones de CT {0}?
+po restarcie ¦ after restart ¦ nach Neustart ¦ tras reiniciar
+od razu ¦ immediately ¦ sofort ¦ al instante
+Nic się nie zmienia. ¦ Nothing changes. ¦ Es ändert sich nichts. ¦ No cambia nada.
+Pozycje „po restarcie” Proxmox zapisze od razu, ale kontener zobaczy je dopiero po restarcie – Baldur sam go nie restartuje. ¦ Proxmox saves the “after restart” items right away, but the container sees them only after it restarts – Baldur does not restart it for you. ¦ Einträge „nach Neustart“ speichert Proxmox sofort, der Container sieht sie erst nach dem Neustart – Baldur startet ihn nicht selbst neu. ¦ Proxmox guarda al instante lo marcado «tras reiniciar», pero el contenedor lo ve solo después de reiniciar; Baldur no lo reinicia.
+Aktualizacja ¦ Update ¦ Update ¦ Actualización
+Zaktualizować {0}? ¦ Update {0}? ¦ {0} aktualisieren? ¦ ¿Actualizar {0}?
+Kolejność: kontenery → inne hosty → PBS → host PVE. Aktualizacja działa na serwerze niezależnie od połączenia. ¦ Order: containers → other hosts → PBS → PVE host. The update runs on the server independently of the connection. ¦ Reihenfolge: Container → andere Hosts → PBS → PVE-Host. Das Update läuft auf dem Server unabhängig von der Verbindung. ¦ Orden: contenedores → otros hosts → PBS → host PVE. La actualización corre en el servidor al margen de la conexión.
+Kolejność: kontenery → inne hosty → PBS → host PVE. Przed każdym kontenerem snapshot (jeśli storage pozwala, zostaje tylko najnowszy). Aktualizacja działa na serwerze niezależnie od połączenia. ¦ Order: containers → other hosts → PBS → PVE host. A snapshot before each container (if the storage allows it; only the newest is kept). The update runs on the server independently of the connection. ¦ Reihenfolge: Container → andere Hosts → PBS → PVE-Host. Vor jedem Container ein Snapshot (falls der Speicher es kann; nur der neueste bleibt). Das Update läuft auf dem Server unabhängig von der Verbindung. ¦ Orden: contenedores → otros hosts → PBS → host PVE. Antes de cada contenedor, una instantánea (si el almacén lo permite; solo queda la última). La actualización corre en el servidor al margen de la conexión.
+Aktualizuj ¦ Update ¦ Aktualisieren ¦ Actualizar
+Nowe jądro: {0} ¦ New kernel: {0} ¦ Neuer Kernel: {0} ¦ Kernel nuevo: {0}
+Nowe jądro: ¦ New kernel: ¦ Neuer Kernel: ¦ Kernel nuevo:
+bez startu przy rozruchu ¦ does not start at boot ¦ startet nicht automatisch ¦ no arranca con el host
+wstanie sam ¦ starts by itself ¦ startet von selbst ¦ arranca solo
+Restart zatrzyma wszystkie kontenery i maszyny wirtualne na kilka minut. ¦ The reboot stops all containers and virtual machines for a few minutes. ¦ Der Neustart stoppt alle Container und virtuellen Maschinen für einige Minuten. ¦ El reinicio detiene todos los contenedores y máquinas virtuales unos minutos.
+Powód: {0} ¦ Reason: {0} ¦ Grund: {0} ¦ Motivo: {0}
+Krótka przerwa usług kontenera. ¦ Short interruption of the container's services. ¦ Kurze Unterbrechung der Dienste des Containers. ¦ Breve corte de los servicios del contenedor.
+Krótka przerwa usług kontenera. {0} ¦ Short interruption of the container's services. {0} ¦ Kurze Unterbrechung der Dienste des Containers. {0} ¦ Breve corte de los servicios del contenedor. {0}
+Host będzie niedostępny przez chwilę. ¦ The host will be unavailable for a moment. ¦ Der Host ist kurz nicht erreichbar. ¦ El host no estará disponible un momento.
+Baldur działa w tym kontenerze – strona zniknie na czas restartu i wróci sama. ¦ Baldur runs in this container – the page disappears during the reboot and comes back by itself. ¦ Baldur läuft in diesem Container – die Seite verschwindet während des Neustarts und kommt von selbst zurück. ¦ Baldur corre en este contenedor: la página desaparece durante el reinicio y vuelve sola.
+Baldur działa na tym hoście ({0}) – strona zniknie na czas restartu i wróci sama{1} ¦ Baldur runs on this host ({0}) – the page disappears during the reboot and comes back by itself (if the container has “start at boot”). ¦ Baldur läuft auf diesem Host ({0}) – die Seite verschwindet während des Neustarts und kommt von selbst zurück (falls der Container „Start at boot“ hat). ¦ Baldur corre en este host ({0}): la página desaparece durante el reinicio y vuelve sola (si el contenedor tiene «start at boot»).
+Na PBS trwa {0} (kopia albo synchronizacja z B2) – restart je przerwie. ¦ Tasks running on PBS: {0} (backup or remote sync) – a reboot interrupts them. ¦ Auf PBS läuft: {0} (Backup oder Sync) – ein Neustart bricht es ab. ¦ En PBS hay en curso {0} (copia o sincronización): el reinicio las interrumpe.
+zadanie ¦ task ¦ Aufgabe ¦ tarea
+zadania ¦ tasks ¦ Aufgaben ¦ tareas
+zadań ¦ tasks ¦ Aufgaben ¦ tareas
+Jeśli trwa kopia zapasowa albo synchronizacja z B2 – zostanie przerwana. ¦ A running backup or remote sync will be interrupted. ¦ Ein laufendes Backup oder ein Sync wird abgebrochen. ¦ Si hay una copia o una sincronización en curso, se interrumpirá.
+Hasło sudo użytkownika {0} ¦ sudo password of user {0} ¦ sudo-Passwort von Benutzer {0} ¦ contraseña sudo del usuario {0}
+tylko do tego restartu, nigdzie nie zapisywane ¦ only for this reboot, never stored ¦ nur für diesen Neustart, wird nirgends gespeichert ¦ solo para este reinicio, no se guarda
+Przygotuj host ¦ Prepare host ¦ Host vorbereiten ¦ Preparar host
+Baldur zaloguje się raz hasłem i dopisze Twój klucz publiczny do ~/.ssh/authorized_keys. Gdy nie masz klucza – utworzy ~/.ssh/id_ed25519. ¦ Baldur signs in once with the password and adds your public key to ~/.ssh/authorized_keys. If you have no key, it creates ~/.ssh/id_ed25519. ¦ Baldur meldet sich einmal mit Passwort an und trägt deinen öffentlichen Schlüssel in ~/.ssh/authorized_keys ein. Ohne Schlüssel wird ~/.ssh/id_ed25519 erstellt. ¦ Baldur entra una vez con la contraseña y añade tu clave pública a ~/.ssh/authorized_keys. Si no tienes clave, crea ~/.ssh/id_ed25519.
+Dopisze /etc/sudoers.d/baldur: ten użytkownik może bez hasła uruchamiać tylko apt-get. Potrzebne raz, dla zwykłego użytkownika (np. admin na nas1). ¦ Adds /etc/sudoers.d/baldur: this user may run only apt-get without a password. Needed once, for a regular user (e.g. admin on nas1). ¦ Legt /etc/sudoers.d/baldur an: Dieser Benutzer darf nur apt-get ohne Passwort ausführen. Einmal nötig, für normale Benutzer (z. B. admin auf nas1). ¦ Añade /etc/sudoers.d/baldur: este usuario podrá ejecutar sin contraseña solo apt-get. Se hace una vez, para un usuario normal (p. ej. admin en nas1).
+Hasło do {0} ¦ Password for {0} ¦ Passwort für {0} ¦ Contraseña de {0}
+Wgraj klucz ¦ Upload key ¦ Schlüssel hochladen ¦ Subir clave
+Przygotuj ¦ Prepare ¦ Vorbereiten ¦ Preparar
+używane tylko teraz, nigdzie nie zapisywane ¦ used only now, never stored ¦ wird nur jetzt verwendet, nirgends gespeichert ¦ se usa solo ahora, no se guarda
+Skopiowane ¦ Copied ¦ Kopiert ¦ Copiado
+Skopiowane ✓ ¦ Copied ✓ ¦ Kopiert ✓ ¦ Copiado ✓
+Zaznacz i skopiuj ręcznie ¦ Select and copy by hand ¦ Von Hand markieren und kopieren ¦ Selecciona y copia a mano
+Wygląd pulpitu zapisany ✓ ¦ Dashboard layout saved ✓ ¦ Aussehen gespeichert ✓ ¦ Aspecto guardado ✓
+Zapisano ✓ ¦ Saved ✓ ¦ Gespeichert ✓ ¦ Guardado ✓
+Zapisane ✓ ¦ Saved ✓ ¦ Gespeichert ✓ ¦ Guardado ✓
+Hasło zmienione ✓ ¦ Password changed ✓ ¦ Passwort geändert ✓ ¦ Contraseña cambiada ✓
+brak odpowiedzi ¦ no response ¦ keine Antwort ¦ sin respuesta
+błąd przy sprawdzeniu: {0} ¦ error while checking: {0} ¦ Fehler bei der Prüfung: {0} ¦ error al comprobar: {0}
+Powiadomienie wysłane ✓ ¦ Notification sent ✓ ¦ Benachrichtigung gesendet ✓ ¦ Notificación enviada ✓
+nie udało się wczytać terminala ¦ could not load the terminal ¦ Terminal konnte nicht geladen werden ¦ no se pudo cargar el terminal
+[brak połączenia z Baldurem] ¦ [no connection to Baldur] ¦ [keine Verbindung zu Baldur] ¦ [sin conexión con Baldur]
+sesja zakończona ¦ session ended ¦ Sitzung beendet ¦ sesión terminada
+Połącz ponownie ¦ Reconnect ¦ Neu verbinden ¦ Reconectar
+Kopiuj i otwórz GitHub ¦ Copy and open GitHub ¦ Kopieren und GitHub öffnen ¦ Copiar y abrir GitHub

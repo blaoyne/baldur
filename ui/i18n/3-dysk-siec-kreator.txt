@@ -1,0 +1,105 @@
+# mapa dysku, kreator kontenera, testy prędkości
+kopie zapasowe ¦ backups ¦ Backups ¦ copias de seguridad
+bazy danych ¦ databases ¦ Datenbanken ¦ bases de datos
+zdjęcia i filmy ¦ photos and videos ¦ Fotos und Videos ¦ fotos y vídeos
+pamięć podręczna ¦ cache ¦ Cache ¦ caché
+programy i pobrane ¦ programs and downloads ¦ Programme und Downloads ¦ programas y descargas
+logi ¦ logs ¦ Logs ¦ registros
+inne ¦ other ¦ Sonstiges ¦ otros
+drobne pliki ¦ small files ¦ kleine Dateien ¦ archivos pequeños
+Liczę zajęte miejsce – zwykle do paru minut. Możesz przejść gdzie indziej, wynik się zapamięta. ¦ Measuring used space – usually up to a few minutes. You can go elsewhere, the result is kept. ¦ Belegter Platz wird berechnet – meist wenige Minuten. Du kannst woanders hin, das Ergebnis bleibt. ¦ Calculando el espacio usado: suele tardar unos minutos. Puedes ir a otra pantalla, el resultado se guarda.
+Trwa liczenie na innej maszynie ({0}) – jedno naraz. ¦ Another machine is being measured ({0}) – one at a time. ¦ Eine andere Maschine wird gerade berechnet ({0}) – immer nur eine. ¦ Se está calculando otra máquina ({0}): solo una a la vez.
+Tego jeszcze nie liczono. Skan tylko czyta i działa z najniższym priorytetem; pomija dyski sieciowe i warstwy Dockera. ¦ Not measured yet. The scan only reads and runs at the lowest priority; it skips network drives and Docker layers. ¦ Noch nicht berechnet. Der Scan liest nur und läuft mit niedrigster Priorität; Netzlaufwerke und Docker-Layer werden ausgelassen. ¦ Aún sin calcular. El análisis solo lee y va con la prioridad mínima; omite discos de red y capas de Docker.
+wolne {0} · {1} ¦ free {0} · {1} ¦ frei {0} · {1} ¦ libre {0} · {1}
+nic większego tu nie ma ¦ nothing larger here ¦ hier ist nichts Größeres ¦ no hay nada mayor aquí
+brak plików powyżej 50 MiB ¦ no files over 50 MiB ¦ keine Dateien über 50 MiB ¦ no hay archivos de más de 50 MiB
+nieużywane {0} ¦ unused {0} ¦ ungenutzt {0} ¦ sin usar {0}
+nieużywany ¦ unused ¦ ungenutzt ¦ sin usar
+Obrazy Dockera ¦ Docker images ¦ Docker-Images ¦ Imágenes de Docker
+Katalogi ¦ Directories ¦ Verzeichnisse ¦ Directorios
+Największe pliki ¦ Largest files ¦ Größte Dateien ¦ Archivos más grandes
+liczę… ¦ measuring… ¦ berechne… ¦ calculando…
+Przerwij liczenie – poprzedni wynik zostaje ¦ Stop measuring – the previous result is kept ¦ Berechnung abbrechen – das vorige Ergebnis bleibt ¦ Parar el cálculo: se conserva el resultado anterior
+Policz od nowa ¦ Measure again ¦ Neu berechnen ¦ Calcular de nuevo
+Policz ¦ Measure ¦ Berechnen ¦ Calcular
+brak danych – policz ten katalog ¦ no data – measure this directory ¦ keine Daten – dieses Verzeichnis berechnen ¦ sin datos: calcula este directorio
+przerwane limitem czasu – wynik niepełny ¦ stopped by the time limit – incomplete result ¦ durch Zeitlimit abgebrochen – Ergebnis unvollständig ¦ detenido por el límite de tiempo: resultado incompleto
+policzone {0} w {1} s · tutaj {2} ¦ measured {0} in {1} s · here {2} ¦ berechnet {0} in {1} s · hier {2} ¦ calculado {0} en {1} s · aquí {2}
+Dysk: {0} ¦ Disk: {0} ¦ Disk: {0} ¦ Disco: {0}
+nazwa: małe litery, cyfry, myślniki ¦ name: lowercase letters, digits, hyphens ¦ Name: Kleinbuchstaben, Ziffern, Bindestriche ¦ nombre: minúsculas, cifras, guiones
+taka nazwa już jest ¦ this name already exists ¦ dieser Name existiert schon ¦ ese nombre ya existe
+ten numer jest zajęty ¦ this number is taken ¦ diese Nummer ist vergeben ¦ ese número está ocupado
+adres w postaci {0} ¦ address like {0} ¦ Adresse wie {0} ¦ dirección como {0}
+ten adres ma już inny kontener ¦ another container already has this address ¦ ein anderer Container hat diese Adresse schon ¦ otro contenedor ya tiene esa dirección
+brak szablonu – pobierz go w Proxmoxie (local → CT Templates) ¦ no template – download one in Proxmox (local → CT Templates) ¦ keine Vorlage – in Proxmox herunterladen (local → CT Templates) ¦ sin plantilla: descárgala en Proxmox (local → CT Templates)
+hoście PVE ¦ the PVE host ¦ dem PVE-Host ¦ el host PVE
+przez SSH na {0} (pct create) – token API nie jest potrzebny ¦ over SSH on {0} (pct create) – no API token needed ¦ per SSH auf {0} (pct create) – kein API-Token nötig ¦ por SSH en {0} (pct create): no hace falta token de API
+pobieram szablony, magazyny i mosty… ¦ loading templates, storage and bridges… ¦ lade Vorlagen, Speicher und Bridges… ¦ cargando plantillas, almacenes y puentes…
+nie udało się ¦ failed ¦ fehlgeschlagen ¦ no se pudo
+zajęty – coś w sieci odpowiada na ten adres ¦ taken – something on the network answers on this address ¦ belegt – im Netz antwortet etwas auf diese Adresse ¦ ocupada: algo en la red responde en esa dirección
+wolny (nic nie odpowiada na ping ani ARP) ¦ free (nothing answers ping or ARP) ¦ frei (nichts antwortet auf Ping oder ARP) ¦ libre (nada responde a ping ni ARP)
+zajęte przez kontenery: {0} ¦ used by containers: {0} ¦ von Containern belegt: {0} ¦ usadas por contenedores: {0}
+Numer (VMID) ¦ Number (VMID) ¦ Nummer (VMID) ¦ Número (VMID)
+Nazwa (hostname) ¦ Name (hostname) ¦ Name (Hostname) ¦ Nombre (hostname)
+małe litery, cyfry, myślniki ¦ lowercase letters, digits, hyphens ¦ Kleinbuchstaben, Ziffern, Bindestriche ¦ minúsculas, cifras, guiones
+Szablon ¦ Template ¦ Vorlage ¦ Plantilla
+pobrane w Proxmoxie ¦ downloaded in Proxmox ¦ in Proxmox heruntergeladen ¦ descargadas en Proxmox
+brak pobranych szablonów ¦ no downloaded templates ¦ keine heruntergeladenen Vorlagen ¦ no hay plantillas descargadas
+Magazyn dysku ¦ Disk storage ¦ Speicher für die Disk ¦ Almacén del disco
+{0} ({1}) · wolne {2} ¦ {0} ({1}) · free {2} ¦ {0} ({1}) · frei {2} ¦ {0} ({1}) · libre {2}
+Most ¦ Bridge ¦ Bridge ¦ Puente
+z mostu {0} ¦ from bridge {0} ¦ von Bridge {0} ¦ del puente {0}
+IP / maska ¦ IP / mask ¦ IP / Maske ¦ IP / máscara
+statyczny ¦ static ¦ statisch ¦ estática
+nesting (Docker w środku) ¦ nesting (Docker inside) ¦ nesting (Docker im Container) ¦ nesting (Docker dentro)
+start z hostem ¦ start with the host ¦ mit Host starten ¦ arrancar con el host
+uruchom po utworzeniu ¦ start after creation ¦ nach dem Erstellen starten ¦ iniciar tras crearlo
+od razu aktualizacja pakietów ¦ update packages right away ¦ Pakete gleich aktualisieren ¦ actualizar paquetes enseguida
+Oh My Zsh dla roota ¦ Oh My Zsh for root ¦ Oh My Zsh für root ¦ Oh My Zsh para root
+Zadanie backupu ¦ Backup job ¦ Backup-Job ¦ Tarea de copia
+nie dopisuj ¦ do not add ¦ nicht aufnehmen ¦ no añadir
+{0} → {1} · teraz: {2} ¦ {0} → {1} · now: {2} ¦ {0} → {1} · jetzt: {2} ¦ {0} → {1} · ahora: {2}
+numer kontenera zostanie dopisany do listy maszyn tego zadania ¦ the container number is added to this job's machine list ¦ die Containernummer kommt in die Maschinenliste dieses Jobs ¦ el número del contenedor se añade a la lista de máquinas de esta tarea
+aktualizacja i Oh My Zsh wymagają uruchomienia ¦ updating and Oh My Zsh require the container to start ¦ Update und Oh My Zsh brauchen einen gestarteten Container ¦ la actualización y Oh My Zsh requieren iniciarlo
+Dopisz też klucz Baldura ¦ Add Baldur's key too ¦ Auch Baldurs Schlüssel eintragen ¦ Añadir también la clave de Baldur
+{0} rdz. · {1} MB · {2} GB na {3} · {4} na {5} ¦ {0} cores · {1} MB · {2} GB on {3} · {4} on {5} ¦ {0} Kerne · {1} MB · {2} GB auf {3} · {4} an {5} ¦ {0} núcl. · {1} MB · {2} GB en {3} · {4} en {5}
+{0} · {1} rdz. · {2} MB · {3} GB na {4} · {5} na {6} ¦ {0} · {1} cores · {2} MB · {3} GB on {4} · {5} on {6} ¦ {0} · {1} Kerne · {2} MB · {3} GB auf {4} · {5} an {6} ¦ {0} · {1} núcl. · {2} MB · {3} GB en {4} · {5} en {6}
+Kontener ¦ Container ¦ Container ¦ Contenedor
+Klucze SSH roota ¦ Root SSH keys ¦ SSH-Schlüssel für root ¦ Claves SSH de root
+Jeden klucz w linii (np. z ~/.ssh/id_ed25519.pub na Twoim komputerze); zapamiętane na następny kontener. Logowanie hasłem zostaje wyłączone – bez hasła roota; terminal w Baldurze działa przez pct enter. ¦ One key per line (e.g. from ~/.ssh/id_ed25519.pub on your computer); remembered for the next container. Password login stays off – no root password; Baldur's terminal uses pct enter. ¦ Ein Schlüssel pro Zeile (z. B. aus ~/.ssh/id_ed25519.pub auf deinem Rechner); für den nächsten Container gemerkt. Passwort-Anmeldung bleibt aus – kein root-Passwort; Baldurs Terminal nutzt pct enter. ¦ Una clave por línea (p. ej. de ~/.ssh/id_ed25519.pub de tu ordenador); se recuerda para el siguiente contenedor. El acceso con contraseña queda desactivado (sin contraseña de root); el terminal de Baldur usa pct enter.
+Utwórz kontener ¦ Create container ¦ Container erstellen ¦ Crear contenedor
+Przerwij pomiar – wynik nie zostanie zapisany ¦ Stop the test – the result will not be saved ¦ Messung abbrechen – Ergebnis wird nicht gespeichert ¦ Parar la prueba: el resultado no se guarda
+mierzę… ¦ measuring… ¦ messe… ¦ midiendo…
+Zmierz ¦ Measure ¦ Messen ¦ Medir
+jeszcze nie mierzono ¦ not measured yet ¦ noch nicht gemessen ¦ aún sin medir
+Poprzednie ({0}) ¦ Previous ({0}) ¦ Frühere ({0}) ¦ Anteriores ({0})
+kiedy ¦ when ¦ wann ¦ cuándo
+opóźnienie ¦ latency ¦ Latenz ¦ latencia
+mierzę opóźnienie… ¦ measuring latency… ¦ messe Latenz… ¦ midiendo latencia…
+opóźnienie… ¦ latency… ¦ Latenz… ¦ latencia…
+pobieranie… ¦ download… ¦ Download… ¦ bajada…
+wysyłanie… ¦ upload… ¦ Upload… ¦ subida…
+teraz {0} Mbit/s ¦ now {0} Mbit/s ¦ jetzt {0} Mbit/s ¦ ahora {0} Mbit/s
+{0} z 11 s ¦ {0} of 11 s ¦ {0} von 11 s ¦ {0} de 11 s
+Ookla Speedtest CLI na samej maszynie – ten sam pomiar co speedtest.net ¦ Ookla Speedtest CLI on the machine itself – the same test as speedtest.net ¦ Ookla Speedtest CLI auf der Maschine selbst – dieselbe Messung wie speedtest.net ¦ Ookla Speedtest CLI en la propia máquina: la misma prueba que speedtest.net
+Hetzner + Cloudflare, 4 strumienie (z Ooklą, jeśli jest na maszynie) ¦ Hetzner + Cloudflare, 4 streams (or Ookla if installed on the machine) ¦ Hetzner + Cloudflare, 4 Streams (mit Ookla, falls installiert) ¦ Hetzner + Cloudflare, 4 flujos (con Ookla si está en la máquina)
+wynik na speedtest.net ¦ result on speedtest.net ¦ Ergebnis auf speedtest.net ¦ resultado en speedtest.net
+serwer {0} ¦ server {0} ¦ Server {0} ¦ servidor {0}
+karta {0} ¦ interface {0} ¦ Karte {0} ¦ interfaz {0}
+pobieranie z {0}, wysyłanie do Cloudflare ¦ download from {0}, upload to Cloudflare ¦ Download von {0}, Upload zu Cloudflare ¦ bajada desde {0}, subida a Cloudflare
+curl pobieranie: {0} ¦ curl download: {0} ¦ curl Download: {0} ¦ curl bajada: {0}
+wysyłanie: {0} ¦ upload: {0} ¦ Upload: {0} ¦ subida: {0}
+próby źródeł: {0} ¦ source attempts: {0} ¦ Quellenversuche: {0} ¦ intentos de origen: {0}
+{0} s w każdą stronę (liczone od 2,5 s) ¦ {0} s each way (counted from 2.5 s) ¦ {0} s je Richtung (gezählt ab 2,5 s) ¦ {0} s en cada sentido (desde los 2,5 s)
+4 strumienie ¦ 4 streams ¦ 4 Streams ¦ 4 flujos
+HTTP bez NPM, losowe dane ¦ HTTP without the reverse proxy, random data ¦ HTTP ohne Reverse Proxy, Zufallsdaten ¦ HTTP sin proxy inverso, datos aleatorios
+Ten komputer ↔ Baldur ¦ This computer ↔ Baldur ¦ Dieser Rechner ↔ Baldur ¦ Este equipo ↔ Baldur
+prosto do {0} po HTTP w sieci domowej, z pominięciem NPM – sama sieć między komputerem a kontenerem ¦ straight to {0} over HTTP on the home network, bypassing the reverse proxy – just the network between computer and container ¦ direkt zu {0} per HTTP im Heimnetz, am Reverse Proxy vorbei – nur das Netz zwischen Rechner und Container ¦ directo a {0} por HTTP en la red doméstica, sin el proxy inverso: solo la red entre el equipo y el contenedor
+kontenera Baldura ¦ Baldur's container ¦ Baldurs Container ¦ el contenedor de Baldur
+komputer → Baldur ¦ computer → Baldur ¦ Rechner → Baldur ¦ equipo → Baldur
+Baldur → komputer ¦ Baldur → computer ¦ Baldur → Rechner ¦ Baldur → equipo
+przepustowość na zawołanie ¦ throughput on demand ¦ Durchsatz auf Abruf ¦ velocidad bajo demanda
+Maszyna ↔ Internet potrzebuje curl na maszynie; liczy z licznika karty z trasą domyślną, więc inny ruch w tym czasie też się wliczy. Do środka VM Baldur nie wchodzi – tylko kontenery i hosty. ¦ Machine ↔ Internet needs curl on the machine; it reads the counter of the default-route interface, so other traffic counts too. Baldur does not enter VMs – only containers and hosts. ¦ Maschine ↔ Internet braucht curl auf der Maschine; gezählt wird an der Karte mit der Standardroute, anderer Verkehr zählt also mit. In VMs geht Baldur nicht – nur Container und Hosts. ¦ Máquina ↔ Internet necesita curl en la máquina; usa el contador de la interfaz con la ruta por defecto, así que también cuenta el resto del tráfico. Baldur no entra en las VM: solo contenedores y hosts.
+Maszyna ↔ Internet potrzebuje curl na maszynie; liczy z licznika karty z trasą domyślną, więc inny ruch w tym czasie też się wliczy. Do środka VM Baldur nie wchodzi – tylko kontenery i hosty. Komputer ↔ Baldur: przy pierwszym pomiarze przeglądarka może zapytać o dostęp do sieci lokalnej; wynik zależy też od Wi-Fi. ¦ Machine ↔ Internet needs curl on the machine; it reads the counter of the default-route interface, so other traffic counts too. Baldur does not enter VMs – only containers and hosts. Computer ↔ Baldur: on the first test the browser may ask for local network access; Wi-Fi affects the result too. ¦ Maschine ↔ Internet braucht curl auf der Maschine; gezählt wird an der Karte mit der Standardroute, anderer Verkehr zählt also mit. In VMs geht Baldur nicht – nur Container und Hosts. Rechner ↔ Baldur: Bei der ersten Messung fragt der Browser evtl. nach Zugriff auf das lokale Netz; auch das WLAN beeinflusst das Ergebnis. ¦ Máquina ↔ Internet necesita curl en la máquina; usa el contador de la interfaz con la ruta por defecto, así que también cuenta el resto del tráfico. Baldur no entra en las VM: solo contenedores y hosts. Equipo ↔ Baldur: en la primera prueba el navegador puede pedir acceso a la red local; el Wi-Fi también influye.
+Przeglądarka nie puściła połączenia do {0} (strona jest na HTTPS, a to zwykłe HTTP w sieci domowej). Chrome i Brave pytają o zgodę na dostęp do urządzeń w sieci lokalnej – zezwól i zmierz jeszcze raz. W Firefoksie otwórz Baldura przez {1} i zmierz stamtąd. ¦ The browser blocked the connection to {0} (the page uses HTTPS, this is plain HTTP on the home network). Chrome and Brave ask for permission to access local network devices – allow it and measure again. In Firefox open Baldur via {1} and measure from there. ¦ Der Browser hat die Verbindung zu {0} blockiert (die Seite läuft über HTTPS, dies ist einfaches HTTP im Heimnetz). Chrome und Brave fragen nach Zugriff auf Geräte im lokalen Netz – erlauben und neu messen. In Firefox Baldur über {1} öffnen und dort messen. ¦ El navegador bloqueó la conexión a {0} (la página va por HTTPS y esto es HTTP normal en la red doméstica). Chrome y Brave piden permiso para acceder a dispositivos de la red local: permítelo y vuelve a medir. En Firefox abre Baldur en {1} y mide desde ahí.
+Pomiar przerwany: {0} ¦ Test interrupted: {0} ¦ Messung abgebrochen: {0} ¦ Prueba interrumpida: {0}

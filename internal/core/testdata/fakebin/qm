@@ -1,0 +1,2 @@
+#!/bin/bash
+case "$1" in list) printf '      VMID NAME                 STATUS     MEM(MB)    BOOTDISK(GB) PID\n      1001 homeassistant             running    4096              32.00 1234\n';; config) echo "onboot: 1";; esac

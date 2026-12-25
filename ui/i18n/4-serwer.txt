@@ -1,0 +1,364 @@
+# komunikaty serwera, powiadomienia, przebieg zadań na hostach
+wpisz adres Home Assistant, ntfy albo dane Pushovera ¦ enter a Home Assistant or ntfy address, or Pushover details ¦ Adresse von Home Assistant oder ntfy oder Pushover-Daten eintragen ¦ escribe la dirección de Home Assistant o ntfy, o los datos de Pushover
+Baldur – próba powiadomienia ¦ Baldur – test notification ¦ Baldur – Testbenachrichtigung ¦ Baldur – notificación de prueba
+Tak będzie wyglądać wiadomość: {0} ¦ This is what a message will look like: {0} ¦ So sieht eine Nachricht aus: {0} ¦ Así se verá un mensaje: {0}
+{0}: wysłane ✓ ¦ {0}: sent ✓ ¦ {0}: gesendet ✓ ¦ {0}: enviado ✓
+samoaktualizacja tylko w wersji na serwerze ¦ self-update is available in the server version only ¦ Selbst-Update nur in der Server-Version ¦ autoactualización solo en la versión de servidor
+trwa zadanie – zaktualizuj Baldura, gdy się skończy ¦ a job is running – update Baldur when it finishes ¦ ein Auftrag läuft – Baldur danach aktualisieren ¦ hay una tarea en curso: actualiza Baldur cuando termine
+trwa zadanie – wgraj nową wersję, gdy się skończy ¦ a job is running – upload the new version when it finishes ¦ ein Auftrag läuft – neue Version danach hochladen ¦ hay una tarea en curso: sube la versión nueva cuando termine
+Baldur: otwarto terminal ¦ Baldur: terminal opened ¦ Baldur: Terminal geöffnet ¦ Baldur: terminal abierto
+{0} · z adresu {1} ¦ {0} · from {1} ¦ {0} · von {1} ¦ {0} · desde {1}
+z adresu {0} ¦ from {0} ¦ von {0} ¦ desde {0}
+zła nazwa logu ¦ invalid log name ¦ ungültiger Log-Name ¦ nombre de registro no válido
+podpięcie do zadania ¦ attaching to the job ¦ Anhängen an den Auftrag ¦ conexión a la tarea
+sesja zamknięta ¦ session closed ¦ Sitzung geschlossen ¦ sesión cerrada
+… połączenie przerwane ({0}) – zadanie trwa na hoście, podpinam się ponownie ¦ … connection lost ({0}) – the job continues on the host, reattaching ¦ … Verbindung unterbrochen ({0}) – der Auftrag läuft auf dem Host weiter, verbinde erneut ¦ … conexión perdida ({0}): la tarea sigue en el host, reconectando
+trwa na hoście, podpinam się ponownie ¦ running on the host, reattaching ¦ läuft auf dem Host, verbinde erneut ¦ sigue en el host, reconectando
+trwa inne zadanie – poczekaj, aż się skończy ¦ another job is running – wait until it finishes ¦ ein anderer Auftrag läuft – bitte warten ¦ hay otra tarea en curso: espera a que termine
+✓ gotowe ¦ ✓ done ¦ ✓ fertig ¦ ✓ listo
+log na serwerze: {0} ¦ log on the server: {0} ¦ Log auf dem Server: {0} ¦ registro en el servidor: {0}
+proces odłączony od SSH ¦ process detached from SSH ¦ Prozess von SSH getrennt ¦ proceso separado de SSH
+zadanie na hoście: {0} – trwa dalej bez połączenia i bez Baldura ¦ job on the host: {0} – keeps running without the connection and without Baldur ¦ Auftrag auf dem Host: {0} – läuft auch ohne Verbindung und ohne Baldur weiter ¦ tarea en el host: {0}: sigue aunque se corte la conexión o Baldur
+błąd: {0} ¦ error: {0} ¦ Fehler: {0} ¦ error: {0}
+✗ błąd: {0} ¦ ✗ error: {0} ¦ ✗ Fehler: {0} ¦ ✗ error: {0}
+aktualny ✓ ¦ up to date ✓ ¦ aktuell ✓ ¦ al día ✓
+wszystko aktualne ✓ ¦ everything up to date ✓ ¦ alles aktuell ✓ ¦ todo al día ✓
+najpierw wpisz adres hosta Proxmox VE w Ustawieniach ¦ first enter the Proxmox VE host address in Settings ¦ zuerst die Adresse des Proxmox-VE-Hosts in den Einstellungen eintragen ¦ primero escribe la dirección del host Proxmox VE en Ajustes
+Sprawdzanie aktualizacji ¦ Checking for updates ¦ Update-Prüfung ¦ Comprobando actualizaciones
+wyłączony w ustawieniach ¦ disabled in settings ¦ in den Einstellungen deaktiviert ¦ desactivado en los ajustes
+Do aktualizacji: {0} maszyn, {1} pakietów ¦ To update: {0} machines, {1} packages ¦ Zu aktualisieren: {0} Maschinen, {1} Pakete ¦ Por actualizar: {0} máquinas, {1} paquetes
+{0} z błędem ¦ {0} with an error ¦ {0} mit Fehler ¦ {0} con error
+{0} z błędem (szczegóły w logu) ¦ {0} with an error (details in the log) ¦ {0} mit Fehler (Details im Log) ¦ {0} con error (detalles en el registro)
+nic nie zaznaczono ¦ nothing selected ¦ nichts ausgewählt ¦ nada seleccionado
+{0}: maszyna z błędem albo pominięta ¦ {0}: machine with an error or skipped ¦ {0}: Maschine mit Fehler oder ausgelassen ¦ {0}: máquina con error u omitida
+zła nazwa pakietu: {0} ¦ invalid package name: {0} ¦ ungültiger Paketname: {0} ¦ nombre de paquete no válido: {0}
+{0}: pakietu {1} nie ma na liście aktualizacji – sprawdź ponownie ¦ {0}: package {1} is not in the update list – check again ¦ {0}: Paket {1} ist nicht in der Update-Liste – erneut prüfen ¦ {0}: el paquete {1} no está en la lista: vuelve a comprobar
+{0}: jądro ({1}) tylko z całą aktualizacją ¦ {0}: kernel ({1}) only with a full update ¦ {0}: Kernel ({1}) nur mit vollem Update ¦ {0}: kernel ({1}) solo con la actualización completa
+Sprzątanie (autoremove) ¦ Cleanup (autoremove) ¦ Aufräumen (autoremove) ¦ Limpieza (autoremove)
+nieznane narzędzie ¦ unknown tool ¦ unbekanntes Werkzeug ¦ herramienta desconocida
+nieznane narzędzie: {0} ¦ unknown tool: {0} ¦ unbekanntes Werkzeug: {0} ¦ herramienta desconocida: {0}
+ustawienia powerlevel10k: gotowy wzór „rainbow” (żaden kontener nie ma jeszcze ~/.p10k.zsh) ¦ powerlevel10k settings: the ready-made “rainbow” style (no container has ~/.p10k.zsh yet) ¦ powerlevel10k-Einstellungen: fertiger Stil „rainbow“ (kein Container hat bisher ~/.p10k.zsh) ¦ ajustes de powerlevel10k: estilo «rainbow» (ningún contenedor tiene aún ~/.p10k.zsh)
+ustawienia powerlevel10k: z {0} ¦ powerlevel10k settings: from {0} ¦ powerlevel10k-Einstellungen: von {0} ¦ ajustes de powerlevel10k: de {0}
+Instalacja wybranych pakietów ¦ Installing selected packages ¦ Installation ausgewählter Pakete ¦ Instalando los paquetes elegidos
+podpinam się do zadania {0} na hoście – pokażę cały przebieg od początku ¦ attaching to job {0} on the host – showing the full output from the start ¦ hänge mich an Auftrag {0} auf dem Host – zeige die ganze Ausgabe von Anfang an ¦ conectando a la tarea {0} del host: se mostrará toda la salida desde el inicio
+{0}: zrobione na {1} z {2} maszyn ¦ {0}: done on {1} of {2} machines ¦ {0}: erledigt auf {1} von {2} Maschinen ¦ {0}: hecho en {1} de {2} máquinas
+pominięte {#0}: {1} ¦ skipped {0}: {1} ¦ ausgelassen {0}: {1} ¦ omitidas {0}: {1}
+Zainstalowano {0} na {1} z {2} maszyn ¦ Installed {0} on {1} of {2} machines ¦ {0} auf {1} von {2} Maschinen installiert ¦ Instalado {0} en {1} de {2} máquinas
+Zaktualizowano {0} z {1} maszyn ¦ Updated {0} of {1} machines ¦ {0} von {1} Maschinen aktualisiert ¦ Actualizadas {0} de {1} máquinas
+zatrzymane na Twoją prośbę ¦ stopped at your request ¦ auf deinen Wunsch angehalten ¦ detenido a petición tuya
+{0} czeka na restart ¦ {0} waiting for a reboot ¦ {0} wartet auf Neustart ¦ {0} pendiente de reinicio
+nie znam tej maszyny – sprawdź ponownie ¦ unknown machine – check again ¦ unbekannte Maschine – erneut prüfen ¦ máquina desconocida: vuelve a comprobar
+wpisz {0}, żeby potwierdzić ¦ type {0} to confirm ¦ {0} eingeben, um zu bestätigen ¦ escribe {0} para confirmar
+Restart: {0} ¦ Reboot: {0} ¦ Neustart: {0} ¦ Reinicio: {0}
+podaj hasło do sudo ¦ enter the sudo password ¦ sudo-Passwort eingeben ¦ escribe la contraseña de sudo
+restart wysłany ¦ reboot sent ¦ Neustart gesendet ¦ reinicio enviado
+{0} – restart wysłany ¦ {0} – reboot sent ¦ {0} – Neustart gesendet ¦ {0} – reinicio enviado
+nieznana czcionka ¦ unknown font ¦ unbekannte Schrift ¦ fuente desconocida
+nieznany motyw ¦ unknown theme ¦ unbekanntes Design ¦ tema desconocido
+nieznany język ¦ unknown language ¦ unbekannte Sprache ¦ idioma desconocido
+adres hosta PVE jest wymagany ¦ the PVE host address is required ¦ die Adresse des PVE-Hosts ist erforderlich ¦ la dirección del host PVE es obligatoria
+adres API Proxmoxa ma wyglądać tak: {0} ¦ the Proxmox API address should look like: {0} ¦ die Proxmox-API-Adresse sollte so aussehen: {0} ¦ la dirección de la API de Proxmox debe ser así: {0}
+adres API ma wyglądać tak: {0} ¦ the API address should look like: {0} ¦ die API-Adresse sollte so aussehen: {0} ¦ la dirección de la API debe ser así: {0}
+token API ma wyglądać tak: {0} ¦ the API token should look like: user@pve!name=secret ¦ das API-Token sollte so aussehen: benutzer@pve!name=geheimnis ¦ el token de la API debe ser así: usuario@pve!nombre=secreto
+token ma wyglądać tak: {0} ¦ the token should look like: user@pve!name=secret ¦ das Token sollte so aussehen: benutzer@pve!name=geheimnis ¦ el token debe ser así: usuario@pve!nombre=secreto
+godzina sprawdzania ma wyglądać tak: 04:00 ¦ the check time should look like: 04:00 ¦ die Prüfzeit sollte so aussehen: 04:00 ¦ la hora de comprobación debe ser así: 04:00
+adres {0} ma zaczynać się od http:// albo https:// ¦ address {0} must start with http:// or https:// ¦ Adresse {0} muss mit http:// oder https:// beginnen ¦ la dirección {0} debe empezar por http:// o https://
+Logowanie kluczem – {0} ¦ Key login – {0} ¦ Anmeldung mit Schlüssel – {0} ¦ Acceso con clave – {0}
+Nie ma klucza – tworzę ~/.ssh/id_ed25519 (bez hasła) ¦ No key – creating ~/.ssh/id_ed25519 (no passphrase) ¦ Kein Schlüssel – erstelle ~/.ssh/id_ed25519 (ohne Passphrase) ¦ No hay clave: creando ~/.ssh/id_ed25519 (sin contraseña)
+Wgrywam {0} ¦ Uploading {0} ¦ Lade {0} hoch ¦ Subiendo {0}
+Nie udało się: {0} ¦ Failed: {0} ¦ Fehlgeschlagen: {0} ¦ Error: {0}
+Klucz wgrany, ale logowanie nadal nie działa: {0} ¦ Key uploaded, but signing in still fails: {0} ¦ Schlüssel hochgeladen, Anmeldung klappt aber nicht: {0} ¦ Clave subida, pero el acceso sigue fallando: {0}
+{0}: root nie potrzebuje przygotowania ✓ ¦ {0}: root needs no preparation ✓ ¦ {0}: root braucht keine Vorbereitung ✓ ¦ {0}: root no necesita preparación ✓
+Przygotuj host – {0} ¦ Prepare host – {0} ¦ Host vorbereiten – {0} ¦ Preparar host – {0}
+Nie udało się (złe hasło albo brak sudo) ¦ Failed (wrong password or no sudo) ¦ Fehlgeschlagen (falsches Passwort oder kein sudo) ¦ Error (contraseña incorrecta o sin sudo)
+{0} może aktualizować bez hasła ✓ ¦ {0} can update without a password ✓ ¦ {0} kann ohne Passwort aktualisieren ✓ ¦ {0} puede actualizar sin contraseña ✓
+brak hosta Proxmox VE w ustawieniach ¦ no Proxmox VE host in settings ¦ kein Proxmox-VE-Host in den Einstellungen ¦ no hay host Proxmox VE en los ajustes
+host PVE nie odpowiedział na pvesh – czy {0} to Proxmox VE? ¦ the PVE host did not answer pvesh – is {0} a Proxmox VE host? ¦ der PVE-Host hat nicht auf pvesh geantwortet – ist {0} ein Proxmox VE? ¦ el host PVE no respondió a pvesh: ¿es {0} un Proxmox VE?
+to nie jest adres IPv4 ¦ not an IPv4 address ¦ keine IPv4-Adresse ¦ no es una dirección IPv4
+numer kontenera: 100–999999999 ¦ container number: 100–999999999 ¦ Containernummer: 100–999999999 ¦ número de contenedor: 100–999999999
+nazwa: małe litery, cyfry i myślniki (np. nowy-ct) ¦ name: lowercase letters, digits and hyphens (e.g. new-ct) ¦ Name: Kleinbuchstaben, Ziffern und Bindestriche (z. B. neuer-ct) ¦ nombre: minúsculas, cifras y guiones (p. ej. nuevo-ct)
+wybierz szablon ¦ choose a template ¦ Vorlage wählen ¦ elige una plantilla
+wybierz magazyn i most ¦ choose storage and bridge ¦ Speicher und Bridge wählen ¦ elige almacén y puente
+dysk: 1–8192 GB ¦ disk: 1–8192 GB ¦ Disk: 1–8192 GB ¦ disco: 1–8192 GB
+rdzenie: 1–128 ¦ cores: 1–128 ¦ Kerne: 1–128 ¦ núcleos: 1–128
+RAM od 64 MB, swap od 0 ¦ RAM from 64 MB, swap from 0 ¦ RAM ab 64 MB, Swap ab 0 ¦ RAM desde 64 MB, swap desde 0
+złe zadanie backupu ¦ invalid backup job ¦ ungültiger Backup-Job ¦ tarea de copia no válida
+adres: a.b.c.d/24 albo dhcp ¦ address: a.b.c.d/24 or dhcp ¦ Adresse: a.b.c.d/24 oder dhcp ¦ dirección: a.b.c.d/24 o dhcp
+brama musi być w tej samej podsieci co adres ¦ the gateway must be in the same subnet as the address ¦ das Gateway muss im selben Subnetz wie die Adresse liegen ¦ la puerta de enlace debe estar en la misma subred que la dirección
+to nie wygląda na klucz publiczny SSH: {0} ¦ this does not look like an SSH public key: {0} ¦ das sieht nicht wie ein öffentlicher SSH-Schlüssel aus: {0} ¦ esto no parece una clave pública SSH: {0}
+Nowy kontener {0} {1} ¦ New container {0} {1} ¦ Neuer Container {0} {1} ¦ Contenedor nuevo {0} {1}
+Nowy kontener: {0} ¦ New container: {0} ¦ Neuer Container: {0} ¦ Contenedor nuevo: {0}
+zakończone kodem {0} ¦ finished with code {0} ¦ beendet mit Code {0} ¦ terminado con código {0}
+nie udało się utworzyć kontenera – szczegóły w logu ¦ could not create the container – details in the log ¦ Container konnte nicht erstellt werden – Details im Log ¦ no se pudo crear el contenedor: detalles en el registro
+zadanie obejmuje wszystkie maszyny albo pulę – nic do dopisania ¦ the job covers all machines or a pool – nothing to add ¦ der Job umfasst alle Maschinen oder einen Pool – nichts einzutragen ¦ la tarea abarca todas las máquinas o un grupo: nada que añadir
+{0} już jest ✓ ¦ {0} already there ✓ ¦ {0} schon vorhanden ✓ ¦ {0} ya está ✓
+Uruchomienie i czekanie na sieć ¦ Starting and waiting for the network ¦ Starten und auf das Netz warten ¦ Iniciando y esperando a la red
+sieć działa po {0} s ¦ network up after {0} s ¦ Netz läuft nach {0} s ¦ red activa tras {0} s
+sieć nie wstała w 40 s ¦ the network did not come up within 40 s ¦ das Netz kam nicht innerhalb von 40 s hoch ¦ la red no arrancó en 40 s
+kontener utworzony, ale bez sieci – sprawdź adres i bramę ¦ container created, but without network – check address and gateway ¦ Container erstellt, aber ohne Netz – Adresse und Gateway prüfen ¦ contenedor creado, pero sin red: revisa dirección y puerta de enlace
+Aktualizacja pakietów ¦ Updating packages ¦ Pakete aktualisieren ¦ Actualizando paquetes
+aktualizacja z błędem ¦ update with an error ¦ Update mit Fehler ¦ actualización con error
+Oh My Zsh z błędem ¦ Oh My Zsh with an error ¦ Oh My Zsh mit Fehler ¦ Oh My Zsh con error
+{0} gotowy ¦ {0} ready ¦ {0} bereit ¦ {0} listo
+Proxmox nie podał konfiguracji: {0} ¦ Proxmox did not return the configuration: {0} ¦ Proxmox lieferte keine Konfiguration: {0} ¦ Proxmox no devolvió la configuración: {0}
+brak odpowiedzi z hosta Proxmox ¦ no response from the Proxmox host ¦ keine Antwort vom Proxmox-Host ¦ sin respuesta del host Proxmox
+nieprawidłowy numer kontenera ¦ invalid container number ¦ ungültige Containernummer ¦ número de contenedor no válido
+zły numer kontenera ¦ invalid container number ¦ ungültige Containernummer ¦ número de contenedor no válido
+nazwa hosta: małe litery, cyfry i myślnik (do 63 znaków) ¦ host name: lowercase letters, digits and hyphens (up to 63 characters) ¦ Hostname: Kleinbuchstaben, Ziffern und Bindestrich (bis 63 Zeichen) ¦ nombre de host: minúsculas, cifras y guion (hasta 63 caracteres)
+nazwa hosta ¦ host name ¦ Hostname ¦ nombre de host
+rdzenie ¦ cores ¦ Kerne ¦ núcleos
+rdzenie: od 1 do {0} (host ma tyle wątków); 0 = bez limitu ¦ cores: 1 to {0} (the host's threads); 0 = no limit ¦ Kerne: 1 bis {0} (Threads des Hosts); 0 = kein Limit ¦ núcleos: de 1 a {0} (hilos del host); 0 = sin límite
+RAM: od 16 MB ¦ RAM: from 16 MB ¦ RAM: ab 16 MB ¦ RAM: desde 16 MB
+mniej RAM-u przy działającym kontenerze – jeśli programy zajmują więcej, jądro zacznie je ubijać ¦ less RAM on a running container – if programs use more, the kernel starts killing them ¦ weniger RAM bei laufendem Container – brauchen Programme mehr, beendet der Kernel sie ¦ menos RAM con el contenedor en marcha: si los programas usan más, el kernel empezará a matarlos
+swap: od 0 MB ¦ swap: from 0 MB ¦ Swap: ab 0 MB ¦ swap: desde 0 MB
+kolejność i opóźnienie startu: liczby od 0 (albo puste) ¦ start order and delay: numbers from 0 (or empty) ¦ Startreihenfolge und Verzögerung: Zahlen ab 0 (oder leer) ¦ orden y retardo de arranque: números desde 0 (o vacío)
+domyślnie ¦ default ¦ Standard ¦ por defecto
+bez limitu ¦ no limit ¦ kein Limit ¦ sin límite
+kolejność {0} ¦ order {0} ¦ Reihenfolge {0} ¦ orden {0}
+kolejność dowolna ¦ any order ¦ beliebige Reihenfolge ¦ cualquier orden
+kolejność startu ¦ start order ¦ Startreihenfolge ¦ orden de arranque
+start razem z hostem ¦ start with the host ¦ Start mit dem Host ¦ arranque con el host
+ochrona przed usunięciem ¦ protection against deletion ¦ Löschschutz ¦ protección contra borrado
+notatka: najwyżej 4000 znaków ¦ notes: up to 4000 characters ¦ Notiz: höchstens 4000 Zeichen ¦ nota: 4000 caracteres como máximo
+notatka ¦ notes ¦ Notiz ¦ nota
+tagi ¦ tags ¦ Tags ¦ etiquetas
+(pusta) ¦ (empty) ¦ (leer) ¦ (vacía)
+(brak) ¦ (none) ¦ (keine) ¦ (ninguno)
+(żadne) ¦ (none) ¦ (keine) ¦ (ninguna)
+tagi: małe litery, cyfry, _ - . (rozdzielone spacją) ¦ tags: lowercase letters, digits, _ - . (separated by spaces) ¦ Tags: Kleinbuchstaben, Ziffern, _ - . (durch Leerzeichen getrennt) ¦ etiquetas: minúsculas, cifras, _ - . (separadas por espacios)
+DNS: adresy IP rozdzielone spacją (puste = jak host) ¦ DNS: IP addresses separated by spaces (empty = same as host) ¦ DNS: IP-Adressen mit Leerzeichen getrennt (leer = wie der Host) ¦ DNS: direcciones IP separadas por espacios (vacío = como el host)
+jak host ¦ same as host ¦ wie der Host ¦ como el host
+domena wyszukiwania: np. example.com (puste = jak host) ¦ search domain: e.g. example.com (empty = same as host) ¦ Suchdomäne: z. B. example.com (leer = wie der Host) ¦ dominio de búsqueda: p. ej. example.com (vacío = como el host)
+domena wyszukiwania: np. example.com (Proxmox jej wymaga) ¦ search domain: e.g. example.com (Proxmox requires it) ¦ Suchdomäne: z. B. example.com (Proxmox verlangt sie) ¦ dominio de búsqueda: p. ej. example.com (Proxmox lo exige)
+domena wyszukiwania ¦ search domain ¦ Suchdomäne ¦ dominio de búsqueda
+funkcje ¦ features ¦ Funktionen ¦ funciones
+kontener nie ma karty net0 – sieć ustaw w Proxmoxie ¦ the container has no net0 interface – set up the network in Proxmox ¦ der Container hat keine net0-Karte – Netzwerk in Proxmox einrichten ¦ el contenedor no tiene interfaz net0: configura la red en Proxmox
+adres IP: w postaci {0} albo dhcp ¦ IP address: like {0} or dhcp ¦ IP-Adresse: wie {0} oder dhcp ¦ dirección IP: como {0} o dhcp
+brama: adres IP albo puste ¦ gateway: IP address or empty ¦ Gateway: IP-Adresse oder leer ¦ puerta de enlace: dirección IP o vacío
+brama {0} nie leży w sieci {1} ¦ gateway {0} is not in network {1} ¦ Gateway {0} liegt nicht im Netz {1} ¦ la puerta de enlace {0} no está en la red {1}
+brama {0} ¦ gateway {0} ¦ Gateway {0} ¦ puerta de enlace {0}
+bridge: wybierz z listy ¦ bridge: choose from the list ¦ Bridge: aus der Liste wählen ¦ bridge: elige de la lista
+sieć (net0) ¦ network (net0) ¦ Netzwerk (net0) ¦ red (net0)
+zmiana działa od razu – pomyłka w adresie, bramie albo bridge'u odcina kontener od sieci (wtedy poprawka tylko z konsoli Proxmoxa albo stąd) ¦ the change takes effect immediately – a mistake in the address, gateway or bridge cuts the container off (fix it from the Proxmox console or here) ¦ die Änderung gilt sofort – ein Fehler bei Adresse, Gateway oder Bridge trennt den Container vom Netz (dann nur über die Proxmox-Konsole oder hier korrigierbar) ¦ el cambio se aplica al instante: un error en la dirección, la puerta de enlace o el bridge deja el contenedor sin red (se corrige desde la consola de Proxmox o aquí)
+rozmiar dysku nie jest w pełnych GB ({0}) – zmień w Proxmoxie ¦ the disk size is not in whole GB ({0}) – change it in Proxmox ¦ die Diskgröße ist nicht in ganzen GB ({0}) – in Proxmox ändern ¦ el tamaño del disco no está en GB enteros ({0}): cámbialo en Proxmox
+dysk można tylko powiększyć ¦ a disk can only grow ¦ eine Disk lässt sich nur vergrößern ¦ el disco solo se puede ampliar
+dysk: najwyżej o 4 TB naraz ¦ disk: at most 4 TB at a time ¦ Disk: höchstens 4 TB auf einmal ¦ disco: 4 TB como máximo cada vez
+powiększenia nie da się cofnąć ¦ growing cannot be undone ¦ Vergrößern lässt sich nicht rückgängig machen ¦ la ampliación no se puede deshacer
+nieprawidłowa ścieżka ¦ invalid path ¦ ungültiger Pfad ¦ ruta no válida
+trwa już liczenie ({0}) – poczekaj na wynik ¦ already measuring ({0}) – wait for the result ¦ Berechnung läuft schon ({0}) – auf das Ergebnis warten ¦ ya se está calculando ({0}): espera el resultado
+kontener nie odpowiada (czy jest włączony?) ¦ the container does not respond (is it running?) ¦ der Container antwortet nicht (läuft er?) ¦ el contenedor no responde (¿está encendido?)
+nie ma takiego katalogu, jest pusty albo brak uprawnień ¦ no such directory, it is empty, or no permission ¦ Verzeichnis fehlt, ist leer oder keine Rechte ¦ el directorio no existe, está vacío o sin permisos
+kolejka przerwana restartem Baldura ¦ queue interrupted by Baldur's restart ¦ Warteschlange durch Neustart von Baldur unterbrochen ¦ cola interrumpida por el reinicio de Baldur
+Baldur wystartował ponownie – wracam do przerwanej kolejki ({0}) ¦ Baldur restarted – resuming the interrupted queue ({0}) ¦ Baldur wurde neu gestartet – setze die Warteschlange fort ({0}) ¦ Baldur se reinició: retomando la cola interrumpida ({0})
+w tym bezpieczeństwa: {0} ¦ of which security: {0} ¦ davon Sicherheit: {0} ¦ de ellas, de seguridad: {0}
+koniec ✓ ¦ finished ✓ ¦ Ende ✓ ¦ fin ✓
+koniec – błędów: {0} ¦ finished – errors: {0} ¦ Ende – Fehler: {0} ¦ fin – errores: {0}
+połączenie skończyło się kodem {0} ¦ the connection ended with code {0} ¦ die Verbindung endete mit Code {0} ¦ la conexión terminó con código {0}
+połączenie przerwane: {0} ¦ connection lost: {0} ¦ Verbindung unterbrochen: {0} ¦ conexión perdida: {0}
+połączenie przerwane ¦ connection lost ¦ Verbindung unterbrochen ¦ conexión perdida
+Proxmox odpowiedział czymś, czego Baldur nie rozumie ¦ Proxmox returned something Baldur does not understand ¦ Proxmox hat etwas geantwortet, das Baldur nicht versteht ¦ Proxmox respondió algo que Baldur no entiende
+Proxmox nie podał ustawień: {0} ¦ Proxmox did not return the settings: {0} ¦ Proxmox lieferte keine Einstellungen: {0} ¦ Proxmox no devolvió los ajustes: {0}
+DNS: potrzebny co najmniej jeden serwer – bez niego host nie znajdzie repozytoriów ani PBS po nazwie ¦ DNS: at least one server is needed – without it the host cannot find repositories or PBS by name ¦ DNS: mindestens ein Server nötig – sonst findet der Host weder Repositories noch PBS per Name ¦ DNS: hace falta al menos un servidor; sin él el host no encuentra repositorios ni PBS por nombre
+serwery DNS ¦ DNS servers ¦ DNS-Server ¦ servidores DNS
+zły serwer DNS = host nie rozwiąże nazw: aktualizacje, backupy na PBS po nazwie i powiadomienia przestaną działać, dopóki go nie poprawisz ¦ a wrong DNS server means the host cannot resolve names: updates, backups to PBS by name and notifications stop until you fix it ¦ falscher DNS-Server = der Host löst keine Namen auf: Updates, Backups auf PBS per Name und Benachrichtigungen fallen aus, bis du ihn korrigierst ¦ un DNS incorrecto = el host no resuelve nombres: actualizaciones, copias a PBS por nombre y notificaciones dejan de funcionar hasta que lo corrijas
+strefa czasowa: np. Europe/Berlin ¦ time zone: e.g. Europe/Berlin ¦ Zeitzone: z. B. Europe/Berlin ¦ zona horaria: p. ej. Europe/Berlin
+strefa czasowa ¦ time zone ¦ Zeitzone ¦ zona horaria
+godziny zadań (backupy, harmonogramy) przesuną się razem ze strefą ¦ job times (backups, schedules) shift with the zone ¦ Zeiten von Aufgaben (Backups, Zeitpläne) verschieben sich mit der Zone ¦ las horas de las tareas (copias, programaciones) se mueven con la zona
+opóźnienie startu maszyn: 0–300 s ¦ machine start delay: 0–300 s ¦ Startverzögerung der Maschinen: 0–300 s ¦ retardo de arranque de las máquinas: 0–300 s
+opóźnienie startu maszyn po uruchomieniu hosta ¦ machine start delay after the host boots ¦ Startverzögerung der Maschinen nach Host-Start ¦ retardo de arranque de las máquinas tras iniciar el host
+Wake-on-LAN: adres MAC w postaci AA:BB:CC:DD:EE:FF (albo puste) ¦ Wake-on-LAN: MAC address like AA:BB:CC:DD:EE:FF (or empty) ¦ Wake-on-LAN: MAC-Adresse wie AA:BB:CC:DD:EE:FF (oder leer) ¦ Wake-on-LAN: dirección MAC como AA:BB:CC:DD:EE:FF (o vacío)
+adres MAC do Wake-on-LAN ¦ MAC address for Wake-on-LAN ¦ MAC-Adresse für Wake-on-LAN ¦ dirección MAC para Wake-on-LAN
+polecenie zakończone kodem {0} ¦ command finished with code {0} ¦ Befehl endete mit Code {0} ¦ el comando terminó con código {0}
+Proxmox odrzucił zmianę ¦ Proxmox rejected the change ¦ Proxmox hat die Änderung abgelehnt ¦ Proxmox rechazó el cambio
+brak API Proxmoxa – wpisz adres i token w Ustawieniach ¦ no Proxmox API – enter address and token in Settings ¦ keine Proxmox-API – Adresse und Token in den Einstellungen eintragen ¦ sin API de Proxmox: escribe dirección y token en Ajustes
+brak API Proxmoxa ¦ no Proxmox API ¦ keine Proxmox-API ¦ sin API de Proxmox
+nieprawidłowa maszyna ¦ invalid machine ¦ ungültige Maschine ¦ máquina no válida
+nieznana maszyna ¦ unknown machine ¦ unbekannte Maschine ¦ máquina desconocida
+nieznana maszyna: {0} ¦ unknown machine: {0} ¦ unbekannte Maschine: {0} ¦ máquina desconocida: {0}
+nazwa migawki: zaczyna się literą, 2–40 znaków – litery bez polskich znaków, cyfry, - i _ ¦ snapshot name: starts with a letter, 2–40 characters – plain letters, digits, - and _ ¦ Snapshot-Name: beginnt mit Buchstabe, 2–40 Zeichen – Buchstaben ohne Umlaute, Ziffern, - und _ ¦ nombre de la instantánea: empieza por letra, 2–40 caracteres: letras sin acentos, cifras, - y _
+nieznane działanie ¦ unknown action ¦ unbekannte Aktion ¦ acción desconocida
+Proxmox nie podał numeru zadania – sprawdź listę zadań ¦ Proxmox returned no task ID – see the task list ¦ Proxmox hat keine Aufgabennummer geliefert – Aufgabenliste prüfen ¦ Proxmox no dio número de tarea: mira la lista de tareas
+nieprawidłowy numer zadania ¦ invalid task ID ¦ ungültige Aufgabennummer ¦ número de tarea no válido
+speed.cloudflare.com odpowiedział: {0} – maszyna nie ma dostępu do Internetu albo Cloudflare odrzuca ¦ speed.cloudflare.com answered: {0} – the machine has no Internet access or Cloudflare refuses ¦ speed.cloudflare.com antwortete: {0} – die Maschine hat kein Internet oder Cloudflare lehnt ab ¦ speed.cloudflare.com respondió: {0}: la máquina no tiene Internet o Cloudflare la rechaza
+pobieranie: ani serwery Hetznera, ani Cloudflare nie oddały pliku próbnego 5 MB ¦ download: neither Hetzner nor Cloudflare served the 5 MB test file ¦ Download: weder Hetzner noch Cloudflare lieferte die 5-MB-Testdatei ¦ bajada: ni Hetzner ni Cloudflare sirvieron el archivo de prueba de 5 MB
+do środka VM Baldur nie wchodzi – tylko kontenery i hosty ¦ Baldur does not enter VMs – only containers and hosts ¦ in VMs geht Baldur nicht – nur Container und Hosts ¦ Baldur no entra en las VM: solo contenedores y hosts
+trwa już inny pomiar – poczekaj ok. pół minuty ¦ another test is running – wait about half a minute ¦ eine andere Messung läuft – etwa eine halbe Minute warten ¦ hay otra prueba en curso: espera medio minuto
+Ookla nie podała wyniku ¦ Ookla returned no result ¦ Ookla lieferte kein Ergebnis ¦ Ookla no dio resultado
+{0} zapytań, {1} MB ({2} Mbit/s), kody {3} ¦ {0} requests, {1} MB ({2} Mbit/s), codes {3} ¦ {0} Anfragen, {1} MB ({2} Mbit/s), Codes {3} ¦ {0} peticiones, {1} MB ({2} Mbit/s), códigos {3}
+czeka na restart: {0} ¦ waiting for a reboot: {0} ¦ wartet auf Neustart: {0} ¦ pendiente de reinicio: {0}
+Czeka na restart: {0} ¦ Waiting for a reboot: {0} ¦ Wartet auf Neustart: {0} ¦ Pendiente de reinicio: {0}
+Baldur: jeszcze nie sprawdzano ¦ Baldur: not checked yet ¦ Baldur: noch nicht geprüft ¦ Baldur: aún sin comprobar
+Wynik pojawi się po pierwszym sprawdzeniu. ¦ The result appears after the first check. ¦ Das Ergebnis erscheint nach der ersten Prüfung. ¦ El resultado aparecerá tras la primera comprobación.
+Baldur: {0} do aktualizacji ¦ Baldur: {0} to update ¦ Baldur: {0} zu aktualisieren ¦ Baldur: {0} por actualizar
+Baldur: błąd przy sprawdzaniu ¦ Baldur: error while checking ¦ Baldur: Fehler bei der Prüfung ¦ Baldur: error al comprobar
+Baldur: wszystko aktualne, czeka restart ¦ Baldur: everything up to date, reboot pending ¦ Baldur: alles aktuell, Neustart steht aus ¦ Baldur: todo al día, reinicio pendiente
+Baldur: wszystko aktualne ✓ ¦ Baldur: everything up to date ✓ ¦ Baldur: alles aktuell ✓ ¦ Baldur: todo al día ✓
+{0} sprawdzonych, nic do zrobienia ¦ {0} checked, nothing to do ¦ {0} geprüft, nichts zu tun ¦ {0} comprobadas, nada que hacer
+Otwórz Baldura ¦ Open Baldur ¦ Baldur öffnen ¦ Abrir Baldur
+terminal niedostępny w tej wersji ¦ terminal not available in this version ¦ Terminal in dieser Version nicht verfügbar ¦ terminal no disponible en esta versión
+otwartych jest już {0} terminali – zamknij któryś ¦ {0} terminals are already open – close one ¦ {0} Terminals sind schon offen – eines schließen ¦ ya hay {0} terminales abiertos: cierra alguno
+przez to połączenie SSH są już 4 terminale – zamknij któryś ¦ this SSH connection already has 4 terminals – close one ¦ über diese SSH-Verbindung laufen schon 4 Terminals – eines schließen ¦ esta conexión SSH ya tiene 4 terminales: cierra alguno
+za dużo otwartych sesji na tym połączeniu – zamknij któryś terminal ¦ too many open sessions on this connection – close a terminal ¦ zu viele offene Sitzungen auf dieser Verbindung – ein Terminal schließen ¦ demasiadas sesiones en esta conexión: cierra algún terminal
+tej sesji już nie ma ¦ this session no longer exists ¦ diese Sitzung gibt es nicht mehr ¦ esta sesión ya no existe
+Baldur się zamyka ¦ Baldur is shutting down ¦ Baldur wird beendet ¦ Baldur se está cerrando
+za dużo naraz ¦ too much at once ¦ zu viel auf einmal ¦ demasiado a la vez
+zamknięty ¦ closed ¦ geschlossen ¦ cerrado
+nikt nie patrzył od kilku minut ¦ nobody has been watching for a few minutes ¦ seit einigen Minuten schaut niemand zu ¦ nadie miraba desde hace unos minutos
+zamknięty: {0} ¦ closed: {0} ¦ geschlossen: {0} ¦ cerrado: {0}
+ten terminal otwarto na innym urządzeniu ¦ this terminal was opened on another device ¦ dieses Terminal wurde auf einem anderen Gerät geöffnet ¦ este terminal se abrió en otro dispositivo
+nie znam takiej strefy czasowej – wybierz z listy, np. Europe/Berlin ¦ unknown time zone – choose from the list, e.g. Europe/Berlin ¦ unbekannte Zeitzone – aus der Liste wählen, z. B. Europe/Berlin ¦ zona horaria desconocida: elige de la lista, p. ej. Europe/Berlin
+data urodzin: dzień i miesiąc, np. 05.09 ¦ birthday: day and month, e.g. 05.09 ¦ Geburtstag: Tag und Monat, z. B. 05.09 ¦ cumpleaños: día y mes, p. ej. 05.09
+potrzebny i token aplikacji, i klucz użytkownika ¦ both the application token and the user key are needed ¦ App-Token und Benutzerschlüssel werden beide benötigt ¦ hacen falta el token de la aplicación y la clave de usuario
+adres ntfy ma wyglądać tak: {0} ¦ the ntfy address should look like: https://ntfy.sh/topic-name ¦ die ntfy-Adresse sollte so aussehen: https://ntfy.sh/topic-name ¦ la dirección de ntfy debe ser así: https://ntfy.sh/nombre-del-tema
+zły adres (ma zaczynać się od http:// albo https://) ¦ invalid address (must start with http:// or https://) ¦ ungültige Adresse (muss mit http:// oder https:// beginnen) ¦ dirección no válida (debe empezar por http:// o https://)
+odpowiedź {0} ¦ response {0} ¦ Antwort {0} ¦ respuesta {0}
+certyfikat Proxmoxa nie jest zaufany ({0}) – sprawdź odcisk i zatwierdź go w Ustawieniach: {1} ¦ the Proxmox certificate is not trusted ({0}) – check the fingerprint and approve it in Settings: {1} ¦ das Proxmox-Zertifikat ist nicht vertrauenswürdig ({0}) – Fingerabdruck prüfen und in den Einstellungen bestätigen: {1} ¦ el certificado de Proxmox no es de confianza ({0}): revisa la huella y acéptalo en Ajustes: {1}
+brak adresu albo tokena API Proxmoxa (Ustawienia → Proxmox API) ¦ Proxmox API address or token missing (Settings → Proxmox API) ¦ Adresse oder Token der Proxmox-API fehlt (Einstellungen → Proxmox API) ¦ falta la dirección o el token de la API de Proxmox (Ajustes → Proxmox API)
+serwer nie podał certyfikatu ¦ the server returned no certificate ¦ der Server hat kein Zertifikat geliefert ¦ el servidor no dio certificado
+certyfikat Proxmoxa się zmienił (teraz {0}, przypięty {1}) – jeśli to Ty go wymieniłeś, zatwierdź nowy w Ustawieniach ¦ the Proxmox certificate changed (now {0}, pinned {1}) – if you replaced it, approve the new one in Settings ¦ das Proxmox-Zertifikat hat sich geändert (jetzt {0}, gemerkt {1}) – wenn du es ersetzt hast, das neue in den Einstellungen bestätigen ¦ el certificado de Proxmox cambió (ahora {0}, fijado {1}): si lo cambiaste tú, acepta el nuevo en Ajustes
+wystawiony przez nieznany urząd, np. samopodpisany ¦ issued by an unknown authority, e.g. self-signed ¦ von unbekannter Stelle ausgestellt, z. B. selbstsigniert ¦ emitido por una autoridad desconocida, p. ej. autofirmado
+na inną nazwę hosta ¦ for a different host name ¦ für einen anderen Hostnamen ¦ para otro nombre de host
+wygasł ¦ expired ¦ abgelaufen ¦ caducado
+Proxmox nie odpowiada (przekroczony czas) ¦ Proxmox does not respond (timeout) ¦ Proxmox antwortet nicht (Zeitüberschreitung) ¦ Proxmox no responde (tiempo agotado)
+brak połączenia z API Proxmoxa: {0} ¦ no connection to the Proxmox API: {0} ¦ keine Verbindung zur Proxmox-API: {0} ¦ sin conexión con la API de Proxmox: {0}
+Proxmox odrzucił token (401) – sprawdź token w Ustawieniach ¦ Proxmox rejected the token (401) – check the token in Settings ¦ Proxmox hat das Token abgelehnt (401) – Token in den Einstellungen prüfen ¦ Proxmox rechazó el token (401): revísalo en Ajustes
+token nie ma uprawnień do tego (403): {0} ¦ the token has no permission for this (403): {0} ¦ das Token hat dafür keine Rechte (403): {0} ¦ el token no tiene permisos para esto (403): {0}
+Proxmox odmówił: {0} ¦ Proxmox refused: {0} ¦ Proxmox hat abgelehnt: {0} ¦ Proxmox lo rechazó: {0}
+nieczytelna odpowiedź Proxmoxa: {0} ¦ unreadable Proxmox response: {0} ¦ unlesbare Antwort von Proxmox: {0} ¦ respuesta ilegible de Proxmox: {0}
+zły adres ¦ invalid address ¦ ungültige Adresse ¦ dirección no válida
+brak certyfikatu ¦ no certificate ¦ kein Zertifikat ¦ sin certificado
+program leży w {0}, gdzie usługa nie może pisać – zainstaluj raz ręcznie install.sh z wersji 3.1 (przeniesie go do /var/lib/baldur/bin) ¦ the program is in {0}, where the service cannot write – run install.sh once by hand (it moves it to /var/lib/baldur/bin) ¦ das Programm liegt in {0}, wo der Dienst nicht schreiben darf – install.sh einmal von Hand ausführen (verschiebt es nach /var/lib/baldur/bin) ¦ el programa está en {0}, donde el servicio no puede escribir: ejecuta install.sh una vez a mano (lo mueve a /var/lib/baldur/bin)
+to nie jest paczka .tar.gz ¦ this is not a .tar.gz package ¦ das ist kein .tar.gz-Paket ¦ no es un paquete .tar.gz
+uszkodzona paczka: {0} ¦ damaged package: {0} ¦ beschädigtes Paket: {0} ¦ paquete dañado: {0}
+program w paczce jest podejrzanie duży ¦ the program in the package is suspiciously large ¦ das Programm im Paket ist verdächtig groß ¦ el programa del paquete es sospechosamente grande
+w paczce nie ma programu baldur – to na pewno baldur-server-…-linux-amd64.tar.gz? ¦ the package has no baldur program – is it really baldur-server-…-linux-amd64.tar.gz? ¦ im Paket fehlt das Programm baldur – ist es wirklich baldur-server-…-linux-amd64.tar.gz? ¦ el paquete no contiene el programa baldur: ¿seguro que es baldur-server-…-linux-amd64.tar.gz?
+program z paczki się nie uruchamia (inny system albo procesor?) ¦ the program from the package does not run (different system or processor?) ¦ das Programm aus dem Paket startet nicht (anderes System oder anderer Prozessor?) ¦ el programa del paquete no arranca (¿otro sistema o procesador?)
+program z paczki to nie Baldur ¦ the program in the package is not Baldur ¦ das Programm im Paket ist nicht Baldur ¦ el programa del paquete no es Baldur
+program dla tego serwera, uruchamia się (baldur wersja → {0}) ¦ program for this server, it runs (baldur wersja → {0}) ¦ Programm für diesen Server, startet (baldur wersja → {0}) ¦ programa para este servidor, arranca (baldur wersja → {0})
+nowsza niż obecna ({0}) ¦ newer than the current one ({0}) ¦ neuer als die aktuelle ({0}) ¦ más nueva que la actual ({0})
+STARSZA niż obecna ({0}) ¦ OLDER than the current one ({0}) ¦ ÄLTER als die aktuelle ({0}) ¦ MÁS ANTIGUA que la actual ({0})
+ta sama wersja ¦ same version ¦ dieselbe Version ¦ la misma versión
+najpierw upuść paczkę ¦ drop a package first ¦ zuerst ein Paket ablegen ¦ primero suelta un paquete
+kopia zapasowa: {0} ¦ backup copy: {0} ¦ Sicherungskopie: {0} ¦ copia de seguridad: {0}
+Nowa wersja nie wstała – Baldur wrócił do poprzedniej. ¦ The new version did not start – Baldur returned to the previous one. ¦ Die neue Version startete nicht – Baldur ist zur vorigen zurückgekehrt. ¦ La versión nueva no arrancó: Baldur volvió a la anterior.
+dziwny plik klucza: {0} ¦ unexpected key file: {0} ¦ unerwartete Schlüsseldatei: {0} ¦ archivo de clave extraño: {0}
+~/.ssh/id_ed25519 już istnieje, ale nie ma pliku .pub ¦ ~/.ssh/id_ed25519 exists but has no .pub file ¦ ~/.ssh/id_ed25519 existiert, aber die .pub-Datei fehlt ¦ ~/.ssh/id_ed25519 ya existe, pero falta el archivo .pub
+klucz serwera {0} się zmienił – jeśli to zamierzone (reinstalacja), usuń jego wpis z known_hosts ¦ the server key of {0} changed – if intended (reinstall), remove its entry from known_hosts ¦ der Serverschlüssel von {0} hat sich geändert – falls gewollt (Neuinstallation), Eintrag aus known_hosts entfernen ¦ la clave del servidor {0} cambió: si es intencionado (reinstalación), borra su entrada de known_hosts
+brak klucza SSH (Ustawienia → Logowanie kluczem) ¦ no SSH key (Settings → Key login) ¦ kein SSH-Schlüssel (Einstellungen → Anmeldung mit Schlüssel) ¦ sin clave SSH (Ajustes → Acceso con clave)
+brak logowania kluczem (Ustawienia → Logowanie kluczem) ¦ key login not set up (Settings → Key login) ¦ Anmeldung mit Schlüssel fehlt (Einstellungen → Anmeldung mit Schlüssel) ¦ falta el acceso con clave (Ajustes → Acceso con clave)
+brak odpowiedzi (host wyłączony albo zablokowany przez IPS?) ¦ no response (host off or blocked by an IPS?) ¦ keine Antwort (Host aus oder durch IPS blockiert?) ¦ sin respuesta (¿host apagado o bloqueado por un IPS?)
+odmowa połączenia na porcie SSH ¦ connection refused on the SSH port ¦ Verbindung am SSH-Port abgelehnt ¦ conexión rechazada en el puerto SSH
+nieznana nazwa hosta ¦ unknown host name ¦ unbekannter Hostname ¦ nombre de host desconocido
+serwer nie pozwala logować się hasłem przez SSH – dopisz klucz ręcznie (polecenie w INSTALL.md) ¦ the server does not allow SSH password login – add the key by hand (command in INSTALL.md) ¦ der Server erlaubt keine SSH-Anmeldung mit Passwort – Schlüssel von Hand eintragen (Befehl in INSTALL.md) ¦ el servidor no permite SSH con contraseña: añade la clave a mano (comando en INSTALL.md)
+serwer nie przyjął hasła (złe hasło?) ¦ the server rejected the password (wrong password?) ¦ der Server hat das Passwort abgelehnt (falsch?) ¦ el servidor rechazó la contraseña (¿incorrecta?)
+login nie może być pusty, hasło – co najmniej 8 znaków ¦ login cannot be empty; password at least 8 characters ¦ Login darf nicht leer sein, Passwort mindestens 8 Zeichen ¦ el usuario no puede estar vacío; contraseña de al menos 8 caracteres
+za dużo prób – spróbuj za kilkanaście minut ¦ too many attempts – try again in about 15 minutes ¦ zu viele Versuche – in etwa 15 Minuten erneut versuchen ¦ demasiados intentos: prueba en unos 15 minutos
+zły login albo hasło ¦ wrong login or password ¦ falscher Login oder falsches Passwort ¦ usuario o contraseña incorrectos
+zły kod z aplikacji ¦ wrong app code ¦ falscher App-Code ¦ código de la aplicación incorrecto
+stare hasło się nie zgadza ¦ the current password is wrong ¦ das aktuelle Passwort stimmt nicht ¦ la contraseña actual no coincide
+złe hasło ¦ wrong password ¦ falsches Passwort ¦ contraseña incorrecta
+hasła się różnią ¦ the passwords differ ¦ die Passwörter sind verschieden ¦ las contraseñas no coinciden
+Hasła się różnią. ¦ The passwords differ. ¦ Die Passwörter sind verschieden. ¦ Las contraseñas no coinciden.
+Zły login albo hasło. ¦ Wrong login or password. ¦ Falscher Login oder falsches Passwort. ¦ Usuario o contraseña incorrectos.
+Zły kod z aplikacji (albo już użyty – poczekaj na następny). ¦ Wrong app code (or already used – wait for the next one). ¦ Falscher App-Code (oder schon benutzt – auf den nächsten warten). ¦ Código incorrecto (o ya usado: espera al siguiente).
+Za dużo prób – spróbuj za kilkanaście minut. ¦ Too many attempts – try again in about 15 minutes. ¦ Zu viele Versuche – in etwa 15 Minuten erneut versuchen. ¦ Demasiados intentos: prueba en unos 15 minutos.
+zły formularz ¦ invalid form ¦ ungültiges Formular ¦ formulario no válido
+zaloguj się ponownie ¦ sign in again ¦ bitte erneut anmelden ¦ vuelve a iniciar sesión
+zaloguj się ¦ sign in ¦ bitte anmelden ¦ inicia sesión
+Zaloguj ¦ Sign in ¦ Anmelden ¦ Entrar
+Login ¦ Login ¦ Login ¦ Usuario
+potwierdź hasło ¦ confirm your password ¦ Passwort bestätigen ¦ confirma la contraseña
+ta wersja Baldura nie aktualizuje się sama ¦ this version of Baldur does not update itself ¦ diese Baldur-Version aktualisiert sich nicht selbst ¦ esta versión de Baldur no se actualiza sola
+za dużo pomiarów naraz ¦ too many tests at once ¦ zu viele Messungen auf einmal ¦ demasiadas pruebas a la vez
+nie znam adresu Baldura w sieci domowej ¦ Baldur's home network address is unknown ¦ Baldurs Adresse im Heimnetz ist unbekannt ¦ no se conoce la dirección de Baldur en la red doméstica
+zły wynik ¦ invalid result ¦ ungültiges Ergebnis ¦ resultado no válido
+brak konta ¦ no account ¦ kein Konto ¦ no hay cuenta
+najpierw zeskanuj kod QR ¦ scan the QR code first ¦ zuerst den QR-Code scannen ¦ primero escanea el código QR
+kod się nie zgadza – sprawdź, czy zegar w telefonie jest dokładny, i wpisz aktualny ¦ the code does not match – check that your phone's clock is accurate and enter the current one ¦ der Code stimmt nicht – prüfen, ob die Handy-Uhr genau geht, und den aktuellen eingeben ¦ el código no coincide: comprueba la hora del móvil y escribe el actual
+{0} nie może uruchomić apt-get bez hasła – w Baldurze: Ustawienia → Przygotuj host ¦ {0} cannot run apt-get without a password – in Baldur: Settings → Prepare host ¦ {0} kann apt-get nicht ohne Passwort ausführen – in Baldur: Einstellungen → Host vorbereiten ¦ {0} no puede ejecutar apt-get sin contraseña: en Baldur, Ajustes → Preparar host
+nic do usunięcia ✓ ¦ nothing to remove ✓ ¦ nichts zu entfernen ✓ ¦ nada que eliminar ✓
+nic do usunięcia ¦ nothing to remove ¦ nichts zu entfernen ¦ nada que eliminar
+nic do naprawy ✓ ¦ nothing to repair ✓ ¦ nichts zu reparieren ✓ ¦ nada que reparar ✓
+nic do naprawy ¦ nothing to repair ¦ nichts zu reparieren ¦ nada que reparar
+Usuwanie {0} niepotrzebnych pakietów (apt-get autoremove --purge) ¦ Removing {0} unneeded packages (apt-get autoremove --purge) ¦ Entferne {0} unnötige Pakete (apt-get autoremove --purge) ¦ Eliminando {0} paquetes sobrantes (apt-get autoremove --purge)
+gotowe – usunięto {0} ¦ done – removed {0} ¦ fertig – entfernt {0} ¦ listo – eliminado {0}
+usunięto {0} ¦ removed {0} ¦ entfernt {0} ¦ eliminado {0}
+Czyszczenie pobranych paczek (apt-get clean) ¦ Clearing downloaded packages (apt-get clean) ¦ Heruntergeladene Pakete löschen (apt-get clean) ¦ Borrando paquetes descargados (apt-get clean)
+zwolniono {0} ¦ freed {0} ¦ freigegeben {0} ¦ liberado {0}
+gotowe – zwolniono {0} ¦ done – freed {0} ¦ fertig – freigegeben {0} ¦ listo – liberado {0}
+Dokończenie przerwanych instalacji (dpkg --configure -a) ¦ Finishing interrupted installations (dpkg --configure -a) ¦ Abgebrochene Installationen abschließen (dpkg --configure -a) ¦ Terminando instalaciones interrumpidas (dpkg --configure -a)
+dpkg --configure -a wymaga roota – robię tylko apt-get -f install ¦ dpkg --configure -a needs root – running only apt-get -f install ¦ dpkg --configure -a braucht root – nur apt-get -f install ¦ dpkg --configure -a requiere root: solo se ejecuta apt-get -f install
+Naprawa zależności (apt-get -f install) ¦ Fixing dependencies (apt-get -f install) ¦ Abhängigkeiten reparieren (apt-get -f install) ¦ Reparando dependencias (apt-get -f install)
+apt-get -f install nie powiódł się ¦ apt-get -f install failed ¦ apt-get -f install fehlgeschlagen ¦ apt-get -f install ha fallado
+wymaga roota i systemd ¦ needs root and systemd ¦ braucht root und systemd ¦ requiere root y systemd
+dziennik zajmuje {0} ¦ the journal takes {0} ¦ das Journal belegt {0} ¦ el diario ocupa {0}
+Przycinanie dziennika do 200 MB (journalctl --vacuum-size=200M) ¦ Trimming the journal to 200 MB (journalctl --vacuum-size=200M) ¦ Journal auf 200 MB kürzen (journalctl --vacuum-size=200M) ¦ Recortando el diario a 200 MB (journalctl --vacuum-size=200M)
+teraz: {0} ¦ now: {0} ¦ jetzt: {0} ¦ ahora: {0}
+gotowe – dziennik zajmuje {0} ¦ done – the journal takes {0} ¦ fertig – das Journal belegt {0} ¦ listo – el diario ocupa {0}
+już jest ✓ (z powerlevel10k) ¦ already there ✓ (with powerlevel10k) ¦ schon vorhanden ✓ (mit powerlevel10k) ¦ ya está ✓ (con powerlevel10k)
+już jest (z powerlevel10k) ¦ already there (with powerlevel10k) ¦ schon vorhanden (mit powerlevel10k) ¦ ya está (con powerlevel10k)
+Oh My Zsh jest – uzupełni powerlevel10k, wtyczki i powłokę ({0}) ¦ Oh My Zsh is there – will add powerlevel10k, plugins and the shell ({0}) ¦ Oh My Zsh ist da – ergänzt powerlevel10k, Plugins und Shell ({0}) ¦ Oh My Zsh ya está: añadirá powerlevel10k, complementos y el shell ({0})
+zainstaluje Oh My Zsh z powerlevel10k dla {0} ¦ will install Oh My Zsh with powerlevel10k for {0} ¦ installiert Oh My Zsh mit powerlevel10k für {0} ¦ instalará Oh My Zsh con powerlevel10k para {0}
+Instalacja zsh i git ¦ Installing zsh and git ¦ Installiere zsh und git ¦ Instalando zsh y git
+nie udało się zainstalować zsh i git ¦ could not install zsh and git ¦ zsh und git konnten nicht installiert werden ¦ no se pudieron instalar zsh y git
+nie udało się pobrać Oh My Zsh z github.com (czy maszyna ma dostęp do internetu?) ¦ could not download Oh My Zsh from github.com (does the machine have Internet access?) ¦ Oh My Zsh konnte nicht von github.com geladen werden (hat die Maschine Internet?) ¦ no se pudo descargar Oh My Zsh de github.com (¿la máquina tiene Internet?)
+nie udało się pobrać powerlevel10k z github.com ¦ could not download powerlevel10k from github.com ¦ powerlevel10k konnte nicht von github.com geladen werden ¦ no se pudo descargar powerlevel10k de github.com
+~/.p10k.zsh już jest – zostaje ¦ ~/.p10k.zsh already there – kept ¦ ~/.p10k.zsh schon vorhanden – bleibt ¦ ~/.p10k.zsh ya está: se conserva
+~/.p10k.zsh – te same ustawienia co na wzorcowej maszynie ¦ ~/.p10k.zsh – same settings as on the source machine ¦ ~/.p10k.zsh – dieselben Einstellungen wie auf der Vorlage ¦ ~/.p10k.zsh – los mismos ajustes que en la máquina de origen
+~/.p10k.zsh – gotowy wzór „rainbow” z powerlevel10k ¦ ~/.p10k.zsh – ready-made “rainbow” style from powerlevel10k ¦ ~/.p10k.zsh – fertiger Stil „rainbow“ aus powerlevel10k ¦ ~/.p10k.zsh – estilo «rainbow» de powerlevel10k
+~/.zshrc: motyw powerlevel10k (poprzedni plik: ~/.zshrc.przed-baldurem) ¦ ~/.zshrc: powerlevel10k theme (previous file: ~/.zshrc.przed-baldurem) ¦ ~/.zshrc: Theme powerlevel10k (vorige Datei: ~/.zshrc.przed-baldurem) ¦ ~/.zshrc: tema powerlevel10k (archivo anterior: ~/.zshrc.przed-baldurem)
+~/.zshrc nie jest od Oh My Zsh (brak ZSH_THEME) – motywu nie zmieniam ¦ ~/.zshrc is not from Oh My Zsh (no ZSH_THEME) – leaving the theme alone ¦ ~/.zshrc stammt nicht von Oh My Zsh (kein ZSH_THEME) – Theme bleibt ¦ ~/.zshrc no es de Oh My Zsh (falta ZSH_THEME): no se cambia el tema
+utworzono ~/.zshrc (powerlevel10k, wtyczki: git, podpowiedzi, kolorowanie) ¦ created ~/.zshrc (powerlevel10k, plugins: git, suggestions, highlighting) ¦ ~/.zshrc erstellt (powerlevel10k, Plugins: git, Vorschläge, Hervorhebung) ¦ creado ~/.zshrc (powerlevel10k, complementos: git, sugerencias, resaltado)
+domyślna powłoka {0}: {1} ¦ default shell of {0}: {1} ¦ Standard-Shell von {0}: {1} ¦ shell por defecto de {0}: {1}
+zmień powłokę sam (wymaga hasła): {0} ¦ change the shell yourself (needs a password): {0} ¦ Shell selbst ändern (braucht Passwort): {0} ¦ cambia el shell tú mismo (pide contraseña): {0}
+aktualizacja usunęłaby {0} – przerwane, nic nie zmieniono. Zwykle to źle ustawione repozytoria (brak repozytorium Proxmoxa albo pomieszane wydania Debiana): sprawdź {1} ¦ the update would remove {0} – stopped, nothing changed. Usually this means wrong repositories (missing Proxmox repository or mixed Debian releases): check /etc/apt/sources.list.d and run apt-get dist-upgrade by hand to see the conflict ¦ das Update würde {0} entfernen – abgebrochen, nichts geändert. Meist sind Repositories falsch eingestellt (Proxmox-Repository fehlt oder Debian-Versionen gemischt): /etc/apt/sources.list.d prüfen und apt-get dist-upgrade von Hand ausführen, um den Konflikt zu sehen ¦ la actualización eliminaría {0}: detenida, no se ha cambiado nada. Suele deberse a repositorios mal configurados (falta el de Proxmox o hay versiones de Debian mezcladas): revisa /etc/apt/sources.list.d y ejecuta apt-get dist-upgrade a mano para ver el conflicto
+zła lista pakietów ¦ invalid package list ¦ ungültige Paketliste ¦ lista de paquetes no válida
+brak apt-get – to nie Debian/Ubuntu, pomijam ¦ no apt-get – not Debian/Ubuntu, skipping ¦ kein apt-get – nicht Debian/Ubuntu, wird ausgelassen ¦ sin apt-get: no es Debian/Ubuntu, se omite
+Odświeżanie list pakietów (apt-get update) ¦ Refreshing package lists (apt-get update) ¦ Paketlisten aktualisieren (apt-get update) ¦ Actualizando listas de paquetes (apt-get update)
+apt-get update trwał ponad 10 minut – czy ta maszyna ma dostęp do internetu (serwery pakietów)? ¦ apt-get update took over 10 minutes – does this machine have Internet access (package servers)? ¦ apt-get update dauerte über 10 Minuten – hat die Maschine Internet (Paketserver)? ¦ apt-get update tardó más de 10 minutos: ¿esta máquina tiene Internet (servidores de paquetes)?
+apt-get update nie powiódł się ¦ apt-get update failed ¦ apt-get update fehlgeschlagen ¦ apt-get update ha fallado
+usunie {#0}: {1} ¦ will remove {0}: {1} ¦ entfernt {0}: {1} ¦ eliminará {0}: {1}
+Instalacja {0} pakietów (apt-get install --only-upgrade) ¦ Installing {0} packages (apt-get install --only-upgrade) ¦ Installiere {0} Pakete (apt-get install --only-upgrade) ¦ Instalando {0} paquetes (apt-get install --only-upgrade)
+Instalacja {0} aktualizacji (apt-get dist-upgrade) ¦ Installing {0} updates (apt-get dist-upgrade) ¦ Installiere {0} Updates (apt-get dist-upgrade) ¦ Instalando {0} actualizaciones (apt-get dist-upgrade)
+apt-get {0} nie powiódł się ¦ apt-get {0} failed ¦ apt-get {0} fehlgeschlagen ¦ apt-get {0} ha fallado
+Sprzątanie (autoremove --purge, autoclean) ¦ Cleanup (autoremove --purge, autoclean) ¦ Aufräumen (autoremove --purge, autoclean) ¦ Limpieza (autoremove --purge, autoclean)
+Snapshot przed aktualizacją ({0}) ¦ Snapshot before the update ({0}) ¦ Snapshot vor dem Update ({0}) ¦ Instantánea antes de actualizar ({0})
+usunięto stary snapshot {0} ¦ removed old snapshot {0} ¦ alter Snapshot {0} entfernt ¦ eliminada la instantánea antigua {0}
+snapshot niemożliwy (storage bez snapshotów?) – aktualizuję bez niego ¦ snapshot not possible (storage without snapshots?) – updating without it ¦ Snapshot nicht möglich (Speicher ohne Snapshots?) – Update ohne ihn ¦ instantánea imposible (¿almacén sin instantáneas?): se actualiza sin ella
+brak apt ¦ no apt ¦ kein apt ¦ sin apt
+nie udało się skopiować skryptu do kontenera ¦ could not copy the script into the container ¦ Skript konnte nicht in den Container kopiert werden ¦ no se pudo copiar el script al contenedor
+zadanie zostało przerwane, zanim się skończyło (restart hosta albo zatrzymana jednostka) – sprawdź stan pakietów narzędziem Naprawa ¦ the job was interrupted before it finished (host reboot or stopped unit) – check package state with the Repair tool ¦ der Auftrag wurde vorzeitig abgebrochen (Host-Neustart oder gestoppte Unit) – Paketstatus mit dem Werkzeug Reparatur prüfen ¦ la tarea se interrumpió antes de terminar (reinicio del host o unidad detenida): revisa los paquetes con la herramienta Reparación
+na hoście nie ma już logu zadania {0} ¦ the host no longer has the log of job {0} ¦ auf dem Host gibt es das Log von Auftrag {0} nicht mehr ¦ el host ya no tiene el registro de la tarea {0}
+na tej maszynie trwa już zadanie Baldura ({0}) – drugie nie ruszy, dopóki tamto się nie skończy ¦ a Baldur job is already running on this machine ({0}) – another starts only after it finishes ¦ auf dieser Maschine läuft schon ein Baldur-Auftrag ({0}) – ein weiterer startet erst danach ¦ ya hay una tarea de Baldur en esta máquina ({0}): otra no empezará hasta que termine
+systemd-run odmówił ({0}) {1} ¦ systemd-run refused ({0}) {1} ¦ systemd-run verweigert ({0}) {1} ¦ systemd-run lo rechazó ({0}) {1}
+Restart kontenera ¦ Container reboot ¦ Container-Neustart ¦ Reinicio del contenedor
+nieznane polecenie: {0} ¦ unknown command: {0} ¦ unbekannter Befehl: {0} ¦ comando desconocido: {0}
+nieznane polecenie ¦ unknown command ¦ unbekannter Befehl ¦ comando desconocido
+logowanie ¦ sign in ¦ Anmeldung ¦ iniciar sesión
+Konto nie jest jeszcze ustawione. Na serwerze: ¦ The account is not set up yet. On the server: ¦ Das Konto ist noch nicht eingerichtet. Auf dem Server: ¦ La cuenta aún no está configurada. En el servidor:
+6 cyfr (albo kod zapasowy) ¦ 6 digits (or a recovery code) ¦ 6 Ziffern (oder Ersatzcode) ¦ 6 dígitos (o un código de recuperación)
+aktualizacje Proxmoxa · Debian · Ubuntu ¦ Proxmox · Debian · Ubuntu updates ¦ Updates für Proxmox · Debian · Ubuntu ¦ actualizaciones de Proxmox · Debian · Ubuntu
+do aktualizacji ¦ to update ¦ zu aktualisieren ¦ por actualizar
+w tym bezpieczeństwa ¦ of which security ¦ davon Sicherheit ¦ de ellas, de seguridad
+potrzebny restart ¦ reboot needed ¦ Neustart nötig ¦ requiere reinicio
+zaktualizowano ¦ updated ¦ aktualisiert ¦ actualizado
+nazwa ¦ name ¦ Name ¦ nombre
+wersja ¦ version ¦ Version ¦ versión
+log na serwerze ¦ log on the server ¦ Log auf dem Server ¦ registro en el servidor
+wynik ¦ result ¦ Ergebnis ¦ resultado
+do zwolnienia (bajty) ¦ to free (bytes) ¦ freizugeben (Bytes) ¦ por liberar (bytes)
+pakiet {0} ¦ package {0} ¦ Paket {0} ¦ paquete {0}
+{0} ({#1} bezp.) ¦ {0} ({1} security) ¦ {0} ({1} Sicherheit) ¦ {0} ({1} de seguridad)
+Tak będzie wyglądać wiadomość: ¦ This is what a message will look like: ¦ So sieht eine Nachricht aus: ¦ Así se verá un mensaje:
+Kod z aplikacji wyłączony ✓ – logowanie samym hasłem; włączysz go znów w Ustawieniach → Dostęp ¦ App code disabled ✓ – sign in with the password only; enable it again in Settings → Access ¦ App-Code deaktiviert ✓ – Anmeldung nur mit Passwort; wieder aktivieren unter Einstellungen → Zugang ¦ Código desactivado ✓: solo contraseña; se vuelve a activar en Ajustes → Acceso
+strona pod tym adresem, z logowaniem (np. 0.0.0.0:8791) ¦ serve the site on this address, with sign-in (e.g. 0.0.0.0:8791) ¦ Seite unter dieser Adresse, mit Anmeldung (z. B. 0.0.0.0:8791) ¦ servir la web en esta dirección, con inicio de sesión (p. ej. 0.0.0.0:8791)
+IP reverse proxy (tylko od niego brane są X-Real-IP / X-Forwarded-Proto) ¦ reverse proxy IP (X-Real-IP / X-Forwarded-Proto are trusted only from it) ¦ IP des Reverse Proxy (nur von dort gelten X-Real-IP / X-Forwarded-Proto) ¦ IP del proxy inverso (solo se aceptan de él X-Real-IP / X-Forwarded-Proto)
+podgląd w przeglądarce bez logowania (np. 127.0.0.1:8080) – tylko do testów ¦ browser preview without sign-in (e.g. 127.0.0.1:8080) – for testing only ¦ Browser-Vorschau ohne Anmeldung (z. B. 127.0.0.1:8080) – nur zum Testen ¦ vista previa sin inicio de sesión (p. ej. 127.0.0.1:8080): solo para pruebas
+udawane serwery (do oglądania wyglądu) ¦ simulated servers (to look around) ¦ simulierte Server (zum Ansehen) ¦ servidores simulados (para curiosear)
+ustawienia ¦ settings ¦ Einstellungen ¦ ajustes
+Hasło (min. 8 znaków) ¦ Password (min. 8 characters) ¦ Passwort (mind. 8 Zeichen) ¦ Contraseña (mín. 8 caracteres)
+Powtórz hasło ¦ Repeat password ¦ Passwort wiederholen ¦ Repite la contraseña
+Zapisane ✓ (wszystkie urządzenia wylogowane) ¦ Saved ✓ (all devices signed out) ¦ Gespeichert ✓ (alle Geräte abgemeldet) ¦ Guardado ✓ (sesiones cerradas en todos los dispositivos)
+Okno jest tylko na Windows – uruchom z -dev 127.0.0.1:8080 ¦ The window is Windows only – run with -dev 127.0.0.1:8080 ¦ Das Fenster gibt es nur unter Windows – mit -dev 127.0.0.1:8080 starten ¦ La ventana es solo para Windows: ejecuta con -dev 127.0.0.1:8080
+ta sama wersja co obecna – podmiana niczego nie zmieni ¦ same version as now – replacing changes nothing ¦ dieselbe Version wie jetzt – Ersetzen ändert nichts ¦ la misma versión que ahora: sustituirla no cambia nada
+Tryb pokazowy Baldura – udawana powłoka ({0}). ¦ Baldur demo mode – simulated shell ({0}). ¦ Baldur-Demomodus – simulierte Shell ({0}). ¦ Modo demo de Baldur: shell simulado ({0}).

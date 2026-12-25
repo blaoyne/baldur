@@ -1,0 +1,13 @@
+#!/bin/bash
+case "$1" in
+list) printf 'VMID       Status     Lock         Name\n101        running                 media\n112        stopped                 tools\n';;
+config) [ "$2" = 101 ] && printf 'hostname: media\nonboot: 1\n' || printf 'hostname: tools\n';;
+status) [ "$2" = 101 ] && echo "status: running" || echo "status: stopped";;
+exec) shift; id=$1; shift; [ "$1" = -- ] && shift; a=(); for x in "$@"; do a+=("${x//\/tmp\/baldur.sh/$HOME/ct.sh}"); done; "${a[@]}";;
+push) cp "$3" "${4//\/tmp\/baldur.sh/$HOME/ct.sh}";;
+reboot) echo "rebooting $2";;
+snapshot) echo "snap $2 $3";;
+listsnapshot) echo ' `-> baldur202612011200';;
+delsnapshot) :;;
+*) :;;
+esac

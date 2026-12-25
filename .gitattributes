@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.syso binary
+*.woff2 binary
+ui/xterm/*.js linguist-vendored

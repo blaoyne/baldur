@@ -1,0 +1,418 @@
+# polski ¦ angielski ¦ niemiecki ¦ hiszpański;  {0} – dowolny tekst, {#0} – liczba
+Ładowanie… ¦ Loading… ¦ Lädt… ¦ Cargando…
+Pulpit ¦ Dashboard ¦ Übersicht ¦ Panel
+Monitoring ¦ Monitoring ¦ Monitoring ¦ Monitorización
+Pakiety ¦ Packages ¦ Pakete ¦ Paquetes
+Sieć ¦ Network ¦ Netzwerk ¦ Red
+Narzędzia ¦ Tools ¦ Werkzeuge ¦ Herramientas
+Logi ¦ Logs ¦ Logs ¦ Registros
+Ustawienia ¦ Settings ¦ Einstellungen ¦ Ajustes
+O programie ¦ About ¦ Über ¦ Acerca de
+Wyloguj ¦ Sign out ¦ Abmelden ¦ Cerrar sesión
+Menu ¦ Menu ¦ Menü ¦ Menú
+Więcej ¦ More ¦ Mehr ¦ Más
+Restarty ¦ Reboots ¦ Neustarts ¦ Reinicios
+Motyw ¦ Theme ¦ Design ¦ Tema
+Ciemny ¦ Dark ¦ Dunkel ¦ Oscuro
+Jasny ¦ Light ¦ Hell ¦ Claro
+Zmień motyw ¦ Change theme ¦ Design wechseln ¦ Cambiar tema
+Przełącz na ciemny ¦ Switch to dark ¦ Zu Dunkel wechseln ¦ Cambiar a oscuro
+Przełącz na jasny ¦ Switch to light ¦ Zu Hell wechseln ¦ Cambiar a claro
+Rozwiń menu ¦ Expand menu ¦ Menü ausklappen ¦ Expandir menú
+Zwiń menu ¦ Collapse menu ¦ Menü einklappen ¦ Contraer menú
+zarządzanie serwerami ¦ server management ¦ Serververwaltung ¦ gestión de servidores
+niezapisane zmiany ¦ unsaved changes ¦ nicht gespeicherte Änderungen ¦ cambios sin guardar
+czeka na restart ¦ waiting for a reboot ¦ wartet auf Neustart ¦ pendiente de reinicio
+jeszcze nie sprawdzano ¦ not checked yet ¦ noch nicht geprüft ¦ aún sin comprobar
+Sprawdź ¦ Check ¦ Prüfen ¦ Comprobar
+sprawdzone {0} ¦ checked {0} ¦ geprüft {0} ¦ comprobado {0}
+{0} do aktualizacji ¦ {0} to update ¦ {0} zu aktualisieren ¦ {0} por actualizar
+{0} do aktualizacji · {1} ({2} bezp.) ¦ {0} to update · {1} ({2} security) ¦ {0} zu aktualisieren · {1} ({2} Sicherheit) ¦ {0} por actualizar · {1} ({2} de seguridad)
+Aktualizuj wszystko ¦ Update everything ¦ Alles aktualisieren ¦ Actualizar todo
+Aktualizuj wszystko ({0}) ¦ Update everything ({0}) ¦ Alles aktualisieren ({0}) ¦ Actualizar todo ({0})
+Zamknij ¦ Close ¦ Schließen ¦ Cerrar
+Szczegóły ¦ Details ¦ Details ¦ Detalles
+Jeszcze nie sprawdzano aktualizacji. Sprawdzenie niczego nie zmienia na serwerach. ¦ Updates have not been checked yet. Checking changes nothing on the servers. ¦ Updates wurden noch nicht geprüft. Die Prüfung ändert nichts auf den Servern. ¦ Aún no se han comprobado las actualizaciones. Comprobar no cambia nada en los servidores.
+Sprawdź teraz ¦ Check now ¦ Jetzt prüfen ¦ Comprobar ahora
+codzienne sprawdzenie (czas serwera {0}) ¦ daily check (server time {0}) ¦ tägliche Prüfung (Serverzeit {0}) ¦ comprobación diaria (hora del servidor {0})
+codziennie {0} ¦ daily at {0} ¦ täglich {0} ¦ a diario {0}
+odświeżam stan ¦ refreshing status ¦ aktualisiere Status ¦ actualizando estado
+odświeżam ¦ refreshing ¦ aktualisiere ¦ actualizando
+odświeżam… ¦ refreshing… ¦ aktualisiere… ¦ actualizando…
+{0} bez połączenia ¦ {0} not connected ¦ {0} ohne Verbindung ¦ {0} sin conexión
+● wszystkie maszyny odpowiadają ¦ ● all machines respond ¦ ● alle Maschinen antworten ¦ ● todas las máquinas responden
+Podsumowanie ¦ Summary ¦ Zusammenfassung ¦ Resumen
+Do aktualizacji ¦ To update ¦ Zu aktualisieren ¦ Por actualizar
+Do akt. ¦ Updates ¦ Updates ¦ Actual.
+Bezpieczeństwa ¦ Security ¦ Sicherheit ¦ Seguridad
+Bezp. ¦ Security ¦ Sicherh. ¦ Segur.
+{#0} bezp. ¦ {0} security ¦ {0} Sicherheit ¦ {0} seguridad
+{#0} bezpieczeństwa ¦ {0} security ¦ {0} Sicherheit ¦ {0} de seguridad
+Czeka na restart ¦ Waiting for reboot ¦ Wartet auf Neustart ¦ Pendiente de reinicio
+Restart ¦ Reboot ¦ Neustart ¦ Reinicio
+Restart… ¦ Reboot… ¦ Neustart… ¦ Reiniciar…
+restart ¦ reboot ¦ Neustart ¦ reinicio
+restart: {0} ¦ reboot: {0} ¦ Neustart: {0} ¦ reinicio: {0}
+działa ¦ up ¦ läuft ¦ activo
+działa {0} ¦ up {0} ¦ läuft seit {0} ¦ activo {0}
+● działa ¦ ● up ¦ ● läuft ¦ ● activo
+● działa {0} ¦ ● up {0} ¦ ● läuft seit {0} ¦ ● activo {0}
+obciążenie ¦ load ¦ Last ¦ carga
+obciążenie {0} ¦ load {0} ¦ Last {0} ¦ carga {0}
+Obciążenie ¦ Load ¦ Last ¦ Carga
+jądro ¦ kernel ¦ Kernel ¦ kernel
+Jądro ¦ Kernel ¦ Kernel ¦ Kernel
+dysk ¦ disk ¦ Disk ¦ disco
+dysk / ¦ disk / ¦ Disk / ¦ disco /
+Dysk ¦ Disk ¦ Disk ¦ Disco
+system ¦ system ¦ System ¦ sistema
+System ¦ System ¦ System ¦ Sistema
+stan ¦ status ¦ Status ¦ estado
+Stan ¦ Status ¦ Status ¦ Estado
+i {0} więcej – w Pakietach ¦ and {0} more – in Packages ¦ und {0} weitere – unter Pakete ¦ y {0} más – en Paquetes
+brak w historii Baldura ¦ nothing in Baldur's history ¦ nichts im Verlauf von Baldur ¦ nada en el historial de Baldur
+Mapa dysku ¦ Disk map ¦ Disk-Karte ¦ Mapa del disco
+Karta maszyny ¦ Machine page ¦ Maschinenseite ¦ Ficha de la máquina
+Aktualizuj tylko tę ¦ Update only this one ¦ Nur diese aktualisieren ¦ Actualizar solo esta
+Do aktualizacji · {0} ¦ To update · {0} ¦ Zu aktualisieren · {0} ¦ Por actualizar · {0}
+Ostatnie aktualizacje ¦ Recent updates ¦ Letzte Updates ¦ Últimas actualizaciones
+Otwiera Sieć i od razu mierzy łącze tej maszyny do Internetu (ok. pół minuty) ¦ Opens Network and measures this machine's Internet link right away (about half a minute) ¦ Öffnet Netzwerk und misst sofort die Internetleitung dieser Maschine (ca. eine halbe Minute) ¦ Abre Red y mide enseguida la conexión a Internet de esta máquina (medio minuto aprox.)
+Test prędkości ¦ Speed test ¦ Speedtest ¦ Test de velocidad
+Historia, zasilanie, migawki, backupy ¦ History, power, snapshots, backups ¦ Verlauf, Ein/Aus, Snapshots, Backups ¦ Historial, encendido, instantáneas, copias
+Szczegóły, historia, zasilanie, migawki ¦ Details, history, power, snapshots ¦ Details, Verlauf, Ein/Aus, Snapshots ¦ Detalles, historial, encendido, instantáneas
+Kliknij, żeby zobaczyć szczegóły ¦ Click for details ¦ Für Details klicken ¦ Haz clic para ver detalles
+Zaznacz {0} ¦ Select {0} ¦ {0} auswählen ¦ Seleccionar {0}
+{0} – pokaż ¦ {0} – show ¦ {0} – anzeigen ¦ {0} – mostrar
+Sprawdź aktualizacje ¦ Check for updates ¦ Updates prüfen ¦ Buscar actualizaciones
+Zwiń: zostają tylko maszyny, które czegoś wymagają ¦ Collapse: only machines that need something stay visible ¦ Einklappen: nur Maschinen, die etwas brauchen, bleiben sichtbar ¦ Contraer: solo quedan las máquinas que necesitan algo
+Pokaż wszystkie maszyny ¦ Show all machines ¦ Alle Maschinen anzeigen ¦ Mostrar todas las máquinas
+Zwiń ¦ Collapse ¦ Einklappen ¦ Contraer
+Rozwiń ¦ Expand ¦ Ausklappen ¦ Expandir
+Rozwiń szczegóły ¦ Show details ¦ Details ausklappen ¦ Mostrar detalles
+Zaznaczone: ¦ Selected: ¦ Ausgewählt: ¦ Seleccionadas:
+snapshot przed każdym kontenerem ¦ snapshot before each container ¦ Snapshot vor jedem Container ¦ instantánea antes de cada contenedor
+(snapshot przed każdym) ¦ (snapshot before each) ¦ (Snapshot vor jedem) ¦ (instantánea antes de cada uno)
+maszyny wirtualne pomijane: {0} ¦ virtual machines skipped: {0} ¦ virtuelle Maschinen ausgelassen: {0} ¦ máquinas virtuales omitidas: {0}
+Maszyny ¦ Machines ¦ Maschinen ¦ Máquinas
+Maszyna ¦ Machine ¦ Maschine ¦ Máquina
+Zaznacz wszystkie ¦ Select all ¦ Alle auswählen ¦ Seleccionar todas
+Aktualizacje ¦ Updates ¦ Updates ¦ Actualizaciones
+Ostatnio apt ¦ Last apt run ¦ Letztes apt ¦ Último apt
+kolejność: kontenery → inne hosty → PBS → host PVE ¦ order: containers → other hosts → PBS → PVE host ¦ Reihenfolge: Container → andere Hosts → PBS → PVE-Host ¦ orden: contenedores → otros hosts → PBS → host PVE
+Zaznaczone: {0} ¦ Selected: {0} ¦ Ausgewählt: {0} ¦ Seleccionadas: {0}
+Pokaż pakiety ¦ Show packages ¦ Pakete anzeigen ¦ Ver paquetes
+Aktualizuj zaznaczone ({0}) ¦ Update selected ({0}) ¦ Ausgewählte aktualisieren ({0}) ¦ Actualizar seleccionadas ({0})
+Stan maszyn: RAM, dysk, temperatury, opóźnienia – bez sprawdzania aktualizacji ¦ Machine status: RAM, disk, temperatures, latency – without checking for updates ¦ Maschinenstatus: RAM, Disk, Temperaturen, Latenz – ohne Update-Prüfung ¦ Estado de las máquinas: RAM, disco, temperaturas, latencia – sin buscar actualizaciones
+Odśwież stan ¦ Refresh status ¦ Status aktualisieren ¦ Actualizar estado
+Sprawdź, co jest do aktualizacji (apt update na wszystkich maszynach) ¦ Check what can be updated (apt update on all machines) ¦ Prüfen, was aktualisiert werden kann (apt update auf allen Maschinen) ¦ Comprobar qué se puede actualizar (apt update en todas las máquinas)
+Stan maszyn ¦ Machine status ¦ Maschinenstatus ¦ Estado de las máquinas
+pominięty ¦ skipped ¦ ausgelassen ¦ omitido
+pominięta ¦ skipped ¦ ausgelassen ¦ omitida
+pominięty ({0}) ¦ skipped ({0}) ¦ ausgelassen ({0}) ¦ omitido ({0})
+pominięta – {0} ¦ skipped – {0} ¦ ausgelassen – {0} ¦ omitida – {0}
+pominięty: {0} ¦ skipped: {0} ¦ ausgelassen: {0} ¦ omitido: {0}
+zatrzymany – pomijam ¦ stopped – skipping ¦ gestoppt – wird ausgelassen ¦ parado – se omite
+zatrzymany ¦ stopped ¦ gestoppt ¦ parado
+zatrzymane ¦ stopped ¦ angehalten ¦ detenido
+Zatrzymane ¦ Stopped ¦ Gestoppt ¦ Paradas
+Brak wyników – sprawdź aktualizacje (przycisk na górze). ¦ No results – check for updates (button at the top). ¦ Keine Ergebnisse – Updates prüfen (Knopf oben). ¦ Sin resultados – busca actualizaciones (botón de arriba).
+łączę ponownie… ¦ reconnecting… ¦ verbinde erneut… ¦ reconectando…
+poprzednio: {0} ¦ previously: {0} ¦ zuvor: {0} ¦ antes: {0}
+brak połączenia ¦ no connection ¦ keine Verbindung ¦ sin conexión
+Baldur ponawia sam (co 15 s, potem rzadziej). ¦ Baldur retries by itself (every 15 s, then less often). ¦ Baldur versucht es selbst erneut (alle 15 s, dann seltener). ¦ Baldur reintenta solo (cada 15 s, luego con menos frecuencia).
+Baldur ponawia sam (co 15 s, potem rzadziej) – wygląda na brak sieci albo DNS po stronie Baldura. ¦ Baldur retries by itself (every 15 s, then less often) – looks like missing network or DNS on Baldur's side. ¦ Baldur versucht es selbst erneut (alle 15 s, dann seltener) – sieht nach fehlendem Netz oder DNS bei Baldur aus. ¦ Baldur reintenta solo (cada 15 s, luego menos) – parece que a Baldur le falta red o DNS.
+płyta ¦ board ¦ Board ¦ placa
+płyta {0} ¦ board {0} ¦ Board {0} ¦ placa {0}
+dysk {#0} ¦ disk {0} ¦ Disk {0} ¦ disco {0}
+tu działa Baldur ¦ Baldur runs here ¦ hier läuft Baldur ¦ aquí corre Baldur
+Baldur {0} · uruchomiony {1} temu · pamięć programu {2} MB ¦ Baldur {0} · started {1} ago · program memory {2} MB ¦ Baldur {0} · vor {1} gestartet · Programmspeicher {2} MB ¦ Baldur {0} · iniciado hace {1} · memoria del programa {2} MB
+stan zapamiętany przed restartem Baldura – świeży w drodze ¦ status saved before Baldur restarted – a fresh one is on its way ¦ Status von vor Baldurs Neustart – aktueller kommt gleich ¦ estado guardado antes de reiniciar Baldur – el nuevo está en camino
+stan z {0} ¦ status from {0} ¦ Status von {0} ¦ estado de {0}
+połączony ¦ connected ¦ verbunden ¦ conectado
+Host Proxmox VE ¦ Proxmox VE host ¦ Proxmox-VE-Host ¦ Host Proxmox VE
+Kontenery na {0} ¦ Containers on {0} ¦ Container auf {0} ¦ Contenedores en {0}
+maszyna wirtualna – Baldur jej nie aktualizuje ¦ virtual machine – Baldur does not update it ¦ virtuelle Maschine – Baldur aktualisiert sie nicht ¦ máquina virtual – Baldur no la actualiza
+Maszyna wirtualna – Baldur jej nie aktualizuje. ¦ Virtual machine – Baldur does not update it. ¦ Virtuelle Maschine – Baldur aktualisiert sie nicht. ¦ Máquina virtual – Baldur no la actualiza.
+{0} + sudo dla apt-get ¦ {0} + sudo for apt-get ¦ {0} + sudo für apt-get ¦ {0} + sudo para apt-get
+trwa zadań PBS: {0} ¦ PBS tasks running: {0} ¦ laufende PBS-Aufgaben: {0} ¦ tareas PBS en curso: {0}
+Kolejność aktualizacji ¦ Update order ¦ Reihenfolge der Updates ¦ Orden de actualización
+1 · kontenery ¦ 1 · containers ¦ 1 · Container ¦ 1 · contenedores
+1 · kontenery {0} ¦ 1 · containers {0} ¦ 1 · Container {0} ¦ 1 · contenedores {0}
+2 · inne hosty ¦ 2 · other hosts ¦ 2 · andere Hosts ¦ 2 · otros hosts
+4 · host PVE – na końcu ¦ 4 · PVE host – last ¦ 4 · PVE-Host – zuletzt ¦ 4 · host PVE – al final
+Brak wyników – Sprawdź ¦ No results – Check ¦ Keine Ergebnisse – Prüfen ¦ Sin resultados – Comprobar
+aktualny ¦ up to date ¦ aktuell ¦ al día
+aktualna ¦ up to date ¦ aktuell ¦ al día
+aktualne ¦ up to date ¦ aktuell ¦ al día
+aktualnych ¦ up to date ¦ aktuell ¦ al día
+{0} aktualna ¦ {0} up to date ¦ {0} aktuell ¦ {0} al día
+{0} aktualne ¦ {0} up to date ¦ {0} aktuell ¦ {0} al día
+{0} aktualnych ¦ {0} up to date ¦ {0} aktuell ¦ {0} al día
+błąd ¦ error ¦ Fehler ¦ error
+usunie {0} ¦ will remove {0} ¦ entfernt {0} ¦ eliminará {0}
+rozpakowanie ¦ unpacking ¦ Entpacken ¦ desempaquetado
+instalacja ¦ installation ¦ Installation ¦ instalación
+nowy pakiet ¦ new package ¦ neues Paket ¦ paquete nuevo
+usuwanie / błąd ¦ removal / error ¦ Entfernen / Fehler ¦ eliminación / error
+ostrzeżenie ¦ warning ¦ Warnung ¦ aviso
+skrypty i triggery ¦ scripts and triggers ¦ Skripte und Trigger ¦ scripts y triggers
+„Reading database … %” – jedna linia zamiast kilkudziesięciu ¦ “Reading database … %” – one line instead of dozens ¦ „Reading database … %“ – eine Zeile statt Dutzender ¦ «Reading database … %»: una línea en vez de decenas
+będzie potrzebny restart ¦ a reboot will be needed ¦ Neustart wird nötig ¦ hará falta reiniciar
+Przebieg całego zadania ¦ Output of the whole job ¦ Ausgabe des ganzen Auftrags ¦ Salida de toda la tarea
+apt-get · na żywo ¦ apt-get · live ¦ apt-get · live ¦ apt-get · en directo
+czeka w kolejce ¦ waiting in the queue ¦ wartet in der Warteschlange ¦ esperando en la cola
+czeka w kolejce… ¦ waiting in the queue… ¦ wartet in der Warteschlange… ¦ esperando en la cola…
+zakończone ¦ finished ¦ beendet ¦ terminado
+nic do zrobienia ¦ nothing to do ¦ nichts zu tun ¦ nada que hacer
+bez przebiegu ¦ no output ¦ keine Ausgabe ¦ sin salida
+łączę… ¦ connecting… ¦ verbinde… ¦ conectando…
+łączę ¦ connecting ¦ verbinde ¦ conectando
+zatrzymam… ¦ will stop… ¦ hält an… ¦ se detendrá…
+Zatrzymaj po tej ¦ Stop after this one ¦ Nach dieser anhalten ¦ Parar tras esta
+Cały przebieg ¦ Full output ¦ Ganze Ausgabe ¦ Salida completa
+Tylko błędy ¦ Errors only ¦ Nur Fehler ¦ Solo errores
+Tylko błędy i ostrzeżenia ¦ Errors and warnings only ¦ Nur Fehler und Warnungen ¦ Solo errores y avisos
+Tylko ostrzeżenia i błędy ¦ Warnings and errors only ¦ Nur Warnungen und Fehler ¦ Solo avisos y errores
+Na bieżąco ¦ Follow ¦ Mitlaufen ¦ Seguir
+Przewijaj na bieżąco ¦ Follow output ¦ Ausgabe mitlaufen lassen ¦ Seguir la salida
+Przebieg ¦ Output ¦ Ausgabe ¦ Salida
+Przebieg zadania ¦ Job output ¦ Ausgabe des Auftrags ¦ Salida de la tarea
+Pełny ekran ¦ Full screen ¦ Vollbild ¦ Pantalla completa
+trwa ¦ running ¦ läuft ¦ en curso
+trwa · {0} ¦ running · {0} ¦ läuft · {0} ¦ en curso · {0}
+zakończone {0} · {1} ¦ finished {0} · {1} ¦ beendet {0} · {1} ¦ terminado {0} · {1}
+Zatrzymam po tej maszynie… ¦ Will stop after this machine… ¦ Hält nach dieser Maschine an… ¦ Se detendrá tras esta máquina…
+Zatrzymaj po tej maszynie ¦ Stop after this machine ¦ Nach dieser Maschine anhalten ¦ Parar tras esta máquina
+Wróć do pulpitu ¦ Back to dashboard ¦ Zurück zur Übersicht ¦ Volver al panel
+Kolejka ¦ Queue ¦ Warteschlange ¦ Cola
+Do okienka ¦ Minimize ¦ Verkleinern ¦ Minimizar
+{#0} z {#1} ¦ {0} of {1} ¦ {0} von {1} ¦ {0} de {1}
+z {#0} ¦ of {0} ¦ von {0} ¦ de {0}
+z {#0} rdzenia ¦ of {0} core ¦ von {0} Kern ¦ de {0} núcleo
+z {#0} rdzeni ¦ of {0} cores ¦ von {0} Kernen ¦ de {0} núcleos
+wszystko aktualne ¦ everything up to date ¦ alles aktuell ¦ todo al día
+Najpierw sprawdź aktualizacje. ¦ Check for updates first. ¦ Zuerst Updates prüfen. ¦ Primero busca actualizaciones.
+jądro – tylko z całą aktualizacją ¦ kernel – only with a full update ¦ Kernel – nur mit vollem Update ¦ kernel – solo con la actualización completa
+Wybierz {0} ¦ Select {0} ¦ {0} auswählen ¦ Seleccionar {0}
+Wszystkie maszyny ¦ All machines ¦ Alle Maschinen ¦ Todas las máquinas
+Wszystkie kontenery ¦ All containers ¦ Alle Container ¦ Todos los contenedores
+kontenery ¦ containers ¦ Container ¦ contenedores
+Kontenery ¦ Containers ¦ Container ¦ Contenedores
+nic nie pasuje ¦ nothing matches ¦ nichts passt ¦ nada coincide
+{0} na {1} maszynie ¦ {0} on {1} machine ¦ {0} auf {1} Maschine ¦ {0} en {1} máquina
+{0} na {1} maszynach ¦ {0} on {1} machines ¦ {0} auf {1} Maschinen ¦ {0} en {1} máquinas
+Szukaj pakietu ¦ Search packages ¦ Paket suchen ¦ Buscar paquete
+Szukaj pakietu… ¦ Search packages… ¦ Paket suchen… ¦ Buscar paquete…
+Tylko bezpieczeństwa ¦ Security only ¦ Nur Sicherheit ¦ Solo seguridad
+Grupuj po pakiecie ¦ Group by package ¦ Nach Paket gruppieren ¦ Agrupar por paquete
+Pakiet ¦ Package ¦ Paket ¦ Paquete
+Teraz → nowa ¦ Current → new ¦ Aktuell → neu ¦ Actual → nueva
+Źródło ¦ Source ¦ Quelle ¦ Origen
+(nowy) ¦ (new) ¦ (neu) ¦ (nuevo)
+wybrane ¦ selected ¦ Auswahl ¦ selección
+z harmonogramu ¦ scheduled ¦ geplant ¦ programado
+Historia aktualizacji ¦ Update history ¦ Update-Verlauf ¦ Historial de actualizaciones
+{0} w {1} aktualizacji ¦ {0} in {1} update ¦ {0} in {1} Update ¦ {0} en {1} actualización
+{0} w {1} aktualizacjach ¦ {0} in {1} updates ¦ {0} in {1} Updates ¦ {0} en {1} actualizaciones
+wczytuję… ¦ loading… ¦ lade… ¦ cargando…
+jeszcze nic nie aktualizowano przez Baldura ¦ nothing has been updated with Baldur yet ¦ noch nichts mit Baldur aktualisiert ¦ aún no se ha actualizado nada con Baldur
+Starsze ({0}) ¦ Older ({0}) ¦ Ältere ({0}) ¦ Anteriores ({0})
+Jądro ({0}) zostaje na później – nowe jądro zawsze z całą aktualizacją, nie pojedynczo. ¦ The kernel ({0}) is left for later – a new kernel always comes with a full update, never on its own. ¦ Der Kernel ({0}) bleibt für später – ein neuer Kernel kommt immer mit dem vollen Update, nie einzeln. ¦ El kernel ({0}) queda para después: un kernel nuevo va siempre con la actualización completa, nunca suelto.
+Zainstaluj wybrane ¦ Install selected ¦ Auswahl installieren ¦ Instalar selección
+Zaznacz pakiety po lewej. Baldur najpierw sprawdzi na sucho ( ¦ Select packages on the left. Baldur first does a dry run ( ¦ Pakete links auswählen. Baldur macht zuerst einen Probelauf ( ¦ Selecciona paquetes a la izquierda. Baldur hace primero una simulación (
+), co jeszcze trzeba dociągnąć jako zależności – i dopiero wtedy zapyta. ¦ ) to see which dependencies are needed – and only then asks. ¦ ), welche Abhängigkeiten nötig sind – und fragt erst dann. ¦ ) para ver qué dependencias hacen falta, y solo entonces pregunta.
++ zależność: {0} ¦ + dependency: {0} ¦ + Abhängigkeit: {0} ¦ + dependencia: {0}
+{0} wybrany ¦ {0} selected ¦ {0} ausgewählt ¦ {0} seleccionado
+{0} wybrane ¦ {0} selected ¦ {0} ausgewählt ¦ {0} seleccionados
+{0} wybranych ¦ {0} selected ¦ {0} ausgewählt ¦ {0} seleccionados
+{0} zaznaczony ¦ {0} selected ¦ {0} ausgewählt ¦ {0} seleccionado
+{0} zaznaczone ¦ {0} selected ¦ {0} ausgewählt ¦ {0} seleccionados
+{0} zaznaczonych ¦ {0} selected ¦ {0} ausgewählt ¦ {0} seleccionados
+apt nie zaktualizuje części wybranych (już aktualne albo zablokowane) ¦ apt will not update some of the selected ones (already current or held) ¦ apt aktualisiert einen Teil der Auswahl nicht (schon aktuell oder zurückgehalten) ¦ apt no actualizará parte de la selección (ya al día o retenidos)
+sprawdzam zależności… ¦ checking dependencies… ¦ prüfe Abhängigkeiten… ¦ comprobando dependencias…
+snapshot przed kontenerem ¦ snapshot before the container ¦ Snapshot vor dem Container ¦ instantánea antes del contenedor
+Razem: {0} na {1} ¦ Total: {0} on {1} ¦ Gesamt: {0} auf {1} ¦ Total: {0} en {1}
+Plan na sucho z list z ostatniego sprawdzenia – nic jeszcze nie zmienia. ¦ Dry run based on the last check – nothing changes yet. ¦ Probelauf anhand der letzten Prüfung – ändert noch nichts. ¦ Simulación con las listas de la última comprobación – aún no cambia nada.
+Wyczyść ¦ Clear ¦ Leeren ¦ Limpiar
+Zainstaluj {0} ¦ Install {0} ¦ {0} installieren ¦ Instalar {0}
+pakiet ¦ package ¦ Paket ¦ paquete
+pakiety ¦ packages ¦ Pakete ¦ paquetes
+pakietów ¦ packages ¦ Pakete ¦ paquetes
+maszyna ¦ machine ¦ Maschine ¦ máquina
+maszyny ¦ machines ¦ Maschinen ¦ máquinas
+maszyn ¦ machines ¦ Maschinen ¦ máquinas
+{0} temu ¦ {0} ago ¦ vor {0} ¦ hace {0}
+przed chwilą ¦ just now ¦ gerade eben ¦ ahora mismo
+wczoraj ¦ yesterday ¦ gestern ¦ ayer
+{#0} dni temu ¦ {0} days ago ¦ vor {0} Tagen ¦ hace {0} días
+wczytuję stan maszyn… ¦ loading machine status… ¦ lade Maschinenstatus… ¦ cargando el estado de las máquinas…
+Ta przeglądarka nie podaje położenia ¦ This browser does not provide a location ¦ Dieser Browser liefert keinen Standort ¦ Este navegador no da la ubicación
+Przeglądarka nie podała położenia ¦ The browser did not provide a location ¦ Der Browser hat keinen Standort geliefert ¦ El navegador no dio la ubicación
+Przeglądarka nie podała położenia – brak zgody (zmień w ustawieniach strony) ¦ The browser did not provide a location – no permission (change it in the site settings) ¦ Der Browser hat keinen Standort geliefert – keine Erlaubnis (in den Website-Einstellungen ändern) ¦ El navegador no dio la ubicación: sin permiso (cámbialo en los ajustes del sitio)
+pogodnie ¦ clear ¦ klar ¦ despejado
+trochę chmur ¦ some clouds ¦ leicht bewölkt ¦ algunas nubes
+pochmurno ¦ cloudy ¦ bewölkt ¦ nublado
+mgła ¦ fog ¦ Nebel ¦ niebla
+deszcz ¦ rain ¦ Regen ¦ lluvia
+śnieg ¦ snow ¦ Schnee ¦ nieve
+burza ¦ thunderstorm ¦ Gewitter ¦ tormenta
+nów ¦ new moon ¦ Neumond ¦ luna nueva
+przybywający sierp ¦ waxing crescent ¦ zunehmende Sichel ¦ luna creciente
+pierwsza kwadra ¦ first quarter ¦ erstes Viertel ¦ cuarto creciente
+przybywający garb ¦ waxing gibbous ¦ zunehmender Mond ¦ gibosa creciente
+pełnia ¦ full moon ¦ Vollmond ¦ luna llena
+ubywający garb ¦ waning gibbous ¦ abnehmender Mond ¦ gibosa menguante
+ostatnia kwadra ¦ last quarter ¦ letztes Viertel ¦ cuarto menguante
+ubywający sierp ¦ waning crescent ¦ abnehmende Sichel ¦ luna menguante
+Księżyc: {0} ¦ Moon: {0} ¦ Mond: {0} ¦ Luna: {0}
+CPU z {0} wątków ¦ CPU of {0} threads ¦ CPU von {0} Threads ¦ CPU de {0} hilos
+{0} z {1} GB ¦ {0} of {1} GB ¦ {0} von {1} GB ¦ {0} de {1} GB
+{0} z {1} TB ¦ {0} of {1} TB ¦ {0} von {1} TB ¦ {0} de {1} TB
+dysk systemowy ¦ system disk ¦ Systemdisk ¦ disco del sistema
+sieć ↓↑ ¦ network ↓↑ ¦ Netz ↓↑ ¦ red ↓↑
+sieć ↓↑ {0} ¦ network ↓↑ {0} ¦ Netz ↓↑ {0} ¦ red ↓↑ {0}
+sieć ¦ network ¦ Netz ¦ red
+Stan hosta: wykresy, sieć, magazyny, zadania, opcje ¦ Host status: charts, network, storage, tasks, options ¦ Host-Status: Diagramme, Netz, Speicher, Aufgaben, Optionen ¦ Estado del host: gráficas, red, almacenes, tareas, opciones
+stan i opcje ¦ status and options ¦ Status und Optionen ¦ estado y opciones
+wyłączona ¦ off ¦ aus ¦ apagada
+{0}, wyłączona ¦ {0}, off ¦ {0}, aus ¦ {0}, apagada
+{0}, działa ¦ {0}, up ¦ {0}, läuft ¦ {0}, activa
+{0} do akt. ¦ {0} updates ¦ {0} Updates ¦ {0} por act.
+RAM {0} z {1} GB ¦ RAM {0} of {1} GB ¦ RAM {0} von {1} GB ¦ RAM {0} de {1} GB
+Wyższy dom: więcej przydzielonego RAM-u. Świecące okna: ile z niego zajęte. Dym: obciążenie CPU. Zamknięte okiennice: maszyna wyłączona. ¦ Taller house: more assigned RAM. Lit windows: how much of it is in use. Smoke: CPU load. Closed shutters: machine is off. ¦ Höheres Haus: mehr zugewiesener RAM. Leuchtende Fenster: wie viel davon belegt ist. Rauch: CPU-Last. Geschlossene Läden: Maschine ist aus. ¦ Casa más alta: más RAM asignada. Ventanas iluminadas: cuánta está en uso. Humo: carga de CPU. Contraventanas cerradas: máquina apagada.
+Kropki pod chodnikiem: ruch sieciowy – ¦ Dots under the boardwalk: network traffic – ¦ Punkte unter dem Steg: Netzwerkverkehr – ¦ Puntos bajo el paseo: tráfico de red –
+do maszyny, ¦ to the machine, ¦ zur Maschine, ¦ hacia la máquina,
+z maszyny; im więcej i szybciej, tym większy. ¦ from the machine; more and faster means more traffic. ¦ von der Maschine; je mehr und schneller, desto größer. ¦ desde la máquina; cuantos más y más rápidos, mayor es.
+Kliknij dom, żeby otworzyć kartę maszyny. ¦ Click a house to open the machine page. ¦ Haus anklicken, um die Maschinenseite zu öffnen. ¦ Haz clic en una casa para abrir la ficha de la máquina.
+Stan pakietów będzie widać po sprawdzeniu aktualizacji. ¦ Package status will appear after checking for updates. ¦ Der Paketstatus erscheint nach der Update-Prüfung. ¦ El estado de los paquetes aparecerá tras buscar actualizaciones.
+pobieranie / wysyłanie ¦ download / upload ¦ Download / Upload ¦ bajada / subida
+odczyt / zapis ¦ read / write ¦ Lesen / Schreiben ¦ lectura / escritura
+dysk o/z ¦ disk r/w ¦ Disk l/s ¦ disco l/e
+brak danych ¦ no data ¦ keine Daten ¦ sin datos
+brak ¦ none ¦ keine ¦ ninguno
+na żywo · co 10 s ¦ live · every 10 s ¦ live · alle 10 s ¦ en directo · cada 10 s
+● na żywo · co 10 s ¦ ● live · every 10 s ¦ ● live · alle 10 s ¦ ● en directo · cada 10 s
+● brak danych ¦ ● no data ¦ ● keine Daten ¦ ● sin datos
+wykresy z ostatnich {0} min ¦ charts for the last {0} min ¦ Diagramme der letzten {0} min ¦ gráficas de los últimos {0} min
+wykresy zbierają się od otwarcia karty ¦ charts start when this page opens ¦ Diagramme laufen ab dem Öffnen der Seite ¦ las gráficas empiezan al abrir la página
+numer ¦ number ¦ Nummer ¦ número
+Kafle ¦ Tiles ¦ Kacheln ¦ Mosaico
+Wiersze ¦ Rows ¦ Zeilen ¦ Filas
+Dwie maszyny w wierszu ¦ Two machines per row ¦ Zwei Maschinen pro Zeile ¦ Dos máquinas por fila
+Trzy maszyny w wierszu ¦ Three machines per row ¦ Drei Maschinen pro Zeile ¦ Tres máquinas por fila
+Cztery maszyny w wierszu ¦ Four machines per row ¦ Vier Maschinen pro Zeile ¦ Cuatro máquinas por fila
+pobieram stan z {0}… ¦ fetching status from {0}… ¦ hole Status von {0}… ¦ obteniendo el estado de {0}…
+Zamknij terminal ¦ Close terminal ¦ Terminal schließen ¦ Cerrar terminal
+Zamknij {0} ¦ Close {0} ¦ {0} schließen ¦ Cerrar {0}
+Otwarte terminale ¦ Open terminals ¦ Offene Terminals ¦ Terminales abiertos
+Karta hosta: stan, terminal, dysk, restart ¦ Host page: status, terminal, disk, reboot ¦ Host-Seite: Status, Terminal, Disk, Neustart ¦ Ficha del host: estado, terminal, disco, reinicio
+Hosty poza Proxmoxem ¦ Hosts outside Proxmox ¦ Hosts außerhalb von Proxmox ¦ Hosts fuera de Proxmox
+Wpisz token API Proxmoxa w Ustawieniach, a kliknięcie w maszynę pokaże historię z Proxmoxa (doba, tydzień, rok), zasilanie, migawki i backupy. ¦ Enter a Proxmox API token in Settings and clicking a machine will show its Proxmox history (day, week, year), power, snapshots and backups. ¦ Proxmox-API-Token in den Einstellungen eintragen, dann zeigt ein Klick auf eine Maschine den Verlauf aus Proxmox (Tag, Woche, Jahr), Ein/Aus, Snapshots und Backups. ¦ Escribe un token de la API de Proxmox en Ajustes y al hacer clic en una máquina verás su historial (día, semana, año), encendido, instantáneas y copias.
+Kreator nowego kontenera LXC ¦ New LXC container wizard ¦ Assistent für neuen LXC-Container ¦ Asistente para un contenedor LXC nuevo
+Nowy kontener ¦ New container ¦ Neuer Container ¦ Contenedor nuevo
+Układ ¦ Layout ¦ Anordnung ¦ Disposición
+CPU – część przydzielonych rdzeni (jak w Proxmoxie). Sieć i dysk – średnio z ostatnich 10 s. Dane zbierane tylko przy otwartej karcie – jedno zapytanie do Proxmoxa na odczyt, przez to samo połączenie SSH. ¦ CPU – share of the assigned cores (as in Proxmox). Network and disk – average of the last 10 s. Data is collected only while this page is open – one Proxmox query per reading, over the same SSH connection. ¦ CPU – Anteil der zugewiesenen Kerne (wie in Proxmox). Netz und Disk – Mittel der letzten 10 s. Daten nur bei geöffneter Seite – eine Proxmox-Abfrage pro Messung über dieselbe SSH-Verbindung. ¦ CPU: parte de los núcleos asignados (como en Proxmox). Red y disco: media de los últimos 10 s. Solo se recogen datos con la página abierta: una consulta a Proxmox por lectura, por la misma conexión SSH.
+godzina ¦ hour ¦ Stunde ¦ hora
+doba ¦ day ¦ Tag ¦ día
+tydzień ¦ week ¦ Woche ¦ semana
+miesiąc ¦ month ¦ Monat ¦ mes
+rok ¦ year ¦ Jahr ¦ año
+brak danych w tym zakresie ¦ no data in this range ¦ keine Daten in diesem Zeitraum ¦ sin datos en este periodo
+czekanie na dysk ¦ waiting for disk ¦ Warten auf Disk ¦ espera de disco
+pobieranie ¦ download ¦ Download ¦ bajada
+wysyłanie ¦ upload ¦ Upload ¦ subida
+odczyt ¦ read ¦ Lesen ¦ lectura
+zapis ¦ write ¦ Schreiben ¦ escritura
+Przestoje (pressure stall) ¦ Pressure stall ¦ Pressure Stall ¦ Esperas (pressure stall)
+uruchomienie ¦ start ¦ Start ¦ arranque
+wyłączenie ¦ shutdown ¦ Herunterfahren ¦ apagado
+zatrzymanie ¦ stop ¦ Stopp ¦ parada
+migawka ¦ snapshot ¦ Snapshot ¦ instantánea
+cofnięcie migawki ¦ rollback ¦ Rollback ¦ restaurar instantánea
+usunięcie migawki ¦ snapshot removal ¦ Snapshot löschen ¦ borrar instantánea
+konsola ¦ console ¦ Konsole ¦ consola
+lista pakietów ¦ package list ¦ Paketliste ¦ lista de paquetes
+usługa ¦ service ¦ Dienst ¦ servicio
+kopia obrazu ¦ image copy ¦ Image-Kopie ¦ copia de imagen
+Procesor ¦ Processor ¦ Prozessor ¦ Procesador
+Uruchamianie ¦ Boot mode ¦ Startmodus ¦ Modo de arranque
+Wersja ¦ Version ¦ Version ¦ Versión
+Czekanie na dysk (IO delay) ¦ IO delay ¦ IO-Wartezeit ¦ Espera de E/S
+KSM (współdzielona pamięć) ¦ KSM (shared memory) ¦ KSM (geteilter Speicher) ¦ KSM (memoria compartida)
+Informacje ¦ Information ¦ Informationen ¦ Información
+gniazdo ¦ socket ¦ Sockel ¦ zócalo
+gniazda ¦ sockets ¦ Sockel ¦ zócalos
+gniazd ¦ sockets ¦ Sockel ¦ zócalos
+Nazwa ¦ Name ¦ Name ¦ Nombre
+Typ ¦ Type ¦ Typ ¦ Tipo
+Aktywny ¦ Active ¦ Aktiv ¦ Activa
+Porty ¦ Ports ¦ Ports ¦ Puertos
+Adres ¦ Address ¦ Adresse ¦ Dirección
+Brama ¦ Gateway ¦ Gateway ¦ Puerta de enlace
+Opis ¦ Description ¦ Beschreibung ¦ Descripción
+karta ¦ NIC ¦ Karte ¦ tarjeta
+most ¦ bridge ¦ Bridge ¦ puente
+most OVS ¦ OVS bridge ¦ OVS-Bridge ¦ puente OVS
+tak ¦ yes ¦ ja ¦ sí
+nie ¦ no ¦ nein ¦ no
+wył. ¦ off ¦ aus ¦ desact.
+wszystkie ¦ all ¦ alle ¦ todas
+wszystkie oprócz {0} ¦ all except {0} ¦ alle außer {0} ¦ todas menos {0}
+Harmonogram ¦ Schedule ¦ Zeitplan ¦ Programación
+Następny ¦ Next ¦ Nächster ¦ Siguiente
+Magazyn ¦ Storage ¦ Speicher ¦ Almacén
+Magazyny ¦ Storage ¦ Speicher ¦ Almacenes
+Przechowywanie ¦ Retention ¦ Aufbewahrung ¦ Retención
+brak zadań backupu ¦ no backup jobs ¦ keine Backup-Jobs ¦ sin tareas de copia
+Bez żadnego zadania backupu: ¦ Not in any backup job: ¦ In keinem Backup-Job: ¦ Sin ninguna tarea de copia:
+każda maszyna ma zadanie backupu ¦ every machine has a backup job ¦ jede Maschine hat einen Backup-Job ¦ todas las máquinas tienen tarea de copia
+Zadania backupu ¦ Backup jobs ¦ Backup-Jobs ¦ Tareas de copia
+wróć do otwartego terminala ¦ back to the open terminal ¦ zurück zum offenen Terminal ¦ volver al terminal abierto
+otwórz terminal ¦ open a terminal ¦ Terminal öffnen ¦ abrir un terminal
+Aktualizacje będzie widać po sprawdzeniu. ¦ Updates will appear after a check. ¦ Updates erscheinen nach der Prüfung. ¦ Las actualizaciones aparecerán tras comprobar.
+Host poza Proxmoxem – Baldur łączy się z nim po SSH ( ¦ Host outside Proxmox – Baldur connects over SSH ( ¦ Host außerhalb von Proxmox – Baldur verbindet sich per SSH ( ¦ Host fuera de Proxmox: Baldur se conecta por SSH (
+), więc bez wykresów historii, migawek i backupów. ¦ ), so there are no history charts, snapshots or backups. ¦ ), daher ohne Verlaufsdiagramme, Snapshots und Backups. ¦ ), así que no hay gráficas de historial, instantáneas ni copias.
+Opcje ¦ Options ¦ Optionen ¦ Opciones
+Wyłącz ¦ Shut down ¦ Herunterfahren ¦ Apagar
+Zatrzymaj ¦ Stop ¦ Stoppen ¦ Detener
+Uruchom ¦ Start ¦ Starten ¦ Iniciar
+pobieram… ¦ loading… ¦ lade… ¦ cargando…
+Cofnij do… ¦ Roll back to… ¦ Zurücksetzen auf… ¦ Volver a…
+Usuń ¦ Delete ¦ Löschen ¦ Borrar
+brak migawek ¦ no snapshots ¦ keine Snapshots ¦ sin instantáneas
+i {0} starszych ¦ and {0} older ¦ und {0} ältere ¦ y {0} anteriores
+brak backupów ¦ no backups ¦ keine Backups ¦ sin copias
+Migawki ¦ Snapshots ¦ Snapshots ¦ Instantáneas
+Nazwa migawki ¦ Snapshot name ¦ Snapshot-Name ¦ Nombre de la instantánea
+Zrób migawkę ¦ Take snapshot ¦ Snapshot erstellen ¦ Crear instantánea
+Backupy ({0}) ¦ Backups ({0}) ¦ Backups ({0}) ¦ Copias ({0})
+Zrób backup ¦ Back up now ¦ Backup erstellen ¦ Hacer copia
+zweryfikowany ¦ verified ¦ verifiziert ¦ verificada
+chroniony ¦ protected ¦ geschützt ¦ protegida
+Ostatnie zadania ¦ Recent tasks ¦ Letzte Aufgaben ¦ Últimas tareas
+Ostatnie zadania na {0} ¦ Recent tasks on {0} ¦ Letzte Aufgaben auf {0} ¦ Últimas tareas en {0}
+historia z Proxmoxa (RRD) ¦ history from Proxmox (RRD) ¦ Verlauf aus Proxmox (RRD) ¦ historial de Proxmox (RRD)
+{0}: {1} – gotowe ✓ ¦ {0}: {1} – done ✓ ¦ {0}: {1} – fertig ✓ ¦ {0}: {1} – listo ✓
+{0}: {1} – błąd: {2} ¦ {0}: {1} – error: {2} ¦ {0}: {1} – Fehler: {2} ¦ {0}: {1} – error: {2}
+Pokaż przebieg ¦ Show output ¦ Ausgabe anzeigen ¦ Ver salida
+czekam na pierwsze linie z Proxmoxa… ¦ waiting for the first lines from Proxmox… ¦ warte auf die ersten Zeilen von Proxmox… ¦ esperando las primeras líneas de Proxmox…
+tylko ostatnie linie ¦ last lines only ¦ nur letzte Zeilen ¦ solo últimas líneas
+cały przebieg ({0} linii) ¦ full output ({0} lines) ¦ ganze Ausgabe ({0} Zeilen) ¦ salida completa ({0} líneas)
+Zadania Proxmoxa ¦ Proxmox tasks ¦ Proxmox-Aufgaben ¦ Tareas de Proxmox
+gotowe ¦ done ¦ fertig ¦ listo
+zmianę ¦ change ¦ Änderung ¦ cambio
+zmiany ¦ changes ¦ Änderungen ¦ cambios
+zmian ¦ changes ¦ Änderungen ¦ cambios
+{0}: zapisano {1} ✓ ¦ {0}: saved {1} ✓ ¦ {0}: {1} gespeichert ✓ ¦ {0}: {1} guardados ✓
+{0}: zapisano {1} – część zadziała po restarcie kontenera ✓ ¦ {0}: saved {1} – some take effect after the container restarts ✓ ¦ {0}: {1} gespeichert – teils erst nach Neustart des Containers aktiv ✓ ¦ {0}: {1} guardados – algunos se aplican tras reiniciar el contenedor ✓
+z {#0}:{#1} ¦ from {0}:{1} ¦ von {0}:{1} ¦ de las {0}:{1}
+{#0} z {#1} maszyn ¦ {0} of {1} machines ¦ {0} von {1} Maschinen ¦ {0} de {1} máquinas
+{#0} z {#1} maszyny ¦ {0} of {1} machines ¦ {0} von {1} Maschinen ¦ {0} de {1} máquinas
+{0} °C (próg {1}) ¦ {0} °C (limit {1}) ¦ {0} °C (Grenze {1}) ¦ {0} °C (límite {1})
+dysk {#0}° ¦ disk {0}° ¦ Disk {0}° ¦ disco {0}°
+Odświeżanie list pakietów ¦ Refreshing package lists ¦ Paketlisten aktualisieren ¦ Actualizando listas de paquetes
+Wyższy dom: więcej przydzielonego RAM-u. Świecące okna: ile z niego zajęte. Dym: obciążenie CPU. Zamknięte okiennice: maszyna wyłączona. Kropki pod chodnikiem: ruch sieciowy – ¦ Taller house: more assigned RAM. Lit windows: how much of it is in use. Smoke: CPU load. Closed shutters: machine is off. Dots under the boardwalk: network traffic – ¦ Höheres Haus: mehr zugewiesener RAM. Leuchtende Fenster: wie viel davon belegt ist. Rauch: CPU-Last. Geschlossene Läden: Maschine ist aus. Punkte unter dem Steg: Netzwerkverkehr – ¦ Casa más alta: más RAM asignada. Ventanas iluminadas: cuánta está en uso. Humo: carga de CPU. Contraventanas cerradas: máquina apagada. Puntos bajo el paseo: tráfico de red –
+z maszyny; im więcej i szybciej, tym większy. Kliknij dom, żeby otworzyć kartę maszyny. ¦ from the machine; more and faster means more traffic. Click a house to open the machine page. ¦ von der Maschine; je mehr und schneller, desto größer. Haus anklicken, um die Maschinenseite zu öffnen. ¦ desde la máquina; cuantos más y más rápidos, mayor es. Haz clic en una casa para abrir la ficha.
+{0} ({#1} gniazdo) ¦ {0} ({1} socket) ¦ {0} ({1} Sockel) ¦ {0} ({1} zócalo)
+{0} ({#1} gniazda) ¦ {0} ({1} sockets) ¦ {0} ({1} Sockel) ¦ {0} ({1} zócalos)
+{0} ({#1} gniazd) ¦ {0} ({1} sockets) ¦ {0} ({1} Sockel) ¦ {0} ({1} zócalos)
