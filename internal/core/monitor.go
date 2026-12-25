@@ -137,6 +137,7 @@ func (a *App) Monitor(wan bool) (MonState, error) {
 	if err := json.Unmarshal(body, &raw); err != nil {
 		return MonState{}, errors.New("Proxmox odpowiedział czymś, czego Baldur nie rozumie")
 	}
+	now := time.Now() // chwila odczytu liczników; ping niżej potrafi trwać kilka sekund i nie może jej przesuwać
 	// ruch sieciowy hosta: /cluster/resources go nie podaje – liczniki fizycznych kart z /sys (to samo połączenie SSH)
 	rx, tx, rtt, ok := a.nodeNet(ctx, pve, wan)
 	if ok {
@@ -146,7 +147,6 @@ func (a *App) Monitor(wan bool) (MonState, error) {
 			}
 		}
 	}
-	now := time.Now()
 
 	a.mu.Lock()
 	defer a.mu.Unlock()

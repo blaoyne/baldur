@@ -1,0 +1,6 @@
+#!/bin/sh
+# 1.1.1.1 milczy (jak w sieci, która nie przepuszcza pingu), 8.8.8.8 odpowiada
+for a; do :; done
+[ "$a" = 8.8.8.8 ] || { sleep 1.5; exit 1; }
+echo "3 packets transmitted, 3 received, 0% packet loss, time 402ms"
+echo "rtt min/avg/max/mdev = 11.210/12.345/13.400/0.800 ms"

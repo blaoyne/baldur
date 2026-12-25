@@ -500,18 +500,21 @@ func TestMonitor(t *testing.T) {
 	if len(st2.Items[1].Hist) != 1 {
 		t.Fatal("częste wołanie ma brać ostatni wynik")
 	}
+	if st.WAN == nil || *st.WAN != 12.345 {
+		t.Fatalf("ping do Internetu: %v", st.WAN)
+	}
 	// po „8 s” – nowy odczyt i szybkość z różnicy liczników
 	a.mu.Lock()
 	a.mon.last = time.Now().Add(-9 * time.Second)
 	for k, p := range a.mon.prev {
-		p.t = p.t.Add(-10 * time.Second)
+		p.t = time.Now().Add(-10 * time.Second)
 		a.mon.prev[k] = p
 	}
 	a.mu.Unlock()
 	st3, _ := a.Monitor(true)
 	ct := st3.Items[1]
 	if len(ct.Hist) != 2 || ct.Now.NetIn < 90000 || ct.Now.NetIn > 110000 || ct.Now.DiskW < 180000 {
-		t.Fatalf("szybkości: %+v", ct.Now)
+		t.Fatalf("szybkości (wolny ping nie może ich zaniżać): %+v", ct.Now)
 	}
 }
 

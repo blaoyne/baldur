@@ -1,17 +1,13 @@
 # Dziennik zmian
 
-## 4.3.3 · 25.12.2026
+## 4.3.4 · 25.12.2026
 - Zmiana okresu na karcie maszyny pobiera same wykresy. Nie czekają już na listę backupów, poprzednie wykresy zostają w tym czasie widoczne, a okres raz obejrzany otwiera się od razu.
-
-## 4.3.2 · 25.12.2026
 - Opcje kontenera otwierają się też przy notatce z kilku wierszy, a lista bridge'y nie jest już pusta.
 - Opcje kontenera i hosta otwierają się dużo szybciej: z tokenem Baldur czyta je prosto z API Proxmoxa, a bez tokena pyta o wszystko równolegle.
 - Pomiar łącza maszyny do Internetu na karcie maszyny, w osobnym oknie.
 - Nabrzeże: chorągiewka na domu hosta pokazuje jego stan: zielona – w porządku, żółta – czekają aktualizacje albo restart, czerwona – host nie odpowiada albo ostatnie sprawdzenie się nie udało.
 - Nabrzeże: retro LCD na szafie ze switchem pokazuje ping z hosta do Internetu.
 - „Otwórz w Proxmoxie” w oknie opcji otwiera panel Proxmoxa od razu na tej maszynie.
-
-## 4.3.1 · 25.12.2026
 - Kafelki Pakiety, Bezpieczeństwa i Czeka na restart są klikalne, gdy nie mają zera.
 - Nabrzeże: piwnica Proxmox Backup Server to teraz kamienna podmurówka domu hosta; świecące okienka pokazują zajęte miejsce na kopie, a wszystkie podpisy są w jednej linii.
 - Nabrzeże: księżyc w aktualnej fazie prześwituje też w pochmurne i śnieżne noce.
