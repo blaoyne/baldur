@@ -1,0 +1,6 @@
+#!/bin/bash
+# udawane sudo: bez uprawnień, a „/usr/bin/apt-get” zamienia na apt-get z tego katalogu – testy nigdy nie ruszają prawdziwego systemu
+while [ "${1#-}" != "$1" ]; do shift; done
+c="$(dirname "$0")/$(basename "$1")"; shift
+[ -x "$c" ] || { echo "sudo (test): $c nie jest udawane" >&2; exit 1; }
+exec "$c" "$@"

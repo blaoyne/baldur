@@ -88,11 +88,30 @@ func (r *localRunner) TestKey(string) error              { return nil }
 func (r *localRunner) Forget(string)                     {}
 func (r *localRunner) Rtt(string) (time.Duration, error) { return time.Millisecond, nil }
 
+// fakeBin – kopia udawanych poleceń z prawem wykonywania. Git na Windows je gubi, a wtedy z PATH wziąłby się prawdziwy apt-get.
+func fakeBin(t *testing.T) string {
+	t.Helper()
+	fs, _ := filepath.Glob("testdata/fakebin/*")
+	if len(fs) == 0 {
+		t.Fatal("brak testdata/fakebin")
+	}
+	dir := t.TempDir()
+	for _, f := range fs {
+		b, err := os.ReadFile(f)
+		if err == nil {
+			err = os.WriteFile(filepath.Join(dir, filepath.Base(f)), b, 0o755)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
 func newTestApp(t *testing.T) (*App, *localRunner) {
 	t.Helper()
 	t.Setenv("BALDUR_HOME", t.TempDir())
-	bin, _ := filepath.Abs("testdata/fakebin")
-	r := &localRunner{home: t.TempDir(), bin: bin}
+	r := &localRunner{home: t.TempDir(), bin: fakeBin(t)}
 	cfg := config.Defaults()
 	cfg.Pve, cfg.Pbs, cfg.Extra = "root@pve", "", "admin@nas1"
 	a := New(cfg, false, r, nil)
@@ -231,6 +250,9 @@ func TestPlanAndInstall(t *testing.T) {
 		if m.Kind == "CT" && m.ID == "101" {
 			ct = m
 		}
+	}
+	if ct == nil {
+		t.Fatalf("sprawdzenie nie znalazło CT 101: %s", a.job.Result)
 	}
 	host := MachineKey("HOST", "admin@nas1", "")
 	if _, err := a.PlanInstall(map[string][]string{ct.Key: {"openssl; rm -rf /"}}); err == nil {

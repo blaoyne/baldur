@@ -1,0 +1,3 @@
+#!/bin/bash
+# udawane reboot – nic nie robi
+exit 0

@@ -1,0 +1,3 @@
+#!/bin/bash
+# udawane systemd-run – odmawia, więc skrypt uruchamia zadanie jako zwykły proces
+exit 1
