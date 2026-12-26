@@ -156,6 +156,16 @@ func (a *App) BackupInfo(part string) (map[string]any, error) {
 	for _, ci := range copies {
 		sort.SliceStable(ci.List, func(i, k int) bool { return ci.List[i].Ctime > ci.List[k].Ctime })
 	}
+	if len(failed) == 0 { // bez pełnej listy kopii nie wiadomo, czy któraś jest spóźniona
+		if m, err := gather(ctx, c, [][3]string{{"jobs", "/cluster/backup", ""}, {"res", "/cluster/resources?type=vm", ""}}); err == nil {
+			raw := func(k string) json.RawMessage { r, _ := m[k].(json.RawMessage); return r }
+			last := map[string]int64{}
+			for id, ci := range copies {
+				last[id] = ci.Last
+			}
+			a.noteLate(pickList(raw("jobs"), bkJobKeys), pickList(raw("res"), bkResKeys), last, time.Now())
+		}
+	}
 	return map[string]any{"copies": copies, "failed": failed, "at": time.Now().Unix()}, nil
 }
 

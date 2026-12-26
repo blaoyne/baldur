@@ -6,7 +6,7 @@ var kvNames = map[string]string{
 	"count": "do aktualizacji", "security": "w tym bezpieczeństwa", "reboot": "potrzebny restart",
 	"snapshot": "snapshot", "upgraded": "zaktualizowano", "hostname": "nazwa", "os": "system",
 	"product": "wersja", "skipped": "pominięty", "log": "log na serwerze",
-	"note": "wynik", "free": "do zwolnienia (bajty)",
+	"willboot": "po aktualizacji przyda się restart", "note": "wynik", "free": "do zwolnienia (bajty)",
 }
 
 // humanize – linia protokołu baldur.sh → czytelna linia logu.
@@ -52,6 +52,8 @@ func humanize(l string) (string, bool) {
 			s += "  (" + f[3] + ")"
 		}
 		return s, true
+	case strings.HasPrefix(l, "@n "):
+		return "    używa aktualizowanych plików: " + l[3:], true
 	case strings.HasPrefix(l, "@! "):
 		return "  ✗ " + l[3:], true
 	case strings.HasPrefix(l, "@w "):

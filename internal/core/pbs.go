@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"regexp"
 	"sort"
@@ -183,11 +184,58 @@ func (a *App) PbsRun(kind, id string) (string, error) {
 	return a.pbsStart(spec, kind, "proxmox-backup-debug api create "+shq(path)+" --output-format json 2>&1")
 }
 
+// PbsSchedule – zmienia godziny zadania na serwerze kopii; pusty zapis = tylko ręcznie. Reszta zadania zostaje bez zmian.
+func (a *App) PbsSchedule(kind, id, sch string) error {
+	spec := a.Config().Pbs
+	if spec == "" {
+		return errors.New("brak serwera kopii – wpisz adres PBS w Ustawieniach")
+	}
+	sch = strings.Join(strings.Fields(sch), " ")
+	if sch != "" && !reSchedule.MatchString(sch) {
+		return errors.New("harmonogram: np. 01:30, sun 03:30, mon..fri 02:00 albo *-*-01 04:00")
+	}
+	opt := "schedule"
+	var cmd string
+	switch {
+	case (kind == "sync" || kind == "verify" || kind == "prune") && rePbsJob.MatchString(id):
+		cmd = "proxmox-backup-manager " + kind + "-job update " + shq(id)
+	case kind == "gc" && rePbsStore.MatchString(id):
+		cmd, opt = "proxmox-backup-manager datastore update "+shq(id), "gc-schedule"
+	default:
+		return errors.New("nieprawidłowe zadanie")
+	}
+	if sch == "" {
+		cmd += " --delete " + opt
+	} else {
+		cmd += " --" + opt + " " + shq(sch)
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(a.ctx), 40*time.Second)
+	defer cancel()
+	last := ""
+	code, err := a.run.Run(ctx, spec, "sh -c "+shq(cmd+" 2>&1"), nil, func(l string) {
+		if l = strings.TrimSpace(l); l != "" {
+			last = l
+		}
+	})
+	if err != nil {
+		return err
+	}
+	if code != 0 {
+		if last == "" {
+			last = fmt.Sprintf("kod %d", code)
+		}
+		return errors.New("serwer kopii nie przyjął zmiany: " + last)
+	}
+	log.Printf("backup server: %s schedule changed by user", kind)
+	return nil
+}
+
 var reBkSnap = regexp.MustCompile(`^([A-Za-z0-9._-]{1,64}):backup/(ct|vm|host)/([A-Za-z0-9_][A-Za-z0-9._-]{0,63})/(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)$`)
 
 // BackupVerify – sprawdza na serwerze kopii jedną kopię maszyny (sumy kontrolne wszystkich jej części), także już
 // zweryfikowaną. Nazwa magazynu na serwerze kopii bywa inna niż w Proxmoxie, więc bierze ją z definicji magazynu.
-func (a *App) BackupVerify(id int, volid string) (string, error) {
+// all: zamiast jednej kopii wszystkie tej maszyny, które nie były jeszcze sprawdzone (volid wskazuje magazyn i maszynę).
+func (a *App) BackupVerify(id int, volid string, all bool) (string, error) {
 	m := reBkSnap.FindStringSubmatch(volid)
 	if m == nil || m[3] != strconv.Itoa(id) {
 		return "", errors.New("sprawdzić da się tylko kopię z serwera kopii (PBS)")
@@ -211,7 +259,10 @@ func (a *App) BackupVerify(id int, volid string) (string, error) {
 		return "", errors.New("sprawdzić da się tylko kopię z serwera kopii (PBS)")
 	}
 	cmd := "proxmox-backup-debug api create " + shq("/admin/datastore/"+st.Datastore+"/verify") + " --backup-type " + m[2] + " --backup-id " + shq(m[3]) +
-		" --backup-time " + strconv.FormatInt(at.Unix(), 10) + " --ignore-verified false"
+		" --ignore-verified " + strconv.FormatBool(all)
+	if !all {
+		cmd += " --backup-time " + strconv.FormatInt(at.Unix(), 10)
+	}
 	if st.Namespace != "" {
 		cmd += " --ns " + shq(st.Namespace)
 	}
@@ -233,7 +284,7 @@ func (a *App) pbsStart(spec, kind, cmd string) (string, error) {
 	}
 	if u := rePbsFind.FindString(strings.Join(out, "\n")); u != "" {
 		log.Printf("backup server: %s job started by user", kind)
-		return u, nil
+		return strings.ReplaceAll(u, `\\`, `\`), nil // odpowiedź to JSON: „\x3a” w numerze zadania przychodzi z podwójnym ukośnikiem
 	}
 	msg := "serwer kopii nie uruchomił zadania"
 	if len(out) > 0 {

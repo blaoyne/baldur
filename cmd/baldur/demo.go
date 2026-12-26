@@ -177,7 +177,7 @@ func (d *demo) Run(ctx context.Context, spec, cmd string, stdin []byte, out func
 		out("@end")
 		return 0, nil
 	}
-	if strings.Contains(cmd, "proxmox-backup-debug") {
+	if strings.Contains(cmd, "proxmox-backup-debug") || strings.Contains(cmd, "proxmox-backup-manager") && strings.Contains(cmd, " update ") {
 		demoPBS(cmd, out)
 		return 0, nil
 	}
@@ -401,6 +401,16 @@ func (d *demo) work(ctx context.Context, spec, t string, h *demoHost, mode strin
 	}
 	out(fmt.Sprintf("@= count %d", n))
 	out(fmt.Sprintf("@= security %d", sec))
+	if n > 0 {
+		if strings.Contains(h.name, "pve") {
+			out("@= willboot jądro")
+		} else if n > 10 {
+			out("@= willboot system")
+		}
+		for _, u := range []string{"cron", "docker", "nginx", "ssh"} {
+			out("@n " + u)
+		}
+	}
 	if mode == "upgrade" {
 		if n > 0 {
 			out(fmt.Sprintf("@@ Instalacja %d aktualizacji (apt-get dist-upgrade)", n))
@@ -506,6 +516,9 @@ func (d *demo) status(spec string, out func(string)) {
 			out("@onboot " + c.id + " " + ob)
 		}
 		out("@onboot 1001 1")
+		for _, x := range []int{-2, -26} {
+			out("@snap 101 baldur" + time.Now().Add(time.Duration(x)*time.Hour).Format("200601021504"))
+		}
 		out("@stor local-lvm lvmthin 250000000000 145000000000")
 		out("@stor local dir 98000000000 38000000000")
 		for _, c := range demoCts {
@@ -903,7 +916,7 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 					age += 3 * 86400
 				}
 				ver := map[string]string{"state": "ok"}
-				if id == "107" {
+				if id == "107" || (id == "101" && (i == 1 || i == 2)) {
 					ver = nil
 				}
 				if d.gone[demoBk(id, demoEpoch-age)] {

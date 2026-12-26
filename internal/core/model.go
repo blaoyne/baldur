@@ -27,7 +27,9 @@ type Machine struct {
 	Count    int      `json:"count"` // -1 = nie wiadomo
 	Security int      `json:"security"`
 	Packages []Pkg    `json:"packages"`
-	Removes  []Pkg    `json:"removes,omitempty"` // pakiety, które aktualizacja usunie (Name, Old)
+	Removes  []Pkg    `json:"removes,omitempty"`  // pakiety, które aktualizacja usunie (Name, Old)
+	Restarts []string `json:"restarts,omitempty"` // usługi używające plików, które aktualizacja wymieni (tylko po sprawdzeniu)
+	WillBoot string   `json:"willBoot,omitempty"` // „jądro” albo „system”: po aktualizacji przyda się restart maszyny
 	Reboot   string   `json:"reboot"`
 	Skipped  string   `json:"skipped"`
 	Errors   []string `json:"errors"`
@@ -140,6 +142,10 @@ func (p *parser) feed(l string) {
 				m.Security, _ = strconv.Atoi(v)
 			case "reboot":
 				m.Reboot = v
+			case "willboot":
+				if m.WillBoot == "" { // jądro idzie pierwsze i jest ważniejsze
+					m.WillBoot = v
+				}
 			case "skipped":
 				m.Skipped = v
 			case "upgraded":
@@ -186,6 +192,10 @@ func (p *parser) feed(l string) {
 			if pk.Name != "" {
 				m.Packages = append(m.Packages, pk)
 			}
+		}
+	case strings.HasPrefix(l, "@n "):
+		if v := strings.TrimSpace(l[3:]); m != nil && v != "" && len(m.Restarts) < 200 {
+			m.Restarts = append(m.Restarts, v)
 		}
 	case strings.HasPrefix(l, "@r "):
 		if m != nil {
@@ -320,17 +330,18 @@ type Temp struct {
 }
 
 type HostStatus struct {
-	Target string            `json:"target"`
-	Kind   string            `json:"kind"`
-	Kv     map[string]string `json:"kv"`
-	Res    []*Res            `json:"res"`
-	Stor   []Stor            `json:"stor"`
-	Ds     []Stor            `json:"ds"`
-	Temps  []Temp            `json:"temps"`
-	Stale  bool              `json:"stale,omitempty"` // wczytany z dysku po restarcie Baldura
-	Err    string            `json:"err"`
-	RttMs  float64           `json:"rttMs"` // czas odpowiedzi stałego połączenia SSH
-	At     int64             `json:"at"`
+	Target string              `json:"target"`
+	Kind   string              `json:"kind"`
+	Kv     map[string]string   `json:"kv"`
+	Res    []*Res              `json:"res"`
+	Stor   []Stor              `json:"stor"`
+	Ds     []Stor              `json:"ds"`
+	Temps  []Temp              `json:"temps"`
+	Snaps  map[string][]string `json:"snaps,omitempty"` // kontener → migawki Baldura sprzed aktualizacji, od najnowszej
+	Stale  bool                `json:"stale,omitempty"` // wczytany z dysku po restarcie Baldura
+	Err    string              `json:"err"`
+	RttMs  float64             `json:"rttMs"` // czas odpowiedzi stałego połączenia SSH
+	At     int64               `json:"at"`
 	ctUp   map[string]*CtUp
 	onboot map[string]bool
 }
@@ -339,6 +350,7 @@ var (
 	reStor   = regexp.MustCompile(`^@stor (\S+) (\S+) (\d+) (\d+)$`)
 	reDs     = regexp.MustCompile(`^@ds (\S+) (\d+) (\d+)$`)
 	reCtUp   = regexp.MustCompile(`^@ctup (\d+) (\d+) (\d)(?: (\d+))?(?: (\d+))?$`)
+	reSnapL  = regexp.MustCompile(`^@snap (\d+) (baldur\d{12})$`)
 	reOnboot = regexp.MustCompile(`^@onboot (\d+) ?(\d*)$`)
 )
 
@@ -377,6 +389,12 @@ func parseStatus(target, kind string, lines []string) *HostStatus {
 		case reOnboot.MatchString(l):
 			g := reOnboot.FindStringSubmatch(l)
 			s.onboot[g[1]] = g[2] == "1"
+		case reSnapL.MatchString(l):
+			g := reSnapL.FindStringSubmatch(l)
+			if s.Snaps == nil {
+				s.Snaps = map[string][]string{}
+			}
+			s.Snaps[g[1]] = append(s.Snaps[g[1]], g[2])
 		case strings.HasPrefix(l, "@tmp "):
 			f := strings.Split(l[5:], "|")
 			if len(f) >= 3 {

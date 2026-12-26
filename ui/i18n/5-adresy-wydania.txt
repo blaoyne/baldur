@@ -460,3 +460,31 @@ nieznany zakres ¦ unknown range ¦ unbekannter Zeitraum ¦ intervalo desconocid
 teraz ¦ now ¦ jetzt ¦ ahora
 ostatnio ¦ last ¦ zuletzt ¦ última vez
 Kliknij, żeby zobaczyć kopie ¦ Click to see the backups ¦ Klicken, um die Backups zu sehen ¦ Haz clic para ver las copias
+uruchamiaj według harmonogramu ¦ run on a schedule ¦ nach Zeitplan ausführen ¦ ejecutar según la programación
+tylko ręcznie ¦ manually only ¦ nur manuell ¦ solo manualmente
+Harmonogram zapisany ✓ ¦ Schedule saved ✓ ¦ Zeitplan gespeichert ✓ ¦ Programación guardada ✓
+migawka sprzed aktualizacji ¦ snapshot from before the update ¦ Snapshot von vor dem Update ¦ snapshot anterior a la actualización
+usługi do restartu: ¦ services to restart: ¦ neu zu startende Dienste: ¦ servicios que se reiniciarán:
+nowe jądro – potem restart maszyny ¦ new kernel – restart the machine afterwards ¦ neuer Kernel – danach die Maschine neu starten ¦ nuevo kernel: después, reiniciar la máquina
+biblioteki systemowe – potem przyda się restart maszyny ¦ system libraries – a machine restart is advisable afterwards ¦ Systembibliotheken – danach ist ein Neustart der Maschine ratsam ¦ bibliotecas del sistema: después conviene reiniciar la máquina
+po aktualizacji przyda się restart: {0} ¦ restart advisable after the update: {0} ¦ Neustart nach dem Update ratsam: {0} ¦ conviene reiniciar tras la actualización: {0}
+używa aktualizowanych plików: {0} ¦ uses files being updated: {0} ¦ nutzt zu aktualisierende Dateien: {0} ¦ usa archivos que se actualizan: {0}
+kopia spóźniona: {0} ¦ backup overdue: {0} ¦ Backup überfällig: {0} ¦ copia atrasada: {0}
+serwer kopii nie przyjął zmiany: {0} ¦ the backup server did not accept the change: {0} ¦ der Backup-Server hat die Änderung nicht angenommen: {0} ¦ el servidor de copias no aceptó el cambio: {0}
+Cofnąć {0} do migawki {1}? ¦ Roll {0} back to snapshot {1}? ¦ {0} auf Snapshot {1} zurücksetzen? ¦ ¿Revertir {0} a la instantánea {1}?
+VLAN ID: 1–4094 albo puste ¦ VLAN ID: 1–4094 or empty ¦ VLAN-ID: 1–4094 oder leer ¦ ID de VLAN: 1–4094 o vacío
+nic nie odpowiada, ale z hosta VLAN {0} może nie być widoczny ¦ nothing responds, but VLAN {0} may not be visible from the host ¦ nichts antwortet, aber VLAN {0} ist vom Host aus evtl. nicht sichtbar ¦ nada responde, pero la VLAN {0} puede no ser visible desde el host
+adresy IP rozdzielone spacją ¦ IP addresses separated by spaces ¦ IP-Adressen, durch Leerzeichen getrennt ¦ direcciones IP separadas por espacios
+zapora Proxmoxa ¦ Proxmox firewall ¦ Proxmox-Firewall ¦ cortafuegos de Proxmox
+druga karta sieciowa ¦ second network card ¦ zweite Netzwerkkarte ¦ segunda tarjeta de red
+bez bramy – ma ją tylko pierwsza karta ¦ no gateway – only the first card has one ¦ ohne Gateway – das hat nur die erste Karte ¦ sin puerta de enlace: solo la tiene la primera tarjeta
+druga karta: adres a.b.c.d/24 albo dhcp ¦ second card: address a.b.c.d/24 or dhcp ¦ zweite Karte: Adresse a.b.c.d/24 oder dhcp ¦ segunda tarjeta: dirección a.b.c.d/24 o dhcp
+druga karta: ta sama podsieć co pierwsza ¦ second card: same subnet as the first ¦ zweite Karte: gleiches Subnetz wie die erste ¦ segunda tarjeta: la misma subred que la primera
+druga karta: wybierz most ¦ second card: choose a bridge ¦ zweite Karte: Bridge wählen ¦ segunda tarjeta: elige un puente
+dowolnie ¦ any ¦ beliebig ¦ cualquiera
+powiadomienia ¦ notifications ¦ Benachrichtigungen ¦ notificaciones
+Zweryfikuj niesprawdzone ({#0}) ¦ Verify unverified ({0}) ¦ Ungeprüfte prüfen ({0}) ¦ Verificar las no verificadas ({0})
+Pokazuje jeden wspólny przebieg wszystkich maszyn zamiast wybranej ¦ Shows one combined output of all machines instead of the selected one ¦ Zeigt eine gemeinsame Ausgabe aller Maschinen statt der ausgewählten ¦ Muestra una salida común de todas las máquinas en lugar de la elegida
+Ukrywa zwykłe linie; zostają kroki, błędy i ostrzeżenia ¦ Hides ordinary lines; steps, errors and warnings remain ¦ Blendet normale Zeilen aus; Schritte, Fehler und Warnungen bleiben ¦ Oculta las líneas normales; quedan pasos, errores y avisos
+Trzyma widok na ostatniej linii; przewinięcie w górę to wstrzymuje, zjazd na dół wznawia ¦ Keeps the view on the last line; scrolling up pauses it, scrolling to the bottom resumes ¦ Hält die Ansicht auf der letzten Zeile; Hochscrollen pausiert, ganz nach unten setzt fort ¦ Mantiene la vista en la última línea; subir lo pausa, bajar al final lo reanuda
+bez błędów i ostrzeżeń ¦ no errors or warnings ¦ keine Fehler oder Warnungen ¦ sin errores ni avisos

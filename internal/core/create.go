@@ -183,8 +183,15 @@ type NewCT struct {
 	Memory   int         `json:"memory"` // MB
 	Swap     int         `json:"swap"`
 	Bridge   string      `json:"bridge"`
-	IP       string      `json:"ip"` // „dhcp” albo a.b.c.d/nn
+	Vlan     int         `json:"vlan"` // 0 = bez VLAN-u
+	IP       string      `json:"ip"`   // „dhcp” albo a.b.c.d/nn
 	Gateway  string      `json:"gateway"`
+	NoFw     bool        `json:"noFw"`       // karta bez zapory Proxmoxa
+	Net2     *NewNet     `json:"net2"`       // druga karta (eth1), zawsze bez bramy
+	DNS      string      `json:"nameserver"` // puste = jak host
+	Search   string      `json:"searchdomain"`
+	Tags     string      `json:"tags"` // rozdzielone spacją
+	Order    string      `json:"order"`
 	Unpriv   bool        `json:"unpriv"`
 	Nesting  bool        `json:"nesting"`
 	OnBoot   bool        `json:"onboot"`
@@ -194,6 +201,29 @@ type NewCT struct {
 	Job      string      `json:"job"` // zadanie backupu, do którego dopisać
 	Keys     string      `json:"keys"`
 	Recipe   *RecipeOpts `json:"recipe"` // usługa do zainstalowania; nil = pusty kontener
+}
+
+// NewNet – druga karta nowego kontenera
+type NewNet struct {
+	Bridge string `json:"bridge"`
+	Vlan   int    `json:"vlan"`
+	IP     string `json:"ip"` // „dhcp” albo a.b.c.d/nn
+}
+
+// newNet – wpis netN dla pct create
+func newNet(name, bridge string, vlan int, ip, gw string, fw bool) string {
+	s := "name=" + name + ",bridge=" + bridge
+	if fw {
+		s += ",firewall=1"
+	}
+	if vlan > 0 {
+		s += ",tag=" + strconv.Itoa(vlan)
+	}
+	s += ",ip=" + ip
+	if ip != "dhcp" && gw != "" {
+		s += ",gw=" + gw
+	}
+	return s
 }
 
 var (
@@ -214,6 +244,8 @@ func (p *NewCT) check() error {
 		return errors.New("wybierz szablon")
 	case !reName.MatchString(p.Storage) || !reName.MatchString(p.Bridge):
 		return errors.New("wybierz magazyn i most")
+	case p.Vlan < 0 || p.Vlan > maxVlan:
+		return errVlan
 	case p.Disk < 1 || p.Disk > 8192:
 		return errors.New("dysk: 1–8192 GB")
 	case p.Cores < 1 || p.Cores > 128:
@@ -232,6 +264,41 @@ func (p *NewCT) check() error {
 			if g := net.ParseIP(p.Gateway); g == nil || g.To4() == nil || !nw.Contains(g) {
 				return errors.New("brama musi być w tej samej podsieci co adres")
 			}
+		}
+	}
+	if n := p.Net2; n != nil {
+		if !reName.MatchString(n.Bridge) {
+			return errors.New("druga karta: wybierz most")
+		}
+		if n.Vlan < 0 || n.Vlan > maxVlan {
+			return errVlan
+		}
+		if n.IP != "dhcp" {
+			ip, nw, err := net.ParseCIDR(n.IP)
+			if err != nil || ip.To4() == nil {
+				return errors.New("druga karta: adres a.b.c.d/24 albo dhcp")
+			}
+			if ip1, _, e := net.ParseCIDR(p.IP); e == nil && nw.Contains(ip1) {
+				return errors.New("druga karta: ta sama podsieć co pierwsza")
+			}
+		}
+	}
+	for _, ip := range strings.Fields(p.DNS) {
+		if net.ParseIP(ip) == nil {
+			return errors.New("DNS: adresy IP rozdzielone spacją (puste = jak host)")
+		}
+	}
+	if p.Search != "" && !reDomain.MatchString(p.Search) {
+		return errors.New("domena wyszukiwania: np. example.com (puste = jak host)")
+	}
+	for _, t := range strings.Fields(p.Tags) {
+		if !reTag.MatchString(t) {
+			return errors.New("tagi: małe litery, cyfry, _ - . (rozdzielone spacją)")
+		}
+	}
+	if p.Order != "" {
+		if n, err := strconv.Atoi(p.Order); err != nil || n < 0 || n > 86400 {
+			return errors.New("kolejność i opóźnienie startu: liczby od 0 (albo puste)")
 		}
 	}
 	for _, k := range strings.Split(strings.TrimSpace(p.Keys), "\n") {
@@ -253,6 +320,13 @@ func b01(b bool) string {
 func (a *App) CreateCT(p NewCT) error {
 	p.Hostname = strings.ToLower(strings.TrimSpace(p.Hostname))
 	p.IP, p.Gateway, p.Keys = strings.TrimSpace(p.IP), strings.TrimSpace(p.Gateway), strings.TrimSpace(strings.ReplaceAll(p.Keys, "\r", ""))
+	p.DNS, p.Search, p.Order = strings.Join(strings.Fields(p.DNS), " "), strings.TrimSpace(p.Search), strings.TrimSpace(p.Order)
+	p.Tags = strings.Join(strings.Fields(strings.ToLower(strings.NewReplacer(",", " ", ";", " ").Replace(p.Tags))), " ")
+	if p.Net2 != nil {
+		n := *p.Net2
+		n.IP = strings.ToLower(strings.TrimSpace(n.IP))
+		p.Net2 = &n
+	}
 	if err := p.check(); err != nil {
 		return err
 	}
@@ -334,19 +408,26 @@ func (a *App) doCreate(j *Job, q *QItem, p NewCT, rcp *Recipe, pve string) {
 		go a.Refresh()
 	}
 
-	net0 := "name=eth0,bridge=" + p.Bridge + ",firewall=1"
-	if p.IP == "dhcp" {
-		net0 += ",ip=dhcp"
-	} else {
-		net0 += ",ip=" + p.IP
-		if p.Gateway != "" {
-			net0 += ",gw=" + p.Gateway
-		}
-	}
+	net0 := newNet("eth0", p.Bridge, p.Vlan, p.IP, p.Gateway, !p.NoFw)
 	args := []string{"pct create", id, quote(p.Template), "--hostname", quote(p.Hostname),
 		"--cores", strconv.Itoa(p.Cores), "--memory", strconv.Itoa(p.Memory), "--swap", strconv.Itoa(p.Swap),
 		"--rootfs", quote(p.Storage + ":" + strconv.Itoa(p.Disk)), "--net0", quote(net0),
 		"--unprivileged", b01(p.Unpriv), "--onboot", b01(p.OnBoot), "--timezone host", "--description", quote("utworzony przez Baldura " + time.Now().Format("2006-01-02"))}
+	if n := p.Net2; n != nil {
+		args = append(args, "--net1", quote(newNet("eth1", n.Bridge, n.Vlan, n.IP, "", !p.NoFw)))
+	}
+	if p.DNS != "" {
+		args = append(args, "--nameserver", quote(p.DNS))
+	}
+	if p.Search != "" {
+		args = append(args, "--searchdomain", quote(p.Search))
+	}
+	if p.Tags != "" {
+		args = append(args, "--tags", quote(strings.ReplaceAll(p.Tags, " ", ";")))
+	}
+	if p.Order != "" {
+		args = append(args, "--startup", quote("order="+p.Order))
+	}
 	if p.Nesting && p.Unpriv && rcp != nil && rcp.Docker { // Docker w nieuprzywilejowanym kontenerze potrzebuje też keyctl
 		args = append(args, "--features nesting=1,keyctl=1")
 	} else if p.Nesting {

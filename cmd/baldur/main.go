@@ -237,8 +237,11 @@ func wanLoop(app *core.App) {
 // watchLoop – kopie i serwer kopii: pierwszy raz dwie minuty po starcie, potem co pół godziny
 func watchLoop(app *core.App) {
 	time.Sleep(2 * time.Minute)
-	for {
+	for i := 0; ; i++ {
 		sendBackupNotice(app, app.Watch())
+		if i%12 == 0 { // co sześć godzin
+			app.SnapClean()
+		}
 		time.Sleep(30 * time.Minute)
 	}
 }

@@ -147,7 +147,7 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 	case "backupRemove":
 		return nil, a.BackupRemove(arg.ID, arg.Key)
 	case "backupVerify":
-		u, err := a.BackupVerify(arg.ID, arg.Key)
+		u, err := a.BackupVerify(arg.ID, arg.Key, arg.Kind == "all")
 		return map[string]string{"upid": u}, err
 	case "backupSeen":
 		return nil, a.WatchSeen(arg.Key)
@@ -157,6 +157,8 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 		return a.BackupLive(arg.UPID, true)
 	case "pbsInfo":
 		return a.PbsInfo(true)
+	case "pbsSchedule":
+		return nil, a.PbsSchedule(arg.Kind, arg.Key, arg.Data)
 	case "pbsRun":
 		u, err := a.PbsRun(arg.Kind, arg.Key)
 		return map[string]string{"upid": u}, err

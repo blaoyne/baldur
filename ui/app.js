@@ -50,7 +50,7 @@ let S = null;                       // stan z Go
 const U = {                         // stan okna
   view: 'pulpit', sel: null, pkgQ: '', pkgHost: '', pkgSec: false, pkgGroup: false,
   modal: null, toast: null, hideJob: 0, logs: [], logName: '', logText: '', logM: '', logWarn: false, form: null, openJob: false,
-  follow: true, onlyWarn: false, allLines: false, pick: new Map(), plan: null, more: false, drop: false,
+  follow: true, onlyWarn: false, allLines: false, logJob: null, pick: new Map(), plan: null, more: false, drop: false,
 };
 
 // ---------------------------------------------------------------- motyw (per urządzenie; w oknie – w ustawieniach)
@@ -58,6 +58,8 @@ const store = {
   get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
   set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (_) {} },
 };
+// przełączniki przebiegu zadania są pamiętane w przeglądarce
+function logPrefs() { U.allLines = store.get('baldur-log-wszystko') === '1'; U.onlyWarn = store.get('baldur-log-bledy') === '1'; U.follow = store.get('baldur-log-stoi') !== '1'; }
 function theme() {
   const t = isWindow() ? (S.cfg.Theme || '') : store.get('baldur-motyw');
   if (t === 'jasny' || t === 'ciemny') return t;
@@ -516,6 +518,17 @@ function jobVisible() { const j = S && S.job; return j && (j.running || j.id !==
 const isPhone = () => window.matchMedia && matchMedia('(max-width: 720px)').matches;
 
 // pastylka stanu maszyny
+// co aktualizacja uruchomi od nowa: lista z ostatniego sprawdzenia (usługi używające wymienianych plików)
+function restartLine(m) {
+  const l = m.restarts || [], many = l.length > 8;
+  const boot = m.willBoot === 'jądro' ? 'nowe jądro – potem restart maszyny' : m.willBoot ? 'biblioteki systemowe – potem przyda się restart maszyny' : '';
+  if (!l.length && !boot) return '';
+  return `<div style="font-size:12.5px;white-space:normal">${boot ? `<div class="sec">${I('rot', 's')} <span>${boot}</span></div>` : ''}${l.length ? `<div class="mut" title="${esc(l.join(', '))}"><span>usługi do restartu:</span> <span class="mono" data-nt>${esc(l.slice(0, 8).join(', '))}${many ? ' +' + (l.length - 8) : ''}</span></div>` : ''}</div>`;
+}
+// migawki sprzed aktualizacji, które można jeszcze cofnąć
+const upSnaps = id => { const st = statusOf(S.cfg.Pve); return (st && st.snaps && st.snaps[id]) || []; };
+const snapWhen = n => { const d = /^baldur(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)$/.exec(n); return d ? `${d[3]}.${d[2]}, ${d[4]}:${d[5]}` : n; };
+const undoBtn = (id, name, s) => `<button class="btn sm" data-act="upUndo" data-id="${esc(id)}" data-name="${esc(name)}" data-s="${esc(s)}">Cofnij do…</button>`;
 function statePills(m) {
   if (m.failed) return `<span class="pill bad" title="${esc(m.errors.join(' | '))}">${I('x')}błąd</span> <span class="bad" style="font-size:12.5px;white-space:normal">${esc(m.errors[0] || '')}</span>`;
   if (m.skipped) return `<span class="mut" style="font-size:12.5px">${m.skipped === 'zatrzymany' ? 'zatrzymany – pomijam' : 'pominięty (' + esc(m.skipped) + ')'}</span>`;
@@ -575,7 +588,7 @@ function render() {
   else if (lay === 'karty' && !U.jobShown) html = `<div class="app"><main class="main">${headerB()}${body}</main></div>`;
   else html = `<div class="app">${side()}<main class="main">${body}</main></div>`;
   html += taskPanel();
-  html += optsWin() + speedWin() + bkWin() + bkLogWin();
+  html += optsWin() + speedWin() + bkWin() + pbsEdWin() + bkLogWin();
   if (U.modal) html += modal();
   if (U.drop) html += dropOverlay();
   if (U.toast) html += `<div class="toast ${U.toast.ok ? 'ok' : ''}" role="status">${esc(U.toast.msg)}${U.toast.ok ? '' : ' <button class="linkbtn" data-act="repOpen">Zgłoś błąd</button>'}</div>`;
@@ -592,7 +605,8 @@ function render() {
   termPlace();
   const dm = root.querySelector('.dmap'); if (dm && dm.clientWidth && Math.abs(dm.clientWidth - (U.dmapW || 0)) > 4) { U.dmapW = dm.clientWidth; setTimeout(render, 0); }
   const t = root.querySelector('.term.follow');
-  if (t && U.follow) t.scrollTop = t.scrollHeight;
+  if (t && U.follow && t.scrollTop < (t._top || 0) - 1 && t.scrollHeight - t.scrollTop - t.clientHeight > 2) { U.follow = false; setTimeout(render, 0); } // przewinięte w górę tuż przed odświeżeniem
+  if (t) { if (U.follow && !U.logHold) t.scrollTop = t.scrollHeight; t._top = t.scrollTop; }
   const bl = root.querySelector('.bklog');
   if (bl && U.bkLog && U.bkLog.running) bl.scrollTop = bl.scrollHeight; // log kopii: zawsze ostatnie linie, dopóki trwa
 }
@@ -758,8 +772,10 @@ function rowDetail(m, onCard) {
     <div class="col" style="gap:4px"><div class="lab">Stan</div><div class="facts">${facts.map(([k, v]) => `<span class="mut">${esc(k)}</span><span>${esc(String(v))}</span>`).join('')}</div>${onCard ? '' : tagPills(mi && mi.tags)}</div>
     <div class="col" style="gap:4px"><div class="lab">Do aktualizacji${pk2.length ? ' · ' + pk2.length : ''}</div>${pk2.length ? `<div class="col" style="gap:2px;font-size:12.5px">${pk2.slice(0, 10).map(p => `<div><span class="mono">${esc(p.name)}</span> <span class="mut mono">${esc(p.old || '(nowy)')} →</span> <span class="mono nv">${esc(p.new)}</span>${/security/i.test(p.src || '') ? ` <span class="pill sec">${I('shield')}</span>` : ''}</div>`).join('')}${pk2.length > 10 ? `<button class="linkbtn" data-act="pkgGo" data-k="${esc(m.key)}">i ${pk2.length - 10} więcej – w Pakietach</button>` : ''}</div>` : `<span class="pill ok" style="align-self:flex-start">${I('check')}aktualna</span>`}
       ${(m.removes || []).length ? `<div style="white-space:normal">${removesLine(m)}</div>` : ''}
+      ${pk2.length ? restartLine(m) : ''}
       ${(m.errors || []).map(e => `<div class="bad" style="font-size:12.5px;white-space:normal">✗ ${esc(e)}</div>`).join('')}</div>
-    <div class="col" style="gap:4px"><div class="lab">Ostatnie aktualizacje</div>${hist.length ? hist.map(e => `<div style="font-size:12.5px"><span class="mut">${new Date(e.at * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span> · ${e.ok ? pk(e.pkgs.length) : '<span class="bad">błąd</span>'} <span class="mut">${esc(e.pkgs.slice(0, 3).map(p => p.name).join(', '))}${e.pkgs.length > 3 ? '…' : ''}</span></div>`).join('') : `<span class="mut" style="font-size:12.5px">${U.hist ? 'brak w historii Baldura' : spin}</span>`}</div>
+    <div class="col" style="gap:4px"><div class="lab">Ostatnie aktualizacje</div>${hist.length ? hist.map(e => `<div style="font-size:12.5px"><span class="mut">${new Date(e.at * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span> · ${e.ok ? pk(e.pkgs.length) : '<span class="bad">błąd</span>'} <span class="mut">${esc(e.pkgs.slice(0, 3).map(p => p.name).join(', '))}${e.pkgs.length > 3 ? '…' : ''}</span></div>`).join('') : `<span class="mut" style="font-size:12.5px">${U.hist ? 'brak w historii Baldura' : spin}</span>`}
+      ${m.kind === 'CT' && hasAPI() ? upSnaps(m.id).map(s => `<div class="row" style="gap:8px;font-size:12.5px" data-key="${esc(s)}"><span class="mut">migawka sprzed aktualizacji</span><span data-nt>${snapWhen(s)}</span>${undoBtn(m.id, m.name, s)}</div>`).join('') : ''}</div>
     <div class="rbtns">${onCard ? '' : `${S.shell ? `<button class="btn sm" data-act="termOpen" data-t="${esc(t)}">${I('term', 's')}Terminal</button>` : ''}<button class="btn sm" data-act="diskOpen" data-t="${esc(t)}" data-n="${esc(m.name)}">${I('pie', 's')}Mapa dysku</button>`}<button class="btn sm" data-act="spGo" data-t="${esc(t)}" title="Otwiera Sieć i od razu mierzy łącze tej maszyny do Internetu (ok. pół minuty)" ${S.speed && S.speed.running ? 'disabled' : ''}>${I('gauge', 's')}Test prędkości</button>${onCard ? '' : hasAPI() && (m.kind === 'CT' || m.kind === 'PVE') ? `<button class="btn sm" data-act="openGuest" data-kind="${m.kind === 'CT' ? 'lxc' : 'node'}" data-id="${esc(m.kind === 'CT' ? m.id : 0)}" data-name="${esc(m.name)}">${I('pulse', 's')}Karta maszyny</button>` : m.kind === 'PBS' || m.kind === 'HOST' ? `<button class="btn sm" data-act="openGuest" data-kind="host" data-id="0" data-t="${esc(m.target)}" data-name="${esc(m.name)}">${I('pulse', 's')}Karta maszyny</button>` : ''}${m.count > 0 && !m.failed && !m.skipped ? `<button class="btn sm go" data-act="upgradeOne" data-k="${esc(m.key)}" ${busy() ? 'disabled' : ''}>${I('up', 's')}Aktualizuj tylko tę</button>` : ''}</div>
   </div>`;
 }
@@ -983,6 +999,7 @@ const legend = `<div class="legend">${[['unp', 'rozpakowanie'], ['set', 'instala
 // ---------------------------------------------------------------- zadanie na żywo
 function viewJob(j, dock, other) {
   const bk = j.kind === 'backup';
+  if (!bk && U.logJob !== j.id) { U.logJob = j.id; U.jobPick = null; logPrefs(); } // nowe zadanie zaczyna od zapamiętanych ustawień
   // sprawdzanie poznaje maszyny po kolei – żeby pasek nie skakał do 100% i z powrotem, liczy się do liczby maszyn z poprzedniego razu
   const done = j.queue.filter(q => q.state !== 'wait' && q.state !== 'run').length;
   const n = j.kind === 'check' && j.running ? Math.max(j.queue.length + (done === j.queue.length ? 1 : 0), U.jobN && U.jobN.id === j.id ? U.jobN.n : 0) : j.queue.length;
@@ -998,7 +1015,7 @@ function viewJob(j, dock, other) {
   let lines = all ? j.lines : pick.log;
   if (U.onlyWarn) lines = lines.filter(l => /c-bad|c-warn|c-step|c-head/.test(lineClass(splitTime(l)[1])));
   const termTitle = all ? `<b>Przebieg całego zadania</b>` : `${kindPillQ(pick)}<b>${esc(pick.name)}</b><span class="mut">${pick.state === 'run' ? (bk ? 'vzdump · na żywo' : 'apt-get · na żywo') : pick.state === 'wait' ? 'czeka w kolejce' : pick.state === 'skip' ? 'pominięta' : 'zakończone'}</span>`;
-  const empty = !lines.length ? `<div class="ln c-dim"><span class="t"></span>${pick && pick.state === 'wait' ? 'czeka w kolejce…' : pick && pick.state === 'skip' ? 'pominięta – ' + esc(pick.note || 'nic do zrobienia') : pick && pick.state !== 'run' ? esc(pick.note || 'bez przebiegu') : 'łączę…'}</div>` : '';
+  const empty = !lines.length && U.onlyWarn && (all ? j.lines : pick.log).length ? '<div class="ln c-dim"><span class="t"></span>bez błędów i ostrzeżeń</div>' : !lines.length ? `<div class="ln c-dim"><span class="t"></span>${pick && pick.state === 'wait' ? 'czeka w kolejce…' : pick && pick.state === 'skip' ? 'pominięta – ' + esc(pick.note || 'nic do zrobienia') : pick && pick.state !== 'run' ? esc(pick.note || 'bez przebiegu') : 'łączę…'}</div>` : '';
   if (dock) {
     const min = U.dockMin;
     const now = pick && j.running ? `<span class="mut" style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(pick.name)}${pick.steps.length ? ' · ' + esc(pick.steps[pick.steps.length - 1].text) : ''}</span>` : '';
@@ -1014,15 +1031,16 @@ function viewJob(j, dock, other) {
         ${bk && j.running && !vo ? `<button class="btn sm danger" data-act="bkStop" ${j.stop ? 'disabled' : ''}>${I('stop', 's')}${j.stop ? 'zatrzymuję…' : 'Zatrzymaj'}</button>` : ''}
         ${!bk && !j.running && needReboot().length ? '<button class="btn sm" data-act="view" data-v="monitoring">Restarty</button>' : ''}
         ${!bk && !vo && !j.running && j.recipe && !(U.view === 'nowy' && U.nc && U.nc.run) ? `<button class="btn sm" data-act="ncResult">Pokaż wynik</button>` : ''}
+        ${!bk && !vo && !j.running && ['upgrade', 'install'].includes(j.kind) && hasAPI() && pick && pick.kind === 'CT' && upSnaps(pick.id)[0] ? undoBtn(pick.id, pick.name, upSnaps(pick.id)[0]) : ''}
         ${!bk && !j.running && !j.ok ? `<button class="btn sm" data-act="repOpen">${I('bug', 's')}Zgłoś błąd</button>` : ''}
         ${full ? '' : `<button class="btn sm" data-act="dockMin" title="${min ? 'Rozwiń' : 'Zwiń'}">${I(min ? 'up' : 'down', 's')}${min ? 'Rozwiń' : 'Zwiń'}</button>`}
         ${bk ? `<button class="btn sm" data-act="bkFull" title="${full ? 'Do okienka' : 'Pełny ekran'}">${I(full ? 'down' : 'expand', 's')}${full ? 'Do okienka' : 'Pełny ekran'}</button>` : vo ? '' : `<button class="btn sm" data-act="jobFull" title="Pełny ekran">${I('expand', 's')}Pełny ekran</button>`}
         ${!j.running ? `<button class="btn sm" data-act="${bk ? 'bkHide' : 'hideJob'}" title="Zamknij">${I('x', 's')}</button>` : ''}</div>
       ${min && !full ? '' : vo ? (n ? `<div class="queue">${queue}</div>` : '') : `${n > 1 ? `<div class="queue">${queue}</div>` : ''}
       <div class="termbar dockbar">${termTitle}<div class="grow"></div>
-        ${n ? `<button class="btn sm ${U.allLines ? 'on' : ''}" data-act="allLines">Cały przebieg</button>` : ''}
-        <button class="btn sm ${U.onlyWarn ? 'on' : ''}" data-act="onlyWarn">Tylko błędy</button>
-        <button class="btn sm ${U.follow ? 'on' : ''}" data-act="follow">Na bieżąco</button></div>
+        ${n ? `<button class="btn sm ${U.allLines ? 'on' : ''}" data-act="allLines" title="Pokazuje jeden wspólny przebieg wszystkich maszyn zamiast wybranej">Wszystkie maszyny</button>` : ''}
+        <button class="btn sm ${U.onlyWarn ? 'on' : ''}" data-act="onlyWarn" title="Ukrywa zwykłe linie; zostają kroki, błędy i ostrzeżenia">Tylko błędy</button>
+        <button class="btn sm ${U.follow ? 'on' : ''}" data-act="follow" title="Trzyma widok na ostatniej linii; przewinięcie w górę to wstrzymuje, zjazd na dół wznawia">Na bieżąco</button></div>
       <div class="term follow ${bk ? 'notime' : ''}" data-key="${all ? 'all' : esc(pick.key)}">${empty}${lines.map(lineHTML).join('')}${j.running && pick && pick.state === 'run' && !all ? '<div class="ln" data-key="cur"><span class="t"></span><span class="cursor"></span></div>' : ''}</div>`}
     </section>`;
   }
@@ -1040,9 +1058,9 @@ function viewJob(j, dock, other) {
     ${n ? `<div class="queue" aria-label="Kolejka">${queue}</div>` : ''}
     ${vo ? '' : `<section class="termcard" aria-label="Przebieg">
       <div class="termbar">${termTitle}<div class="grow"></div>
-        ${n ? `<button class="btn sm ${U.allLines ? 'on' : ''}" data-act="allLines">Cały przebieg</button>` : ''}
-        <button class="btn sm ${U.onlyWarn ? 'on' : ''}" data-act="onlyWarn">Tylko błędy i ostrzeżenia</button>
-        <button class="btn sm ${U.follow ? 'on' : ''}" data-act="follow">Przewijaj na bieżąco</button></div>
+        ${n ? `<button class="btn sm ${U.allLines ? 'on' : ''}" data-act="allLines" title="Pokazuje jeden wspólny przebieg wszystkich maszyn zamiast wybranej">Wszystkie maszyny</button>` : ''}
+        <button class="btn sm ${U.onlyWarn ? 'on' : ''}" data-act="onlyWarn" title="Ukrywa zwykłe linie; zostają kroki, błędy i ostrzeżenia">Tylko błędy i ostrzeżenia</button>
+        <button class="btn sm ${U.follow ? 'on' : ''}" data-act="follow" title="Trzyma widok na ostatniej linii; przewinięcie w górę to wstrzymuje, zjazd na dół wznawia">Przewijaj na bieżąco</button></div>
       <div class="term follow" data-key="${all ? 'all' : esc(pick.key)}">${empty}${lines.map(lineHTML).join('')}${j.running && pick && pick.state === 'run' && !all ? '<div class="ln" data-key="cur"><span class="t"></span><span class="cursor"></span></div>' : ''}</div>
       ${legend}
     </section>`}</div>`;
@@ -1729,7 +1747,7 @@ function viewGuest() {
         ${soft.snapshots ? `<div class="sec" style="font-size:12.5px">${esc(soft.snapshots)}</div>` : snaps.length ? snaps.map(s => `<div class="row" style="gap:8px;font-size:13px" data-key="s${esc(s.name)}"><b class="mono">${esc(s.name)}</b><span class="mut">${s.snaptime ? new Date(s.snaptime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</span><span class="mut" style="white-space:normal">${esc((s.description || '').trim())}</span><div class="grow"></div><button class="btn sm" data-act="gact" data-a="rollback" data-s="${esc(s.name)}" ${pend ? 'disabled' : ''}>Cofnij do…</button><button class="btn sm ico danger" title="Usuń" aria-label="Usuń" data-act="gact" data-a="delsnapshot" data-s="${esc(s.name)}" ${pend ? 'disabled' : ''}>${I('trash', 's')}</button></div>`).join('') : d.snapshots ? (noSnap ? '' : '<div class="mut" style="font-size:13px">brak migawek</div>') : `<div class="mut">${spin}</div>`}
       </section>
       <section class="card col"><div class="row"><div class="lab">Backupy (${esc(S.cfg.BackupSto || 'pbs')})</div><div class="grow"></div><button class="btn sm" data-act="gact" data-a="backup" ${pend ? 'disabled' : ''}>${I('save', 's')}Zrób backup</button></div>
-        ${soft.backups ? `<div class="sec" style="font-size:12.5px">${esc(soft.backups)}</div>` : backups.length ? bkCopyRows(backups.slice(0, 10).map(x => Object.assign({ verified: (x.verification || {}).state }, x)), g.id, g.name) + (backups.length > 10 ? `<div class="mut" style="font-size:12px">i ${backups.length - 10} starszych</div>` : '') : d.backups ? '<div class="mut" style="font-size:13px">brak backupów</div>' : `<div class="mut">${spin}</div>`}
+        ${soft.backups ? `<div class="sec" style="font-size:12.5px">${esc(soft.backups)}</div>` : backups.length ? bkCopyRows(backups.slice(0, 10).map(x => Object.assign({ verified: (x.verification || {}).state }, x)), g.id, g.name) + (backups.length > 10 ? `<div class="mut" style="font-size:12px">i ${backups.length - 10} starszych</div>` : '') + (v => v ? `<div class="row" style="justify-content:flex-end">${v}</div>` : '')(bkVerAll(backups, g.id)) : d.backups ? '<div class="mut" style="font-size:13px">brak backupów</div>' : `<div class="mut">${spin}</div>`}
       </section>
       <section class="card col"><div class="lab">Ostatnie zadania</div>${d.tasks || d.errors.tasks ? tasksList(d.tasks) : `<div class="mut">${spin}</div>`}</section></div>` : ''}
     ${g.kind === 'node' && d.tasks ? `<section class="card col"><div class="lab">Ostatnie zadania na ${esc(g.name)}</div>${tasksList(d.tasks)}</section>` : ''}
@@ -1778,11 +1796,12 @@ function taskPanel() {
   }).join('')}</aside>`;
 }
 // ---------------------------------------------------------------- opcje kontenera LXC (pct set przez hosta PVE)
-const CTK = ['hostname', 'cores', 'memory', 'swap', 'onboot', 'order', 'up', 'protection', 'description', 'tags', 'diskGB', 'ip', 'gw', 'bridge', 'nameserver', 'searchdomain', 'nesting', 'keyctl', 'fuse'];
+const CTK = ['hostname', 'cores', 'memory', 'swap', 'onboot', 'order', 'up', 'protection', 'description', 'tags', 'diskGB', 'ip', 'gw', 'bridge', 'vlan', 'nameserver', 'searchdomain', 'nesting', 'keyctl', 'fuse'];
 // karty net1 i dalsze leżą w polach ip1, gw1, bridge1…, żeby podświetlanie zmian i „Cofnij” działały jak dla reszty
-const ctNetK = o => (o.nets || []).flatMap(n => ['ip' + n.n, 'gw' + n.n, 'bridge' + n.n]);
-const ctFlat = o => { (o.nets || []).forEach(n => { o['ip' + n.n] = n.ip || ''; o['gw' + n.n] = n.gw || ''; o['bridge' + n.n] = n.bridge; }); return o; };
-const ctSend = f => Object.assign({}, f, { nets: (f.nets || []).map(n => ({ n: n.n, ip: f['ip' + n.n], gw: f['gw' + n.n], bridge: f['bridge' + n.n] })) });
+const ctNetK = o => (o.nets || []).flatMap(n => ['ip' + n.n, 'gw' + n.n, 'bridge' + n.n, 'vlan' + n.n]);
+const ctFlat = o => { o.vlan = o.vlan || ''; (o.nets || []).forEach(n => { o['vlan' + n.n] = n.vlan || ''; o['ip' + n.n] = n.ip || ''; o['gw' + n.n] = n.gw || ''; o['bridge' + n.n] = n.bridge; }); return o; };
+const vlanN = v => v === '' || v == null ? 0 : parseInt(v, 10) || 0;
+const ctSend = f => Object.assign({}, f, { vlan: vlanN(f.vlan), nets: (f.nets || []).map(n => ({ n: n.n, ip: f['ip' + n.n], gw: f['gw' + n.n], bridge: f['bridge' + n.n], vlan: vlanN(f['vlan' + n.n]) })) });
 const ctDirty = () => !!(U.ct && U.ct.cur && U.ct.f && CTK.concat(ctNetK(U.ct.cur)).some(k => String(U.ct.f[k]) !== String(U.ct.cur[k])));
 function ctOpen() {
   const g = U.guest; if (!g || g.kind !== 'lxc') return;
@@ -1832,7 +1851,7 @@ function ctCard() {
       ${grp('pie', '#D4A54A', 'Dysk', 'tylko powiększanie', cur.diskGB ? `<div class="form" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr)">${inp('diskGB', 'rootfs (GB)', `teraz ${cur.diskGB} GB`, { num: 1, min: cur.diskGB })}<div class="mut" style="font-size:12.5px;align-self:center">Powiększenia nie da się cofnąć – mniejszy dysk to tylko backup i odtworzenie.</div></div>` : `<div class="mut" style="font-size:12.5px">Rozmiar ${esc(cur.diskOther || '?')} nie jest w pełnych GB – zmień w Proxmoxie.</div>`)}
       ${grp('play', '#5FB98A', 'Start', '', `<div class="row" style="gap:8px 18px">${chk('onboot', 'Uruchamiaj razem z hostem')}${chk('protection', 'Ochrona przed usunięciem', 'Proxmox odmówi usunięcia kontenera i jego dysku')}</div><div class="form" style="grid-template-columns:repeat(2,minmax(0,1fr))">${inp('order', 'Kolejność startu', 'niższa = wcześniej; puste = dowolnie', { ph: 'np. 2' })}${inp('up', 'Przerwa po starcie (s)', 'ile czekać przed następną maszyną', { ph: 'np. 30' })}</div>`)}
       ${grp('file', '#B58CE0', 'Opis', '', `<div class="form" style="grid-template-columns:repeat(2,minmax(0,1fr))">${inp('hostname', 'Nazwa hosta', cur.running ? 'zadziała po restarcie kontenera' : '', { mono: 1 })}${inp('tags', 'Tagi', 'rozdzielone spacją', { ph: 'np. prod web' })}</div><div class="field${ch('description')}"><label for="ct-description">Notatka</label><textarea id="ct-description" class="inp" rows="2" data-act="ctf" data-k="description">${esc(f.description || '')}</textarea></div>`)}
-      ${grp('net', '#E08B5E', nets.length ? 'Sieć' : 'Sieć (net0)', 'działa od razu – pomyłka odcina kontener', cur.bridge ? `${nets.length ? netLab('net0', 'eth0') : ''}<div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">${inp('ip', 'Adres IP', 'z maską, np. 192.168.50.50/24, albo dhcp', { mono: 1 })}${inp('gw', 'Brama', dhcp ? 'z DHCP' : '', { mono: 1, dis: dhcp })}${brSel('bridge')}</div>${nets.map(n => { const nd = !/\//.test(f['ip' + n.n] || ''); return `${netLab('net' + n.n, n.name)}<div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">${inp('ip' + n.n, 'Adres IP', '', { mono: 1 })}${inp('gw' + n.n, 'Brama', '', { mono: 1, dis: nd })}${brSel('bridge' + n.n)}</div>`; }).join('')}${gwN > 1 ? '<div class="banner">Bramę ma więcej niż jedna karta. System ma jedną trasę domyślną, więc start kontenera może czekać na sieć – zostaw bramę tylko na jednej.</div>' : ''}<div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">${inp('nameserver', 'Serwery DNS', 'puste = jak host', { mono: 1, ph: 'np. 192.168.50.1' })}${inp('searchdomain', 'Domena wyszukiwania', 'puste = jak host', { mono: 1 })}</div>${cur.hostname === S.selfHost ? '<div class="banner">To kontener, w którym działa Baldur – po zmianie adresu strona będzie pod nowym, a NPM trzeba przestawić ręcznie.</div>' : ''}` : '<div class="mut" style="font-size:12.5px">Kontener nie ma karty net0 – sieć ustaw w Proxmoxie.</div>')}
+      ${grp('net', '#E08B5E', nets.length ? 'Sieć' : 'Sieć (net0)', 'działa od razu – pomyłka odcina kontener', cur.bridge ? `${nets.length ? netLab('net0', 'eth0') : ''}<div class="form ctnet">${inp('ip', 'Adres IP', 'z maską, np. 192.168.50.50/24, albo dhcp', { mono: 1 })}${inp('gw', 'Brama', dhcp ? 'z DHCP' : '', { mono: 1, dis: dhcp })}${brSel('bridge')}${inp('vlan', 'VLAN ID', '', { num: 1, ph: 'brak' })}</div>${nets.map(n => { const nd = !/\//.test(f['ip' + n.n] || ''); return `${netLab('net' + n.n, n.name)}<div class="form ctnet">${inp('ip' + n.n, 'Adres IP', '', { mono: 1 })}${inp('gw' + n.n, 'Brama', '', { mono: 1, dis: nd })}${brSel('bridge' + n.n)}${inp('vlan' + n.n, 'VLAN ID', '', { num: 1, ph: 'brak' })}</div>`; }).join('')}${gwN > 1 ? '<div class="banner">Bramę ma więcej niż jedna karta. System ma jedną trasę domyślną, więc start kontenera może czekać na sieć – zostaw bramę tylko na jednej.</div>' : ''}<div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">${inp('nameserver', 'Serwery DNS', 'puste = jak host', { mono: 1, ph: 'np. 192.168.50.1' })}${inp('searchdomain', 'Domena wyszukiwania', 'puste = jak host', { mono: 1 })}</div>${cur.hostname === S.selfHost ? '<div class="banner">To kontener, w którym działa Baldur – po zmianie adresu strona będzie pod nowym, a NPM trzeba przestawić ręcznie.</div>' : ''}` : '<div class="mut" style="font-size:12.5px">Kontener nie ma karty net0 – sieć ustaw w Proxmoxie.</div>')}
       ${grp('cog', '#8D97A4', 'Funkcje', cur.running ? 'po restarcie kontenera' : '', `<div class="row" style="gap:8px 18px">${chk('nesting', 'nesting', 'Docker i systemd w nowszych systemach')}${chk('keyctl', 'keyctl', 'potrzebne Dockerowi w nieuprzywilejowanym kontenerze')}${chk('fuse', 'FUSE', 'systemy plików w przestrzeni użytkownika')}</div><div class="mut" style="font-size:12px" data-hint>Typ kontenera, punkty montowania i wpisy lxc.* – w Proxmoxie.</div>`)}
     </div>
 `, `${c.err ? `<div class="banner badb">${esc(c.err)}</div>` : ''}
@@ -2425,8 +2444,8 @@ function modal() {
     const order = { CT: 0, HOST: 1, PBS: 2, PVE: 3 };
     list.sort((a, b) => order[a.kind] - order[b.kind]);
     return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Aktualizacja"><h2>Zaktualizować ${mach(list.length)}?</h2>
-      <div class="col" style="gap:7px">${list.map((x, i) => `<div class="row" data-key="${esc(x.key)}"><span class="mut mono">${i + 1}</span>${kindPill(x)}<b class="grow">${esc(x.name)}</b>${statePills(x)}</div>`).join('')}</div>
-      <div class="mut" style="font-size:13px">Kolejność: kontenery → inne hosty → PBS → host PVE.${S.cfg.Snapshot === '1' ? ' Przed każdym kontenerem snapshot (jeśli storage pozwala, zostaje tylko najnowszy).' : ''} Aktualizacja działa na serwerze niezależnie od połączenia.</div>
+      <div class="col" style="gap:7px">${list.map((x, i) => `<div class="row" data-key="${esc(x.key)}"><span class="mut mono">${i + 1}</span>${kindPill(x)}<b class="grow">${esc(x.name)}</b>${statePills(x)}</div>${restartLine(x) ? `<div style="padding-left:22px" data-key="r${esc(x.key)}">${restartLine(x)}</div>` : ''}`).join('')}</div>
+      <div class="mut" style="font-size:13px">Kolejność: kontenery → inne hosty → PBS → host PVE.${S.cfg.Snapshot === '1' ? ' Przed każdym kontenerem snapshot (jeśli storage pozwala; zostają 3 ostatnie, najwyżej 5 dni).' : ''} Aktualizacja działa na serwerze niezależnie od połączenia.</div>
       <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn go" data-act="doUpgrade">${I('up')}Aktualizuj</button></div></section></div>`;
   }
   if (m.type === 'reboot') {
@@ -2528,7 +2547,7 @@ document.addEventListener('click', e => {
     case 'upgradeOne': U.modal = { type: 'upgrade', keys: [el.dataset.k] }; render(); break;
     case 'pkgGo': U.pkgHost = el.dataset.k; U.view = 'pakiety'; render(); break;
     case 'upgradeAll': U.modal = { type: 'upgrade', keys: upgradable().map(m => m.key) }; render(); break;
-    case 'doUpgrade': { const keys = U.modal.keys; U.modal = null; act('upgrade', { keys }).then(() => { U.jobPick = null; U.allLines = false; U.follow = true; render(); }); render(); break; }
+    case 'doUpgrade': { const keys = U.modal.keys; U.modal = null; act('upgrade', { keys }).then(() => { render(); }); render(); break; }
     case 'stop': act('stop'); break;
     case 'hideJob': U.hideJob = S.job ? S.job.id : 0; U.openJob = false; if (U.jobFull && U.jobBack) U.view = U.jobBack; U.jobFull = false; U.jobBack = ''; U.jobPick = null; render(); break;
     case 'sideTog': store.set('baldur-menu', store.get('baldur-menu') === 'zwiniete' ? '' : 'zwiniete'); render(); break;
@@ -2537,10 +2556,10 @@ document.addEventListener('click', e => {
     case 'jobDock': U.jobFull = false; if (U.jobBack) U.view = U.jobBack; U.jobBack = ''; render(); break;
     case 'hideNote': U.noteHidden = true; render(); break;
     case 'openJob': U.openJob = true; U.view = 'pulpit'; render(); break;
-    case 'jobPick': U.jobPick = el.dataset.k; U.allLines = false; U.follow = true; render(); break;
-    case 'allLines': U.allLines = !U.allLines; U.follow = true; render(); break;
-    case 'onlyWarn': U.onlyWarn = !U.onlyWarn; render(); break;
-    case 'follow': U.follow = !U.follow; render(); break;
+    case 'jobPick': U.jobPick = el.dataset.k; U.allLines = false; render(); break;
+    case 'allLines': U.allLines = !U.allLines; store.set('baldur-log-wszystko', U.allLines ? '1' : ''); render(); break;
+    case 'onlyWarn': U.onlyWarn = !U.onlyWarn; store.set('baldur-log-bledy', U.onlyWarn ? '1' : ''); render(); break;
+    case 'follow': U.follow = !U.follow; store.set('baldur-log-stoi', U.follow ? '' : '1'); render(); break;
     case 'reboot': { const x = machines().find(m => m.key === el.dataset.k); if (x) { U.modal = { type: 'reboot', m: x }; render(); } break; }
     case 'rebootHost': {
       const t = el.dataset.t, kind = t === S.cfg.Pve ? 'PVE' : t === S.cfg.Pbs ? 'PBS' : 'HOST', s = statusOf(t);
@@ -2587,7 +2606,7 @@ document.addEventListener('click', e => {
     case 'pick': setPick(el.dataset.k, el.dataset.n, el.checked); render(); break;
     case 'pickG': for (const k of el.dataset.ks.split('\u0002')) setPick(k, el.dataset.n, el.checked); render(); break;
     case 'pickClear': U.pick.clear(); U.plan = null; render(); break;
-    case 'install': act('install', { sel: selObj() }).then(() => { U.pick.clear(); U.plan = null; U.jobPick = null; U.allLines = false; U.follow = true; render(); }); break;
+    case 'install': act('install', { sel: selObj() }).then(() => { U.pick.clear(); U.plan = null; render(); }); break;
     case 'log': openLog(el.dataset.v); break;
     case 'logM': U.logM = el.dataset.v; render(); break;
     case 'logWarn': U.logWarn = !U.logWarn; render(); break;
@@ -2638,7 +2657,7 @@ document.addEventListener('click', e => {
     case 'dockSwap': U.dockSel = el.dataset.v; U.jobPick = null; render(); break;
     case 'bkRow': U.bkRow = U.bkRow || {}; U.bkRow[el.dataset.id] = !U.bkRow[el.dataset.id]; render(); break;
     case 'bkVer': U.bkRmBusy = true; render();
-      rawCall('backupVerify', { id: +el.dataset.id, key: el.dataset.v }).then(r => { if (r && r.upid && ['kopie', 'maszyna'].includes(U.view)) bkLogOpen(r.upid, 'Weryfikacja', true); })
+      rawCall('backupVerify', { id: +el.dataset.id, key: el.dataset.v, kind: el.dataset.kind || '' }).then(r => { if (r && r.upid && ['kopie', 'maszyna'].includes(U.view)) bkLogOpen(r.upid, 'Weryfikacja', true); })
         .catch(e => toast(e.message || String(e))).finally(() => { U.bkRmBusy = false; render(); }); break;
     case 'bkSeen': rawCall('backupSeen', { key: el.dataset.k }).catch(e => toast(e.message || String(e))); break;
     case 'bkRm': U.modal = { type: 'bkrm', id: +el.dataset.id, name: el.dataset.name, volid: el.dataset.v, t: +el.dataset.t, size: +el.dataset.s }; render(); break;
@@ -2657,6 +2676,11 @@ document.addEventListener('click', e => {
     case 'pbsReload': U.modal = { type: 'pbsreload' }; render(); break;
     case 'pbsReloadOk': { const b = U.pbs = U.pbs || {}; U.modal = null; b.busy = true; render();
       rawCall('pbsReload', {}).then(() => toast('Usługa kopii przeładowana ✓', true)).catch(e => toast(e.message || String(e))).finally(() => { b.busy = false; pbsLoad(true); }); break; }
+    case 'pbsEd': pbsEdOpen(el.dataset.kind, el.dataset.k); break;
+    case 'pbsEdOn': U.pbsEd.f.on = el.checked; render(); break;
+    case 'pbsEdClose': U.pbsEd = null; render(); break;
+    case 'pbsEdSave': { const e = U.pbsEd; e.busy = true; e.err = ''; render();
+      rawCall('pbsSchedule', { kind: e.kind, key: e.key, data: pbsEdSch(e) }).then(() => { U.pbsEd = null; toast('Harmonogram zapisany ✓', true); pbsLoad(true); }).catch(x => { e.err = x.message || String(x); }).finally(() => { e.busy = false; render(); }); break; }
     case 'pbsRun': { const b = U.pbs = U.pbs || {}, t = el.dataset.t; if (b.busy) break; b.busy = true; render();
       rawCall('pbsRun', { kind: el.dataset.kind, key: el.dataset.k }).then(r => { toast('Zadanie uruchomione ✓', true); if (r && r.upid) bkLogOpen(r.upid, t, true); })
         .catch(e => toast(e.message || String(e))).finally(() => { b.busy = false; pbsLoad(true); }); break; }
@@ -2666,9 +2690,9 @@ document.addEventListener('click', e => {
     case 'bkAdd': { const id = +el.dataset.id, js = U.bk.plan.jobs, j = js.find(x => +x.enabled && bkSel(x) === 'pick') || js.find(x => bkSel(x) !== 'pool') || js[0]; if (j) bkOpen(j.id, id); break; }
     case 'bkClose': U.bkEd = null; render(); break;
     case 'bkReset': U.bkEd.f = JSON.parse(JSON.stringify(U.bkEd.orig)); U.bkEd.err = ''; render(); break;
-    case 'bkSeg': { const f = U.bkEd.f; if (el.dataset.k === 'mode') { f.p.mode = el.dataset.v; if (f.p.mode === 'raw') f.p.raw = schedBuild(Object.assign({}, f.p, { mode: U.bkEd.lastMode || 'daily' })); else U.bkEd.lastMode = f.p.mode; } else { if (f.sel !== el.dataset.v && (f.sel === 'except' || el.dataset.v === 'except')) f.ids = []; f.sel = el.dataset.v; } render(); break; }
-    case 'bkWeek': { const p = U.bkEd.f.p, i = +el.dataset.v; p.weeks = p.weeks.includes(i) ? p.weeks.filter(x => x !== i) : p.weeks.concat(i).sort(); render(); break; }
-    case 'bkDay': { const d = U.bkEd.f.p.days, i = +el.dataset.v; U.bkEd.f.p.days = d.includes(i) ? d.filter(x => x !== i) : d.concat(i).sort(); render(); break; }
+    case 'bkSeg': { const f = edNow().f; if (el.dataset.k === 'mode') { f.p.mode = el.dataset.v; if (f.p.mode === 'raw') f.p.raw = schedBuild(Object.assign({}, f.p, { mode: edNow().lastMode || 'daily' })); else edNow().lastMode = f.p.mode; } else { if (f.sel !== el.dataset.v && (f.sel === 'except' || el.dataset.v === 'except')) f.ids = []; f.sel = el.dataset.v; } render(); break; }
+    case 'bkWeek': { const p = edNow().f.p, i = +el.dataset.v; p.weeks = p.weeks.includes(i) ? p.weeks.filter(x => x !== i) : p.weeks.concat(i).sort(); render(); break; }
+    case 'bkDay': { const d = edNow().f.p.days, i = +el.dataset.v; edNow().f.p.days = d.includes(i) ? d.filter(x => x !== i) : d.concat(i).sort(); render(); break; }
     case 'bkM': { const f = U.bkEd.f, i = +el.dataset.id; f.ids = f.ids.includes(i) ? f.ids.filter(x => x !== i) : f.ids.concat(i); render(); break; }
     case 'bkOn': U.bkEd.f.on = el.checked; render(); break;
     case 'bkSave': { const d = bkDiff(); if (d.lines.length && !d.bad) { U.modal = { type: 'bksave', lines: d.lines, isNew: !U.bkEd.id }; render(); } break; }
@@ -2711,7 +2735,7 @@ document.addEventListener('click', e => {
       const tool = U.toolPlan.tool, keys = U.toolPlan.items.filter(m => toolNeeds(m, tool)).map(m => m.key), skip = {};
       // zaznaczone, ale bez pracy do wykonania: idą do kolejki jako pominięte, z powodem
       for (const m of U.toolPlan.items) if (!toolNeeds(m, tool)) skip[m.key] = m.failed ? 'błąd przy sprawdzeniu: ' + (m.errors[0] || '?') : m.skipped ? m.skipped : (m.note || (tool === 'clean' ? 'pusto' : 'nic do zrobienia')).replace(/\s*✓\s*/g, ' ').trim();
-      act('tool', { tool, keys, skip }).then(() => { U.toolPlan = null; U.jobPick = null; U.allLines = false; U.follow = true; render(); });
+      act('tool', { tool, keys, skip }).then(() => { U.toolPlan = null; render(); });
       break;
     }
     case 'monSort': U.monSort = el.dataset.v; render(); break;
@@ -2724,6 +2748,7 @@ document.addEventListener('click', e => {
       if (a === 'snapshot') { const n = (document.querySelector('[data-act=snapName]') || {}).value || ''; doGuestAct(g, a, n.trim()); U.snapName = ''; break; }
       U.modal = { type: 'gact', g, act: a, snap: el.dataset.s || '', start: true }; render(); break;
     }
+    case 'upUndo': U.modal = { type: 'gact', g: { kind: 'lxc', id: +el.dataset.id, name: el.dataset.name }, act: 'rollback', snap: el.dataset.s, start: true }; render(); break;
     case 'gstart': U.modal.start = el.checked; break;
     case 'gdo': { const m = U.modal; U.modal = null; render(); doGuestAct(m.g, m.act, m.snap, m.start); break; }
     case 'apiHelp': U.apiHelp = !U.apiHelp; render(); break;
@@ -2747,7 +2772,7 @@ document.addEventListener('input', e => {
   const el = e.target, a = el.dataset && el.dataset.act;
   if (a === 'pkgQ') { U.pkgQ = el.value; render(); }
   if (a === 'snapName') U.snapName = el.value;
-  if (a === 'bkf' && U.bkEd) { const f = U.bkEd.f, k = el.dataset.k; if (k === 'time' || k === 'raw') f.p[k] = el.value; else if (k === 'dom') { f.p.domTxt = el.value; f.p.doms = [...new Set((el.value.match(/\d+/g) || []).map(Number).filter(n => n >= 1 && n <= 31))].sort((x, y) => x - y); } else if (k.startsWith('keep-')) f.prune[k] = el.value.replace(/\D/g, '').slice(0, 4); else f[k] = el.value; U.bkEd.err = ''; render(); }
+  if (a === 'bkf' && edNow()) { const f = edNow().f, k = el.dataset.k; if (k === 'time' || k === 'raw') f.p[k] = el.value; else if (k === 'dom') { f.p.domTxt = el.value; f.p.doms = [...new Set((el.value.match(/\d+/g) || []).map(Number).filter(n => n >= 1 && n <= 31))].sort((x, y) => x - y); } else if (k.startsWith('keep-')) f.prune[k] = el.value.replace(/\D/g, '').slice(0, 4); else f[k] = el.value; edNow().err = ''; render(); }
   if (a === 'form') { F()[el.dataset.k] = el.value; render(); }
   if (a === 'spPick') { U.spT = el.value; U.spH = null; render(); }
   if (a === 'palSel') setPal(el.dataset.kind, el.value);
@@ -2773,11 +2798,18 @@ document.addEventListener('input', e => {
   }
 });
 // przewinięcie w górę wyłącza „przewijaj na bieżąco”, przewinięcie na dół – włącza
+// przy szybkim logu odświeżenie zjadałoby początek ruchu, więc kółko w górę wstrzymuje od razu, a przytrzymany pasek albo palec blokuje zjazd na dół
+const inLog = e => e.target.closest && e.target.closest('.term.follow');
+document.addEventListener('wheel', e => { const t = inLog(e); if (t && e.deltaY < 0 && U.follow && t.scrollTop > 0) { U.follow = false; render(); } }, { capture: true, passive: true });
+for (const ev of ['mousedown', 'touchstart']) document.addEventListener(ev, e => { if (inLog(e)) U.logHold = true; }, { capture: true, passive: true });
+for (const ev of ['mouseup', 'touchend', 'touchcancel', 'blur']) window.addEventListener(ev, () => { U.logHold = false; }, true);
 document.addEventListener('scroll', e => {
   const t = e.target;
   if (!t.classList || !t.classList.contains('follow')) return;
-  const atBottom = t.scrollHeight - t.scrollTop - t.clientHeight < 30;
-  if (atBottom !== U.follow) { U.follow = atBottom; render(); }
+  const top = t.scrollTop, was = t._top || 0, left = t.scrollHeight - top - t.clientHeight;
+  t._top = top;
+  // liczy się tylko ruch użytkownika: przewinięcie przez Baldura ma top === was, a nowe linie dochodzą bez ruchu w górę
+  if (top < was && left > 2 && U.follow) { U.follow = false; render(); } else if (top > was && left < 30 && !U.follow) { U.follow = true; render(); }
 }, true);
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (!U.modal && !ctDirty() && !noDirty()) U.ct = U.no = null; // niezapisanych zmian Esc nie wyrzuca
@@ -3014,7 +3046,7 @@ function viewTerminal() {
 }
 
 // mapa dysku: kafelki o polu równym rozmiarowi, kolor = rodzaj danych 
-const DC = [['kopie zapasowe', '#e9b45c', p => /backup|\/dump\/|\.bak$/.test(p)], ['bazy danych', '#e58aa8', p => /postgres|mysql|mariadb|pgdata|sqlite|\.db$|victoria|influx/.test(p)], ['zdjęcia i filmy', '#c79be8', p => /immich|photo|zdj|library|media|movie|film|serial|\.(jpe?g|png|heic|mp4|mkv|mov|avi)$/.test(p)], ['obrazy Dockera', '#7db4ef', (p, t) => t === 'docker' || /\/(docker|containerd)(\/|$)/.test(p)], ['logi', '#ef9a6b', p => /\/log(s)?(\/|$)|\.log|journal/.test(p)], ['pamięć podręczna', '#c9b18c', p => /cache/.test(p)], ['system', '#93a9ad', p => /^\/(usr|lib|lib64|bin|sbin|etc|boot|var\/lib\/(apt|dpkg))(\/|$)/.test(p)], ['programy i pobrane', '#8bc48a', p => /^\/(opt|srv|root|home|mnt|data)(\/|$)|download|torrent/.test(p)], ['inne', '#7fc7c2', () => true]];
+const DC = [['kopie zapasowe', '#e9b45c', p => /backup|\/dump\/|\.bak$|\/\.chunks(\/|$)|\/var\/cache\/pbs/.test(p)], ['bazy danych', '#e58aa8', p => /postgres|mysql|mariadb|pgdata|sqlite|\.db$|victoria|influx/.test(p)], ['zdjęcia i filmy', '#c79be8', p => /immich|photo|zdj|library|media|movie|film|serial|\.(jpe?g|png|heic|mp4|mkv|mov|avi)$/.test(p)], ['obrazy Dockera', '#7db4ef', (p, t) => t === 'docker' || /\/(docker|containerd)(\/|$)/.test(p)], ['logi', '#ef9a6b', p => /\/log(s)?(\/|$)|\.log|journal/.test(p)], ['pamięć podręczna', '#c9b18c', p => /cache/.test(p)], ['system', '#93a9ad', p => /^\/(usr|lib|lib64|bin|sbin|etc|boot|var\/lib\/(apt|dpkg))(\/|$)/.test(p)], ['programy i pobrane', '#8bc48a', p => /^\/(opt|srv|root|home|mnt|data)(\/|$)|download|torrent/.test(p)], ['inne', '#7fc7c2', () => true]];
 const dcat = (p, t) => DC.findIndex(c => c[2](p.toLowerCase(), t));
 const B0 = b => b >= 1073741824 ? (b / 1073741824).toFixed(b >= 10737418240 ? 0 : 1) + ' GiB' : b >= 1048576 ? Math.round(b / 1048576) + ' MiB' : Math.round(b / 1024) + ' KiB';
 function dprep(n, par) {
@@ -3112,7 +3144,7 @@ function ncOpen() {
     const jobs = info.jobs.filter(j => j.vmid && j.enabled !== 0);
     const job = jobs.find(j => /^\d+:\d+$|daily|\*-\*-\*/.test(j.schedule || '')) || jobs.sort((a, b) => b.vmid.split(',').length - a.vmid.split(',').length)[0];
     nc.f = { id: info.nextid || 100, hostname: '', template: deb ? deb.volid : '', storage: st ? st.storage : '', disk: 8, cores: 2, memory: 1024, swap: 512,
-      bridge: br ? br.iface : 'vmbr0', static: true, ip: info.suggestIP ? info.suggestIP + '/' + (info.prefix || 24) : '', gateway: info.gateway || '',
+      bridge: br ? br.iface : 'vmbr0', vlan: '', fw: true, two: false, bridge2: (info.bridges.find(b => !br || b.iface !== br.iface) || br || {}).iface || '', vlan2: '', ip2: '', dns: '', search: '', tags: '', order: '', static: true, ip: info.suggestIP ? info.suggestIP + '/' + (info.prefix || 24) : '', gateway: info.gateway || '',
       unpriv: true, nesting: true, onboot: true, start: true, update: true, ohmyzsh: true, job: job ? job.id : '', keys: info.keys || '' };
     render();
     if (info.suggestIP) ncCheckIP();
@@ -3158,6 +3190,10 @@ function ncProblems(f, info) {
   else if (info.names.includes(f.hostname)) p.push('taka nazwa już jest');
   if (f.static && !/^(\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/.test(f.ip)) p.push('adres w postaci 192.168.50.180/24');
   if (f.static && info.usedIPs.includes(f.ip.split('/')[0])) p.push('ten adres ma już inny kontener');
+  if (f.vlan && !(+f.vlan >= 1 && +f.vlan <= 4094 && +f.vlan % 1 === 0)) p.push('VLAN ID: 1–4094 albo puste');
+  if (f.two && f.vlan2 && !(+f.vlan2 >= 1 && +f.vlan2 <= 4094)) p.push('VLAN ID: 1–4094 albo puste');
+  if (f.two && !/^(dhcp|\d{1,3}(\.\d{1,3}){3}\/\d{1,2})$/i.test(f.ip2.trim())) p.push('druga karta: adres a.b.c.d/24 albo dhcp');
+  if (f.two && info.usedIPs.includes(f.ip2.split('/')[0])) p.push('ten adres ma już inny kontener');
   if (!f.template) p.push('brak szablonu – pobierz go w Proxmoxie (local → CT Templates)');
   const r = ncRcp();
   if (r) {
@@ -3178,13 +3214,13 @@ function viewNowy() {
   if (nc.loading) return head + `<div class="card empty">${spin} pobieram szablony, magazyny i mosty…</div>`;
   if (!nc.f) return head + `<div class="banner badb">${esc(nc.err || 'nie udało się')}</div>`;
   const f = nc.f, info = nc.info, b = busy();
-  const num = (k, lbl, unit, min, max) => `<div class="field"><label for="nc-${k}">${lbl}</label><div class="row" style="gap:6px;flex-wrap:nowrap"><input id="nc-${k}" class="inp mono" type="number" min="${min}" max="${max}" data-act="ncf" data-k="${k}" value="${esc(f[k])}" style="width:100%">${unit ? `<span class="mut">${unit}</span>` : ''}</div></div>`;
+  const num = (k, lbl, unit, min, max, ph) => `<div class="field"><label for="nc-${k}">${lbl}</label><div class="row" style="gap:6px;flex-wrap:nowrap"><input id="nc-${k}" class="inp mono" type="number" min="${min}" max="${max}" data-act="ncf" data-k="${k}" value="${esc(f[k])}" placeholder="${esc(ph || '')}" style="width:100%">${unit ? `<span class="mut">${unit}</span>` : ''}</div></div>`;
   const txt = (k, lbl, ph, hint) => `<div class="field"><label for="nc-${k}">${lbl}</label><input id="nc-${k}" class="inp mono" data-act="ncf" data-k="${k}" value="${esc(f[k])}" placeholder="${esc(ph || '')}">${hint ? `<small>${hint}</small>` : ''}</div>`;
   const sel = (k, lbl, opts, hint) => `<div class="field"><label for="nc-${k}">${lbl}</label><select id="nc-${k}" class="inp" data-act="ncf" data-k="${k}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(f[k]) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>${hint ? `<small>${hint}</small>` : ''}</div>`;
   const chk = (k, t) => `<label class="switch"><input type="checkbox" data-act="ncc" data-k="${k}" ${f[k] ? 'checked' : ''}> ${t}</label>`;
   const gib = n => (n / 1073741824).toFixed(0) + ' GB';
   const ips = nc.ipState;
-  const ipNote = !f.static ? '' : ips && ips.ip === f.ip.split('/')[0] ? (ips.busy ? spin + ' sprawdzam…' : ips.err ? `<span class="bad">${esc(ips.err)}</span>` : ips.taken ? '<span class="bad">zajęty – coś w sieci odpowiada na ten adres</span>' : '<span class="ok">wolny (nic nie odpowiada na ping ani ARP)</span>') : 'zajęte przez kontenery: ' + esc(info.usedIPs.join(', ') || 'brak');
+  const ipNote = !f.static ? '' : ips && ips.ip === f.ip.split('/')[0] ? (ips.busy ? spin + ' sprawdzam…' : ips.err ? `<span class="bad">${esc(ips.err)}</span>` : ips.taken ? '<span class="bad">zajęty – coś w sieci odpowiada na ten adres</span>' : f.vlan ? `<span class="sec">nic nie odpowiada, ale z hosta VLAN ${esc(f.vlan)} może nie być widoczny</span>` : '<span class="ok">wolny (nic nie odpowiada na ping ani ARP)</span>') : 'zajęte przez kontenery: ' + esc(info.usedIPs.join(', ') || 'brak');
   const prob = ncProblems(f, info);
   const job = info.jobs.find(j => j.id === f.job);
   const rcp = ncRcp(), tile = (id, ic, col, name, desc) => `<button class="rcp ${(f.recipe || '') === id ? 'on' : ''}" data-act="ncRcp" data-v="${id}" data-key="r${id}" aria-pressed="${(f.recipe || '') === id}"><span class="tico sm" style="--tc:${col}">${I(ic, 's')}</span><span><b ${id ? 'data-nt' : ''}>${esc(name)}</b><small>${esc(desc)}</small></span></button>`;
@@ -3196,6 +3232,7 @@ function viewNowy() {
       ${num('id', 'Numer (VMID)', '', 100, 999999999)}
       ${txt('hostname', 'Nazwa (hostname)', 'np. falun', 'małe litery, cyfry, myślniki')}
       ${sel('template', 'Szablon', info.templates.map(t => [t.volid, t.volid.replace(/^.*vztmpl\//, '').replace(/\.tar\.\w+$/, '')]), info.templates.length ? 'pobrane w Proxmoxie' : 'brak pobranych szablonów')}
+      ${txt('tags', 'Tagi', 'np. prod web', 'rozdzielone spacją')}
     </div></section>
     <section class="card col"><div class="lab">Zasoby</div><div class="form">
       ${num('cores', 'Rdzenie', '', 1, 128)}${num('memory', 'RAM', 'MB', 64, 1048576)}${num('swap', 'Swap', 'MB', 0, 1048576)}${num('disk', 'Dysk', 'GB', 1, 8192)}
@@ -3203,14 +3240,21 @@ function viewNowy() {
     </div></section>
     <section class="card col"><div class="lab">Sieć</div><div class="form">
       ${sel('bridge', 'Most', info.bridges.map(x => [x.iface, x.iface + (x.cidr ? ' · ' + x.cidr : '') + (x.comments ? ' · ' + x.comments.trim() : '')]))}
+      ${num('vlan', 'VLAN ID', '', 1, 4094, 'brak')}
       <div class="field"><label>Adres</label><div class="seg" style="margin:0;align-self:flex-start"><button class="${f.static ? 'on' : ''}" data-act="ncStatic" data-v="1">statyczny</button><button class="${f.static ? '' : 'on'}" data-act="ncStatic" data-v="0">DHCP</button></div></div>
       ${f.static ? `<div class="field"><label for="nc-ip">IP / maska</label><div class="row" style="gap:6px;flex-wrap:nowrap"><input id="nc-ip" class="inp mono" data-act="ncf" data-k="ip" value="${esc(f.ip)}" placeholder="192.168.50.180/24" style="width:100%"><button class="btn sm" data-act="ncIP" ${ips && ips.busy ? 'disabled' : ''}>Sprawdź</button></div><small data-keep>${ipNote}</small></div>
       ${txt('gateway', 'Brama', 'np. 192.168.50.100', info.gateway ? 'z mostu ' + esc(f.bridge) : '')}` : ''}
-    </div></section>
+      ${txt('dns', 'Serwery DNS', 'jak host', 'adresy IP rozdzielone spacją')}
+      ${txt('search', 'Domena wyszukiwania', 'jak host')}
+    </div>
+      <div class="row" style="gap:6px 22px">${chk('fw', 'zapora Proxmoxa')}${chk('two', 'druga karta sieciowa')}</div>
+      ${f.two ? `<div class="form">${sel('bridge2', 'Most', info.bridges.map(x => [x.iface, x.iface + (x.comments ? ' · ' + x.comments.trim() : '')]))}${num('vlan2', 'VLAN ID', '', 1, 4094, 'brak')}${txt('ip2', 'IP / maska', 'dhcp', 'bez bramy – ma ją tylko pierwsza karta')}</div>` : ''}
+    </section>
     <section class="card col"><div class="lab">Opcje</div>
       <div class="row" style="gap:6px 22px">${chk('unpriv', 'nieuprzywilejowany')}${chk('nesting', 'nesting (Docker w środku)')}${chk('onboot', 'start z hostem')}${chk('start', 'uruchom po utworzeniu')}</div>
       <div class="row" style="gap:6px 22px">${chk('update', 'od razu aktualizacja pakietów')}${chk('ohmyzsh', 'Oh My Zsh dla roota')}</div>
       ${sel('job', 'Zadanie backupu', [['', 'nie dopisuj']].concat(info.jobs.filter(j => j.vmid).map(j => [j.id, `${j.schedule} → ${j.storage} · teraz: ${j.vmid}`])), job ? 'numer kontenera zostanie dopisany do listy maszyn tego zadania' : '')}
+      ${f.onboot ? num('order', 'Kolejność startu', '', 0, 86400, 'dowolnie') : ''}
       ${!f.start && (f.update || f.ohmyzsh) ? '<div class="sec" style="font-size:12.5px">aktualizacja i Oh My Zsh wymagają uruchomienia</div>' : ''}
     </section>
     <section class="card col"><div class="lab">Klucze SSH roota</div>
@@ -3223,13 +3267,13 @@ function viewNowy() {
       <div class="row" style="gap:6px 22px">${rcp.id === 'ntfy' ? chk('notify', 'ustaw jako kanał powiadomień Baldura') : ''}${chk('addSvc', 'dodaj do adresów usług')}</div>` : ''}
     </section>` : ''}
     </div>
-    <section class="card row" style="gap:10px">${prob.length ? `<span class="sec" style="font-size:13px">${prob.map(esc).join(' · ')}</span>` : `<span class="mut" style="font-size:13px">CT ${esc(f.id)} <b>${esc(f.hostname)}</b> · ${f.cores} rdz. · ${f.memory} MB · ${f.disk} GB na ${esc(f.storage)} · ${f.static ? esc(f.ip) : 'DHCP'} na ${esc(f.bridge)}</span>`}<div class="grow"></div>
+    <section class="card row" style="gap:10px">${prob.length ? `<span class="sec" style="font-size:13px">${prob.map(esc).join(' · ')}</span>` : `<span class="mut" style="font-size:13px">CT ${esc(f.id)} <b>${esc(f.hostname)}</b> · ${f.cores} rdz. · ${f.memory} MB · ${f.disk} GB na ${esc(f.storage)} · ${f.static ? esc(f.ip) : 'DHCP'} na ${esc(f.bridge)}${f.vlan ? ` · VLAN ${esc(f.vlan)}` : ''}${f.two ? ` · ${esc(f.ip2 || '?')} na ${esc(f.bridge2)}${f.vlan2 ? ` · VLAN ${esc(f.vlan2)}` : ''}` : ''}</span>`}<div class="grow"></div>
       <button class="btn go" data-act="ncCreate" ${prob.length || b ? 'disabled' : ''}>${I('box')}${rcp ? 'Utwórz i zainstaluj' : 'Utwórz kontener'}</button></section>`;
 }
 function ncCreate() {
   const f = U.nc.f;
   const ct = { id: +f.id, hostname: f.hostname, template: f.template, storage: f.storage, disk: +f.disk, cores: +f.cores, memory: +f.memory, swap: +f.swap,
-    bridge: f.bridge, ip: f.static ? f.ip : 'dhcp', gateway: f.static ? f.gateway : '', unpriv: f.unpriv, nesting: f.nesting, onboot: f.onboot, start: f.start,
+    vlan: vlanN(f.vlan), noFw: !f.fw, net2: f.two ? { bridge: f.bridge2, vlan: vlanN(f.vlan2), ip: f.ip2 } : null, nameserver: f.dns, searchdomain: f.search, tags: f.tags, order: String(f.order), bridge: f.bridge, ip: f.static ? f.ip : 'dhcp', gateway: f.static ? f.gateway : '', unpriv: f.unpriv, nesting: f.nesting, onboot: f.onboot, start: f.start,
     update: f.start && f.update, ohmyzsh: f.start && f.ohmyzsh, job: f.job, keys: f.keys };
   const r = ncRcp();
   if (r) { ct.start = true; ct.update = f.update; ct.ohmyzsh = f.ohmyzsh; ct.recipe = { id: r.id, port: +f.port || 0, public: f.pub || '', admin: f.admin || '', notify: r.id === 'ntfy' && !!f.notify, addSvc: !!(r.port && f.addSvc) }; }
@@ -3350,9 +3394,15 @@ function bkLimit(jobs) {
   return best || BK_STALE;
 }
 // kopie jednej maszyny (karta maszyny i rozwinięty wiersz na ekranie Kopie)
+// kopie, które serwer kopii umie sprawdzić; sprawdzona nie ma przycisku, nieudana ma, żeby dało się powtórzyć
+const bkCanVer = x => !!S.cfg.Pbs && !isView() && /T[\d:]+Z$/.test(x.volid);
+function bkVerAll(list, id) { // „Zweryfikuj pozostałe” – wszystkie jeszcze nie sprawdzone kopie maszyny w jednym zadaniu
+  const l = list.filter(x => bkCanVer(x) && !(x.verified || (x.verification || {}).state)), v = l.length ? l[0].volid : '', st = x => x.volid.split(':')[0];
+  return l.length > 1 ? `<button class="btn sm" data-act="bkVer" data-kind="all" data-id="${esc(id)}" data-v="${esc(v)}" ${U.bkRmBusy ? 'disabled' : ''}>${I('shield', 's')}<span>Zweryfikuj niesprawdzone (${l.filter(x => st(x) === st(l[0])).length})</span></button>` : '';
+}
 function bkCopyRows(list, id, name) {
   const at = `data-id="${esc(id)}" data-name="${esc(name || '')}"`, dis = U.bkRmBusy ? 'disabled' : '';
-  return `<div class="lgrid bkcopies">${list.map(x => `<div class="lrow" data-key="b${esc(x.volid)}"><span>${new Date(x.ctime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}</span><span class="mono mut" style="text-align:right">${gbFmt(x.size || 0)}</span><span class="row" style="gap:6px;flex-wrap:nowrap">${x.verified === 'ok' ? `<span class="pill ok" title="zweryfikowany" aria-label="zweryfikowany">${I('check')}</span>` : x.verified ? `<span class="pill bad" title="błąd weryfikacji" aria-label="błąd weryfikacji">${I('x')}</span>` : ''}${x.protected ? `<span class="pill acc" title="chroniony" aria-label="chroniony">${I('lock')}</span>` : ''}</span><span class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(x.notes || '')}">${esc(x.notes || '')}</span><span class="row" style="gap:6px;flex-wrap:nowrap;justify-content:flex-end">${S.cfg.Pbs && /T[\d:]+Z$/.test(x.volid) ? `<button class="btn sm ico" data-act="bkVer" ${at} data-v="${esc(x.volid)}" title="Zweryfikuj" aria-label="Zweryfikuj" ${dis}>${I('shield', 's')}</button>` : ''}${x.protected ? `<span class="btn sm ico" style="visibility:hidden" aria-hidden="true">${I('trash', 's')}</span>` : `<button class="btn sm ico danger" title="Usuń" aria-label="Usuń" data-act="bkRm" ${at} data-v="${esc(x.volid)}" data-t="${x.ctime}" data-s="${x.size || 0}" ${dis}>${I('trash', 's')}</button>`}</span></div>`).join('')}</div>`;
+  return `<div class="lgrid bkcopies">${list.map(x => `<div class="lrow" data-key="b${esc(x.volid)}"><span>${new Date(x.ctime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}</span><span class="mono mut" style="text-align:right">${gbFmt(x.size || 0)}</span><span class="row" style="gap:6px;flex-wrap:nowrap">${x.verified === 'ok' ? `<span class="pill ok" title="zweryfikowany" aria-label="zweryfikowany">${I('check')}</span>` : x.verified ? `<span class="pill bad" title="błąd weryfikacji" aria-label="błąd weryfikacji">${I('x')}</span>` : ''}${x.protected ? `<span class="pill acc" title="chroniony" aria-label="chroniony">${I('lock')}</span>` : ''}</span><span class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(x.notes || '')}">${esc(x.notes || '')}</span><span class="row" style="gap:6px;flex-wrap:nowrap;justify-content:flex-end">${bkCanVer(x) && x.verified !== 'ok' ? `<button class="btn sm ico" data-act="bkVer" ${at} data-v="${esc(x.volid)}" title="Zweryfikuj" aria-label="Zweryfikuj" ${dis}>${I('shield', 's')}</button>` : ''}${x.protected ? `<span class="btn sm ico" style="visibility:hidden" aria-hidden="true">${I('trash', 's')}</span>` : `<button class="btn sm ico danger" title="Usuń" aria-label="Usuń" data-act="bkRm" ${at} data-v="${esc(x.volid)}" data-t="${x.ctime}" data-s="${x.size || 0}" ${dis}>${I('trash', 's')}</button>`}</span></div>`).join('')}</div>`;
 }
 const bkMach = () => ((U.bk && U.bk.plan && U.bk.plan.res) || []).filter(x => !+x.template && +x.vmid).sort((a, b) => a.vmid - b.vmid);
 function bkLoad(quiet) {
@@ -3401,7 +3451,7 @@ function viewKopie() {
       <td style="white-space:normal">${!cp ? wait : !c ? '<span class="bad">brak kopii</span>' : `<span class="${st === 'stale' ? 'sec' : ''}" title="${esc(new Date(c.last * 1000).toLocaleString('pl-PL'))}">${whenHTML(c.last)}</span> ${st === 'stale' ? '<span class="pill sec" title="Od ostatniej kopii minęło więcej, niż wynika z harmonogramu tej maszyny.">spóźniona</span>' : ver}`}</td>
       <td class="mono">${c ? fmtBytes(c.size) : '–'}</td><td class="mono">${c ? c.count : cp ? 0 : ''}</td>
       <td style="white-space:normal">${nb.has(id) || !mine.length ? '<span class="pill bad">w żadnym zadaniu</span>' : schedHTML(mine[0].schedule) + (mine.length > 1 ? ` <span class="mut" data-nt>+${mine.length - 1}</span>` : '')}</td>
-      <td style="text-align:right">${nb.has(id) && jobs.length ? `<button class="btn sm" data-act="bkAdd" data-id="${id}">Dodaj do zadania…</button>` : `<button class="btn sm" data-act="bkOne" data-id="${id}" data-kind="${esc(m.type)}" data-name="${esc(m.name || '')}" ${b.busy || running ? 'disabled' : ''} ${running ? 'title="Trwa kopia – poczekaj, aż się skończy."' : ''}>Zrób kopię</button>`}</td></tr>${op ? `<tr class="rowdet bkdet" data-key="md${id}"><td colspan="7">${bkCopyRows(c.list, id, m.name)}</td></tr>` : ''}`; };
+      <td style="text-align:right">${nb.has(id) && jobs.length ? `<button class="btn sm" data-act="bkAdd" data-id="${id}">Dodaj do zadania…</button>` : `<button class="btn sm" data-act="bkOne" data-id="${id}" data-kind="${esc(m.type)}" data-name="${esc(m.name || '')}" ${b.busy || running ? 'disabled' : ''} ${running ? 'title="Trwa kopia – poczekaj, aż się skończy."' : ''}>Zrób kopię</button>`}</td></tr>${op ? `<tr class="rowdet bkdet" data-key="md${id}"><td colspan="7">${(v => v ? `<div class="row" style="justify-content:flex-end;margin-bottom:8px">${v}</div>` : '')(bkVerAll(c.list, id))}${bkCopyRows(c.list, id, m.name)}</td></tr>` : ''}`; };
   const trow = x => { const run = !x.endtime, ok = /^OK/.test(x.status || ''), m = ms.find(y => String(y.vmid) === String(x.id)), s = x.endtime - x.starttime;
     return `<tr data-key="t${x.starttime}${esc(x.id || '')}"><td>${run ? `<span class="pill acc">${spin}trwa</span>` : ok ? `<span class="pill ok">${I('check')}OK</span>` : /interrupted/.test(x.status || '') ? '<span class="pill ghost">przerwana</span>' : '<span class="pill bad">błąd</span>'}</td><td><b>${x.id && !/,/.test(x.id) ? `<span data-nt>${esc(m ? m.name : x.id)}</span>${m ? '' : ' <span class="mut" style="font-weight:400">(usunięta)</span>'}` : '<span>zadanie kopii</span>'}</b></td><td>${whenHTML(+x.starttime)}</td><td class="mono" data-nt>${run ? '' : s < 90 ? Math.max(1, s) + ' s' : Math.round(s / 60) + ' min'}</td><td style="text-align:right">${x.upid ? `<button class="btn sm" data-act="bkLog" data-upid="${esc(x.upid)}" data-t="${esc(x.id && !/,/.test(x.id) ? (m ? m.name : x.id) : '')}">Log</button>` : ''}</td></tr>`; };
   const attn = Math.max(att, w.pve || 0);
@@ -3477,11 +3527,14 @@ function viewPbs(tabs) {
     return `<tr data-key="${esc(j.kind + (j.id || j.store))}"><td>${!st ? '<span class="pill ghost">–</span>' : ok ? `<span class="pill ok">${I('check')}OK</span>` : '<span class="pill bad">błąd</span>'}</td><td><b>${jname(j)}</b></td><td><span class="pill ghost" data-nt>${esc(j.store || '')}</span></td>
       <td>${j.schedule ? schedHTML(j.schedule) : '<span class="mut">ręcznie</span>'}</td><td style="white-space:normal">${end ? whenHTML(end) : '<span class="mut">jeszcze nie było</span>'}${st && !ok ? ` <span class="bad" title="${esc(st)}">· ${pbsErr(st)}</span>` : ''}</td>
       <td class="mut">${+j['next-run'] ? whenHTML(+j['next-run']) : ''}</td><td style="text-align:right;white-space:nowrap">${j['last-run-upid'] ? `<button class="btn sm" data-act="pbsLog" data-upid="${esc(j['last-run-upid'])}" data-t="${esc(PBS_KIND[j.kind] || '')}">Log</button>` : ''}
+        <button class="btn sm" data-act="pbsEd" data-kind="${esc(j.kind)}" data-k="${esc(j.kind === 'gc' ? j.store : j.id || '')}">Edytuj…</button>
         <button class="btn sm start" data-act="pbsRun" data-kind="${esc(j.kind)}" data-k="${esc(j.kind === 'gc' ? j.store : j.id || '')}" data-t="${esc(PBS_KIND[j.kind] || '')}" ${b.busy || jrun(j) ? 'disabled' : ''} title="${jrun(j) ? 'To zadanie właśnie trwa.' : 'Uruchom teraz'}">${I('play', 's')}Uruchom</button></td></tr>`; };
   const left = s => { const d = +s['estimated-full-date'] ? Math.floor((s['estimated-full-date'] - now) / 86400) : null;
     return d == null || d < 0 ? '<span class="mut">–</span>' : d > 730 ? '<span>ponad 2 lata</span>' : d > 60 ? `<span data-nt>${Math.round(d / 30)}</span> <span>mies.</span>` : `<span class="${d < 30 ? 'sec' : ''}"><span data-nt>${d}</span> <span>dni</span></span>`; };
   const srow = s => `<tr data-key="s${esc(s.store)}"><td><b data-nt>${esc(s.store)}</b></td>${s.error ? `<td colspan="3" class="bad" data-nt>${esc(s.error)}</td>` : `<td>${+s.total ? bar(s.used / s.total) : ''}</td><td class="mono" data-nt>${+s.total ? `${tb(s.used)} / ${tb(s.total)}` : tb(+s.used || 0)}</td><td>${+s.total ? left(s) : '<span class="mut">bez limitu</span>'}</td>`}</tr>`;
-  const tname = t => { const id = String(t.worker_id || ''), what = t.worker_type === 'backup' ? id.replace(/^[^:]*:/, '') : id.split(':')[0];
+  const tname = t => { const id = String(t.worker_id || ''), g = id.match(/(?:^|[:/])((?:ct|vm|host)\/[^/:]+)(?:\/([0-9A-Fa-f]{8})$)?/); // sprawdzenie jednej kopii ma na końcu jej czas szesnastkowo
+    const x = g && g[2] ? new Date(parseInt(g[2], 16) * 1000) : null, two = n => String(n).padStart(2, '0');
+    const what = g ? g[1] + (x ? ` · ${two(x.getDate())}.${two(x.getMonth() + 1)} ${two(x.getHours())}:${two(x.getMinutes())}` : '') : id.split(':')[0];
     return `<span>${PBS_TASK[t.worker_type] || `<span data-nt>${esc(t.worker_type || '?')}</span>`}</span>${what ? ` <span class="mut" style="font-weight:400" data-nt>· ${esc(what)}</span>` : ''}`; };
   const trow = (t, i) => { const run = !t.endtime, ok = pbsOK(t.status), d = t.endtime - t.starttime;
     return `<tr data-key="t${i}"><td>${run ? `<span class="pill acc">${spin}trwa</span>` : ok ? `<span class="pill ok">${I('check')}OK</span>` : `<span class="pill bad" title="${esc(t.status || '')}">błąd</span>`}</td><td><b>${tname(t)}</b></td><td>${whenHTML(+t.starttime)}</td><td class="mono" data-nt>${run ? '' : d < 90 ? Math.max(1, d) + ' s' : Math.round(d / 60) + ' min'}</td>
@@ -3567,6 +3620,36 @@ function bkDiff() {
   if (job.sel && job.sel !== 'all' && !f.ids.length) bad = f.sel === 'pick' ? 'Wybierz co najmniej jedną maszynę.' : 'Wybierz maszyny do pominięcia albo „Wszystkie”.';
   return { job, lines, bad };
 }
+const edNow = () => U.pbsEd || U.bkEd; // otwarte okno z harmonogramem
+// wybór godzin i dni (zadanie kopii w Proxmoxie i zadania serwera kopii)
+function schedEditor(p) {
+  const seg = (v, t) => `<button class="${p.mode === v ? 'on' : ''}" data-act="bkSeg" data-k="mode" data-v="${v}">${t}</button>`, nxt = schedNext(p, 2);
+  return `<div class="seg" style="align-self:flex-start;flex-wrap:wrap">${seg('daily', 'Codziennie')}${seg('days', 'Wybrane dni')}${seg('month', 'Dni miesiąca')}${seg('nth', 'Tygodnie miesiąca')}${seg('raw', 'Własny zapis')}</div>
+      ${p.mode === 'raw' ? `<div class="field"><label for="bk-raw">Zapis jak w Proxmoxie</label><input id="bk-raw" class="inp mono" data-act="bkf" data-k="raw" value="${esc(p.raw)}" placeholder="mon..fri 02:30" autocomplete="off" spellcheck="false"><small>np. 01:30 · sun 03:30 · mon..fri 02:00 · *-*-01 04:00</small></div>`
+      : `${p.mode === 'nth' ? `<div class="row" style="gap:8px"><span style="font-size:13.5px">który</span><div class="chips">${[0, 1, 2, 3, 4].map(w => `<button class="pill ${p.weeks.includes(w) ? 'acc' : 'ghost'} big" data-act="bkWeek" data-v="${w}" data-nt>${w + 1}.</button>`).join('')}</div><span data-hint="here">1. to dni 1–7 miesiąca, 2. to 8–14 i tak dalej. Piąty zdarza się tylko w niektórych miesiącach.</span></div>` : ''}
+      ${p.mode === 'days' || p.mode === 'nth' ? `<div class="chips">${DOWPL.map((n, i) => `<button class="pill ${p.days.includes(i) ? 'acc' : 'ghost'} big" data-act="bkDay" data-v="${i}">${n}</button>`).join('')}</div>` : ''}
+      <div class="row" style="gap:10px">${p.mode === 'month' ? `<label for="bk-dom" style="font-size:13.5px">dnia</label><input id="bk-dom" class="inp mono" data-act="bkf" data-k="dom" value="${esc(p.domTxt != null ? p.domTxt : p.doms.join(', '))}" placeholder="1, 15" autocomplete="off" style="width:120px">` : ''}<label for="bk-time" style="font-size:13.5px">o godzinie</label><input id="bk-time" class="inp mono" data-act="bkf" data-k="time" value="${esc(p.time)}" placeholder="GG:MM" inputmode="numeric" maxlength="5" autocomplete="off" style="width:84px;text-align:center" aria-label="Godzina (GG:MM)">
+        ${nxt.length ? `<span class="mut" style="font-size:12.5px"><span>następne:</span> ${nxt.map(x => whenHTML(x / 1000)).join(', ')}</span>` : ''}</div>
+      `}`;
+}
+const schedBad = p => p.mode === 'raw' ? !p.raw.trim() : !hm(p.time) || ((p.mode === 'days' || p.mode === 'nth') && !p.days.length) || (p.mode === 'month' && !p.doms.length) || (p.mode === 'nth' && !p.weeks.length);
+// harmonogram zadania na serwerze kopii
+const pbsEdSch = e => e.f.on ? schedBuild(e.f.p) : '';
+function pbsEdOpen(kind, key) {
+  const j = ((U.pbs && U.pbs.info && U.pbs.info.jobs) || []).find(x => x.kind === kind && (kind === 'gc' ? x.store : x.id) === key);
+  if (j) { U.pbsEd = { kind, key, store: j.store, old: j.schedule || '', f: { on: !!j.schedule, p: schedParse(j.schedule || '03:00') }, err: '' }; render(); }
+}
+function pbsEdWin() {
+  const e = U.pbsEd;
+  if (!e || U.view !== 'kopie') return '';
+  const now = pbsEdSch(e), bad = e.f.on && schedBad(e.f.p), same = now === e.old || (e.f.on && e.old && now === schedBuild(schedParse(e.old)));
+  const txt = x => x ? schedHTML(x) : '<span>tylko ręcznie</span>';
+  return `<div class="modal-bg" data-key="pbsed"><section class="modal" role="dialog" aria-modal="true" aria-label="Harmonogram" style="max-width:640px;width:100%"><div class="row"><h2 style="margin:0"><span>${PBS_KIND[e.kind]}</span> <span class="mut" style="font-weight:400;font-size:14px" data-nt>· ${esc(e.store || '')}</span></h2><div class="grow"></div><button class="btn sm ico" data-act="pbsEdClose" aria-label="Zamknij" title="Zamknij">${I('x', 's')}</button></div>
+    <label class="switch"><input type="checkbox" data-act="pbsEdOn" ${e.f.on ? 'checked' : ''}> uruchamiaj według harmonogramu</label>
+    ${e.f.on ? `<div class="col" style="gap:10px">${schedEditor(e.f.p)}</div>` : ''}
+    ${e.err ? `<div class="banner badb">${esc(e.err)}</div>` : ''}
+    <div class="row"><span class="${bad ? 'sec' : 'mut'}" style="font-size:12.5px;white-space:normal">${bad ? 'Podaj godzinę i dni.' : same ? 'Bez zmian.' : `${txt(e.old)} → ${txt(now)}`}</span><div class="grow"></div><button class="btn" data-act="pbsEdClose">Anuluj</button><button class="btn go" data-act="pbsEdSave" ${bad || same || e.busy ? 'disabled' : ''}>${e.busy ? spin : I('check')}Zapisz</button></div></section></div>`;
+}
 function bkWin() {
   const e = U.bkEd;
   if (!e || U.view !== 'kopie') return '';
@@ -3575,13 +3658,7 @@ function bkWin() {
   const nxt = schedNext(p, 2), grp = (ic, col, title, body, hint) => `<div class="ctgrp"><div class="row" style="gap:8px"><span class="tico sm" style="--tc:${col}">${I(ic, 's')}</span><b>${title}</b>${hint ? `<span data-hint="here">${hint}</span>` : ''}</div>${body}</div>`;
   const opt = (cur, l) => l.map(([v, t]) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${t}</option>`).join('');
   const body = `<div class="ctgrid bked">
-    ${grp('play', '#6FA8E8', 'Kiedy', `<div class="seg" style="align-self:flex-start;flex-wrap:wrap">${seg('mode', 'daily', 'Codziennie')}${seg('mode', 'days', 'Wybrane dni')}${seg('mode', 'month', 'Dni miesiąca')}${seg('mode', 'nth', 'Tygodnie miesiąca')}${seg('mode', 'raw', 'Własny zapis')}</div>
-      ${p.mode === 'raw' ? `<div class="field"><label for="bk-raw">Zapis jak w Proxmoxie</label><input id="bk-raw" class="inp mono" data-act="bkf" data-k="raw" value="${esc(p.raw)}" placeholder="mon..fri 02:30" autocomplete="off" spellcheck="false"><small>np. 01:30 · sun 03:30 · mon..fri 02:00 · *-*-01 04:00</small></div>`
-      : `${p.mode === 'nth' ? `<div class="row" style="gap:8px"><span style="font-size:13.5px">który</span><div class="chips">${[0, 1, 2, 3, 4].map(w => `<button class="pill ${p.weeks.includes(w) ? 'acc' : 'ghost'} big" data-act="bkWeek" data-v="${w}" data-nt>${w + 1}.</button>`).join('')}</div><span data-hint="here">1. to dni 1–7 miesiąca, 2. to 8–14 i tak dalej. Piąty zdarza się tylko w niektórych miesiącach.</span></div>` : ''}
-      ${p.mode === 'days' || p.mode === 'nth' ? `<div class="chips">${DOWPL.map((n, i) => `<button class="pill ${p.days.includes(i) ? 'acc' : 'ghost'} big" data-act="bkDay" data-v="${i}">${n}</button>`).join('')}</div>` : ''}
-      <div class="row" style="gap:10px">${p.mode === 'month' ? `<label for="bk-dom" style="font-size:13.5px">dnia</label><input id="bk-dom" class="inp mono" data-act="bkf" data-k="dom" value="${esc(p.domTxt != null ? p.domTxt : p.doms.join(', '))}" placeholder="1, 15" autocomplete="off" style="width:120px">` : ''}<label for="bk-time" style="font-size:13.5px">o godzinie</label><input id="bk-time" class="inp mono" data-act="bkf" data-k="time" value="${esc(p.time)}" placeholder="GG:MM" inputmode="numeric" maxlength="5" autocomplete="off" style="width:84px;text-align:center" aria-label="Godzina (GG:MM)">
-        ${nxt.length ? `<span class="mut" style="font-size:12.5px"><span>następne:</span> ${nxt.map(x => whenHTML(x / 1000)).join(', ')}</span>` : ''}</div>
-      `}`)}
+    ${grp('play', '#6FA8E8', 'Kiedy', schedEditor(p))}
     ${grp('box', '#7AD8A6', 'Co', f.sel === 'pool' ? `<div class="mut" style="font-size:13px"><span>Zadanie obejmuje pulę</span> <b data-nt>${esc(e.job.pool)}</b> – <span>skład puli zmienisz w Proxmoxie.</span></div>`
       : `<div class="seg" style="align-self:flex-start;flex-wrap:wrap">${seg('sel', 'pick', 'Wybrane maszyny')}${seg('sel', 'all', 'Wszystkie')}${seg('sel', 'except', 'Wszystkie poza…')}</div>
       ${f.sel === 'all' ? '' : `<div class="chips">${ms.map(m => { const on = f.ids.includes(+m.vmid); return `<button class="pill ${on ? (f.sel === 'except' ? 'bad' : 'acc') : 'ghost'} big" data-act="bkM" data-id="${m.vmid}">${on ? I(f.sel === 'except' ? 'x' : 'check') : ''}<span class="mono" style="font-size:10.5px;opacity:.8">${m.type === 'qemu' ? 'VM' : 'CT'} ${m.vmid}</span><span data-nt>${esc(m.name || '')}</span></button>`; }).join('')}</div>`}`)}

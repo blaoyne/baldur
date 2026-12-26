@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -26,6 +27,12 @@ func demoPBS(cmd string, out func(string)) {
 	}
 	if strings.Contains(cmd, "systemctl reload") {
 		demoStale = false
+		return
+	}
+	if strings.Contains(cmd, "proxmox-backup-manager") && strings.Contains(cmd, "update") {
+		if m := reDemoSch.FindStringSubmatch(cmd); m != nil {
+			demoSch[m[1]] = strings.Trim(strings.ReplaceAll(m[2], `'\''`, ""), "'")
+		}
 		return
 	}
 	if strings.Contains(cmd, "api create") {
@@ -62,7 +69,7 @@ func demoPBS(cmd string, out func(string)) {
 	sec("sync", []map[string]any{{"id": "s-bf81b544-df7b", "store": "nas", "remote": "self", "remote-store": "offsite", "schedule": "04:44", "sync-direction": "push", "owner": "root@pam",
 		"next-run": day + 86400 + 4*3600 + 44*60, "last-run-state": "client error (Connect): certificate verify failed", "last-run-endtime": syncEnd, "last-run-upid": up("syncjob", "self", syncEnd)}})
 	sec("verify", []map[string]any{
-		{"id": "v-1a2b3c4d-5e6f", "store": "nas", "schedule": "06:00", "next-run": day + 86400 + 6*3600, "last-run-state": "OK", "last-run-endtime": day + 6*3600, "last-run-upid": up("verificationjob", "nas", day+6*3600)},
+		{"id": "v-1a2b3c4d-5e6f", "store": "nas", "schedule": demoSched("v-1a2b3c4d-5e6f", "06:00"), "next-run": day + 86400 + 6*3600, "last-run-state": "OK", "last-run-endtime": day + 6*3600, "last-run-upid": up("verificationjob", "nas", day+6*3600)},
 		{"id": "v-9f8e7d6c-5b4a", "store": "offsite", "schedule": "*-*-01 05:00", "next-run": now + 6*86400, "last-run-state": "OK", "last-run-endtime": now - 25*86400, "last-run-upid": up("verificationjob", "offsite", now-25*86400)},
 	})
 	sec("prune", []map[string]any{{"id": "p-0a1b2c3d-4e5f", "store": "nas", "schedule": "02:00", "keep-daily": 7, "next-run": day + 86400 + 2*3600, "last-run-state": "OK", "last-run-endtime": day + 2*3600, "last-run-upid": up("prunejob", "nas", day+2*3600)}})
@@ -73,6 +80,8 @@ func demoPBS(cmd string, out func(string)) {
 		{"upid": up("prunejob", "nas", day+2*3600), "worker_type": "prunejob", "worker_id": "nas:p-0a1b2c3d-4e5f", "starttime": day + 2*3600, "endtime": day + 2*3600 + 4, "status": "OK", "user": "root@pam"},
 		{"upid": up("backup", "nas", day+3660), "worker_type": "backup", "worker_id": "nas:ct/107", "starttime": day + 3660, "endtime": day + 3698, "status": "OK", "user": "root@pam!pve"},
 		{"upid": up("backup", "nas", day+3661), "worker_type": "backup", "worker_id": "nas:ct/111", "starttime": day + 3705, "endtime": day + 4065, "status": "OK", "user": "root@pam!pve"},
+		{"upid": up("verify_snapshot", "nas", day+1800), "worker_type": "verify_snapshot", "worker_id": "nas:ct/107/6B2F94C5", "starttime": day + 1800, "endtime": day + 1840, "status": "OK", "user": "root@pam"},
+		{"upid": up("verify_group", "nas", day+1700), "worker_type": "verify_group", "worker_id": "nas:ct/112", "starttime": day + 1700, "endtime": day + 1719, "status": "OK", "user": "root@pam"},
 		{"upid": up("logrotate", "", day), "worker_type": "logrotate", "worker_id": "", "starttime": day, "endtime": day, "status": "OK", "user": "root@pam"},
 	})
 	if demoStale {
@@ -82,4 +91,20 @@ func demoPBS(cmd string, out func(string)) {
 	}
 	sec("cert", []map[string]any{{"filename": "proxy.pem", "subject": "CN = *.example.com", "notafter": now + 157*86400, "notbefore": now - 8*86400, "fingerprint": "99:62:83", "pem": "-----BEGIN CERTIFICATE-----"}})
 	out("@@end")
+}
+
+// harmonogramy zmienione w demo: numer zadania → zapis
+var (
+	demoSch   = map[string]string{}
+	reDemoSch = regexp.MustCompile(`update '?([A-Za-z0-9_-]+)'? --(?:gc-)?(?:schedule|delete) (.*?) 2>&1`)
+)
+
+func demoSched(id, def string) string {
+	if v, ok := demoSch[id]; ok {
+		if strings.HasSuffix(v, "schedule") {
+			return ""
+		}
+		return v
+	}
+	return def
 }

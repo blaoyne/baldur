@@ -143,8 +143,29 @@ func TestCreateWithRecipe(t *testing.T) {
 
 	p.Recipe = &RecipeOpts{ID: "forgejo", Port: 3000, Admin: "gitadmin"}
 	run = &recipeRunner{fail: "docker-ce-cli"}
+	if p.Vlan = 4095; a.CreateCT(p) == nil {
+		t.Fatal("VLAN 4095 ma być odrzucony")
+	}
+	p.Vlan = 30
+	for name, mod := range map[string]func(p *NewCT){
+		"DNS":                func(p *NewCT) { p.DNS = "1.1.1.1; id" },
+		"domena":             func(p *NewCT) { p.Search = "a b" },
+		"tag":                func(p *NewCT) { p.Tags = "ok $(id)" },
+		"kolejność":          func(p *NewCT) { p.Order = "x" },
+		"druga karta, adres": func(p *NewCT) { p.Net2 = &NewNet{Bridge: "vmbr1", IP: "1.2.3.4"} },
+		"druga karta, sieć":  func(p *NewCT) { p.Net2 = &NewNet{Bridge: "vmbr1", IP: "192.168.50.61/24"} },
+		"druga karta, most":  func(p *NewCT) { p.Net2 = &NewNet{Bridge: "a b", IP: "dhcp"} },
+	} {
+		x := p
+		if mod(&x); a.CreateCT(x) == nil {
+			t.Fatal("przeszło: " + name)
+		}
+	}
+	p.DNS, p.Search, p.Tags, p.Order, p.NoFw = "192.168.50.1  1.1.1.1", "example.com", "Docker, prod", "3", true
+	p.Net2 = &NewNet{Bridge: "vmbr1", Vlan: 40, IP: "DHCP"}
 	a, j = recipeJob(t, run, p)
-	if j.Ok || a.RecipeResult() != nil || !strings.Contains(j.Result, "instalacja Dockera") || !strings.Contains(strings.Join(run.cmds, "\n"), "nesting=1,keyctl=1") {
+	if j.Ok || a.RecipeResult() != nil || !strings.Contains(j.Result, "instalacja Dockera") || !strings.Contains(strings.Join(run.cmds, "\n"), "nesting=1,keyctl=1") || !strings.Contains(strings.Join(run.cmds, "\n"), "name=eth0,bridge=vmbr0,tag=30,ip=") ||
+		!strings.Contains(strings.Join(run.cmds, "\n"), `--net1 'name=eth1,bridge=vmbr1,tag=40,ip=dhcp' --nameserver '192.168.50.1 1.1.1.1' --searchdomain 'example.com' --tags 'docker;prod' --startup 'order=3'`) {
 		t.Fatalf("%+v", j)
 	}
 }
@@ -156,7 +177,7 @@ func TestBackupVerify(t *testing.T) {
 	run := &scriptRunner{lines: []string{`{"type":"pbs","datastore":"nas","namespace":"dom"}`}}
 	a := New(cfg, false, run, func() {})
 	defer a.Close()
-	if _, err := a.BackupVerify(101, "pbs:backup/ct/101/2026-12-26T00:01:05Z"); err == nil {
+	if _, err := a.BackupVerify(101, "pbs:backup/ct/101/2026-12-26T00:01:05Z", false); err == nil {
 		t.Fatal("bez UPID ma być błąd")
 	}
 	last := run.cmds[len(run.cmds)-1]
@@ -165,8 +186,12 @@ func TestBackupVerify(t *testing.T) {
 			t.Fatalf("brak %q w %s", w, last)
 		}
 	}
+	_, _ = a.BackupVerify(101, "pbs:backup/ct/101/2026-12-26T00:01:05Z", true)
+	if last = run.cmds[len(run.cmds)-1]; strings.Contains(last, "--backup-time") || !strings.Contains(last, "--ignore-verified true") || !strings.Contains(last, "--backup-id ") {
+		t.Fatalf("wszystkie niesprawdzone: %s", last)
+	}
 	for _, v := range []string{"local:backup/vzdump-lxc-101-2026.tar.zst", "pbs:backup/ct/102/2026-12-26T00:01:05Z", "pbs:backup/ct/101/2026-12-26T00:01:05Z;id"} {
-		if _, err := a.BackupVerify(101, v); err == nil {
+		if _, err := a.BackupVerify(101, v, true); err == nil {
 			t.Fatal("przeszło: " + v)
 		}
 	}

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"sort"
@@ -22,7 +23,7 @@ import (
 	"github.com/blaoyne/baldur/internal/sshx"
 )
 
-const Version = "4.7.4"
+const Version = "4.8.1"
 
 // Repo – strona projektu (odnośniki „O programie” i zgłoszenie błędu)
 const Repo = "https://github.com/blaoyne/baldur"
@@ -397,6 +398,30 @@ func shq(s string) string {
 		}
 	}
 	return s
+}
+
+// SnapClean – usuwa na hoście PVE migawki Baldura po terminie (ponad 5 dni albo ponad 3 na kontener)
+func (a *App) SnapClean() {
+	pve := a.Config().Pve
+	if pve == "" || a.Busy() {
+		return
+	}
+	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Minute)
+	defer cancel()
+	cmd, stdin := a.remoteCmd("snapclean")
+	n := 0
+	_, err := a.run.Run(ctx, pve, cmd, stdin, func(l string) {
+		if strings.HasPrefix(l, "@: ") {
+			log.Printf("snapshots: %s", l[3:])
+			n++
+		}
+	})
+	if err != nil {
+		log.Printf("snapshots: %v", err)
+	}
+	if n > 0 {
+		a.Refresh()
+	}
 }
 
 // invoke – baldur.sh na maszynie; zwraca maszyny, listę CT i VM.

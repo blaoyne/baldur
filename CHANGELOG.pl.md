@@ -1,5 +1,17 @@
 # Dziennik zmian
 
+## 4.8.1 · 26.12.2026
+- Nowy kontener: VLAN ID, tagi, serwery DNS i domena wyszukiwania, kolejność startu, wyłączenie zapory Proxmoxa na karcie i druga karta sieciowa.
+- Kopie: weryfikować da się tylko kopie jeszcze niesprawdzone albo z błędem; „Zweryfikuj niesprawdzone” robi to dla całej maszyny naraz.
+- Przebieg zadania: przełączniki nad logiem są zapamiętywane, przewijanie na bieżąco nie wyłącza się samo przy szybkim wypisywaniu, a „Cały przebieg” nazywa się teraz „Wszystkie maszyny”.
+- Opcje kontenera: VLAN ID przy każdej karcie sieciowej.
+- Migawki sprzed aktualizacji: zostają 3 ostatnie na kontener, najwyżej 5 dni (wcześniej tylko najnowsza). „Cofnij do…” jest w szczegółach maszyny na pulpicie i w oknie zakończonej aktualizacji.
+- Przed aktualizacją widać, które usługi używają wymienianych plików i czy potem przyda się restart maszyny.
+- Powiadomienie i wpis w „Wymagają uwagi”, gdy kopia maszyny spóźnia się ponad 12 godzin względem harmonogramu.
+- Serwer kopii: „Edytuj…” zmienia harmonogram synchronizacji, weryfikacji, usuwania starych kopii i zwalniania miejsca albo go wyłącza.
+- Mapa dysku: lokalna część magazynu kopii (także S3) liczy się jako kopie zapasowe, a nie pamięć podręczna.
+- Weryfikacja kopii i „Uruchom” przy zadaniach serwera kopii pokazują log uruchomionego zadania (był błąd „serwer kopii nie podał stanu zadania”).
+
 ## 4.7.4 · 26.12.2026
 - Znaczniki maszyn w kolorach Proxmoxa, widoczne od razu w Monitoringu i w nagłówku karty maszyny.
 - Kopie: kliknięcie maszyny rozwija listę jej kopii, z weryfikacją i usuwaniem.

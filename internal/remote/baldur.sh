@@ -9,8 +9,9 @@
 #   baldur.sh run toolplan|tool CEL…        – narzędzie (TOOL=autoremove|clean|fix|journal): plan na sucho / wykonanie
 #   baldur.sh work check|upgrade|plan|install|toolplan|tool – sama ta maszyna (też wewnątrz kontenera)
 #   baldur.sh reboot ct:ID                 – restart kontenera
+#   baldur.sh snapclean                    – (PVE) usuwa snapshoty Baldura starsze niż 5 dni i ponad 3 na kontener
 # Protokół: "@# id nazwa" maszyna, "@@ tekst" krok, "@= klucz wartość", "@p pakiet stara nowa",
-#           "@r pakiet|wersja" pakiet, który aktualizacja usunie, "@! błąd", "@: log", "@end kod"
+#           "@r pakiet|wersja" pakiet, który aktualizacja usunie, "@n usługa" usługa używająca aktualizowanych plików, "@! błąd", "@: log", "@end kod"
 SELF="$(readlink -f "$0")"
 SNAP="${SNAP:-1}"
 AUTOREMOVE="${AUTOREMOVE:-1}"
@@ -212,6 +213,33 @@ guard_meta() {
 	return 0
 }
 
+# will_restart – które działające usługi używają plików z pakietów do aktualizacji ("@n usługa") i czy przyda się restart
+# całej maszyny ("@= willboot jądro|system"). Procesy z kontenerów (LXC, Docker) się nie liczą. Tylko root widzi cudze procesy.
+will_restart() {
+	local names="$1" files units P="${BALDUR_PROC:-/proc}"
+	if printf '%s\n' "$names" | grep -qE '^(linux-image|proxmox-kernel|pve-kernel)-'; then
+		echo "@= willboot jądro"
+	fi
+	[ "$(id -u)" = 0 ] || return 0
+	files="$(mktemp)"
+	printf '%s\n' "$names" | while read -r p; do
+		cat "/var/lib/dpkg/info/$p.list" "/var/lib/dpkg/info/$p":*.list 2>/dev/null
+	done | grep -E '\.so|/s?bin/|/lib(exec)?/' | sed 's#^/usr/#/#; s#^#F #' | sort -u >"$files"
+	units="$({
+		cat "$files"
+		grep -HE '^(0::|[0-9]+:name=systemd:)' "$P"/[0-9]*/cgroup 2>/dev/null | sed -nE 's#^.*/([0-9]+)/cgroup:[^:]*:[^:]*:(/.*)$#C \1 \2#p'
+		grep -HE '^[^ ]+ ..x' "$P"/[0-9]*/maps 2>/dev/null | sed -nE 's#^.*/([0-9]+)/maps:[^/]*(/.*)$#M \1 \2#p' | grep -v ' (deleted)$' | sed 's# /usr/# /#' | sort -u
+	} | awk '
+		$1 == "F" { f[$2] = 1; next }
+		$1 == "C" { u = ""; if (match($3, "^/system\\.slice/([^/]+/)*[^/]+\\.service")) { u = substr($3, 1, RLENGTH); sub(".*/", "", u) } else if ($3 == "/init.scope" && $2 == 1) u = "system"
+			c[$2] = u; next }
+		$1 == "M" && ($3 in f) && c[$2] != "" { print c[$2] }' | sort -u)"
+	rm -f "$files"
+	if printf '%s\n' "$units" | grep -qx system; then echo "@= willboot system"; fi
+	printf '%s\n' "$units" | grep -vx system | grep . | sed 's/\.service$//; s/^/@n /'
+	return 0
+}
+
 work() {
 	local mode="$1"
 	case "$mode" in toolplan | tool)
@@ -307,6 +335,7 @@ work() {
 	fi
 	echo "@= count $count"
 	echo "@= security $sec"
+	[ "$mode" = check ] && [ "$count" -gt 0 ] && will_restart "$(printf '%s\n' "$sim" | awk '{print $2}')"
 	guard_meta "$rem" && return 1
 
 	if [ "$mode" = upgrade ] || [ "$mode" = install ]; then
@@ -347,15 +376,33 @@ work() {
 
 ct_name() { pct config "$1" 2>/dev/null | awk '/^hostname:/{print $2}'; }
 
+# snapshoty Baldura jednego kontenera, od najnowszego (z pliku konfiguracji – bez uruchamiania pct)
+snap_list() {
+	sed -n 's/^\[\(baldur[0-9]\{12\}\)\]$/\1/p' "${BALDUR_PVE_ETC:-/etc/pve}/lxc/$1.conf" 2>/dev/null | sort -r
+}
+
+# snap_prune – zostają najwyżej 3 najnowsze i nie starsze niż 5 dni; cudzych snapshotów nie rusza
+snap_prune() {
+	local id="$1" cut n=0 old
+	cut="$(date -d '5 days ago' +%Y%m%d%H%M)"
+	for old in $(snap_list "$id"); do
+		n=$((n + 1))
+		if [ "$n" -gt 3 ] || [ "${old#baldur}" -lt "$cut" ]; then
+			if pct delsnapshot "$id" "$old" >/dev/null 2>&1; then
+				echo "@: CT $id: usunięto stary snapshot $old"
+			else
+				echo "@: CT $id: nie udało się usunąć snapshotu $old"
+			fi
+		fi
+	done
+}
+
 ct_snapshot() {
 	local id="$1" name
 	name="baldur$(date +%Y%m%d%H%M)"
 	echo "@@ Snapshot przed aktualizacją ($name)"
 	if out="$(pct snapshot "$id" "$name" --description 'Baldur: przed aktualizacją' 2>&1)"; then
-		# zostaje tylko najnowszy snapshot Baldura
-		for old in $(pct listsnapshot "$id" 2>/dev/null | grep -o 'baldur[0-9]\{12\}' | sort -u | grep -v "^$name\$"); do
-			pct delsnapshot "$id" "$old" >/dev/null 2>&1 && echo "@: usunięto stary snapshot $old"
-		done
+		snap_prune "$id"
 		echo "@= snapshot $name"
 	else
 		printf '%s\n' "$out" | sed 's/^/@: /'
@@ -689,6 +736,11 @@ status)
 				echo "@onboot $id $(qm config "$id" 2>/dev/null | awk '/^onboot:/{print $2}')"
 			done
 		fi
+		for f in "$etc"/lxc/*.conf; do
+			[ -f "$f" ] || continue
+			id=${f##*/}; id=${id%.conf}
+			for s in $(snap_list "$id"); do echo "@snap $id $s"; done
+		done
 		pvesm status 2>/dev/null | awk 'NR>1 && $3=="active"{print "@stor", $1, $2, $4*1024, $5*1024}'
 		# kontenery równolegle – całość trwa tyle, co najwolniejszy, a nie suma
 		ctd=$(mktemp -d)
@@ -715,6 +767,15 @@ status)
 			[ -d "$p" ] && df -B1 -P "$p" 2>/dev/null | awk -v n="$n" 'NR==2{print "@ds", n, $3, $2}'
 		done
 	fi
+	echo "@end 0"
+	;;
+snapclean)
+	# snapshoty Baldura po terminie – także tych kontenerów, których dawno nie aktualizował
+	for f in "${BALDUR_PVE_ETC:-/etc/pve}"/lxc/*.conf; do
+		[ -f "$f" ] || continue
+		id=${f##*/}
+		snap_prune "${id%.conf}"
+	done
 	echo "@end 0"
 	;;
 prepare)

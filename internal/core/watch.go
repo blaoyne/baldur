@@ -30,6 +30,7 @@ type watchBox struct {
 	by     map[string][]Problem // "pve" | "pbs"
 	sent   map[string]int64     // klucz → kiedy poszło powiadomienie; „ok|klucz” → kiedy użytkownik uznał sprawę za widzianą
 	loaded bool
+	n      int // które to sprawdzenie (tylko pętla watchLoop)
 }
 
 // remindAfter – sprawa, która dalej trwa, jest przypominana po tylu godzinach
@@ -98,6 +99,65 @@ func pveProblems(plan map[string]any, now time.Time) []Problem {
 	return out
 }
 
+// lateAfter – tyle po terminie zadania musi minąć, żeby brak nowej kopii był spóźnieniem (duże maszyny kopiują się godzinami)
+const lateAfter = 12 * time.Hour
+
+// lateProblems – maszyny, których ostatnia kopia jest starsza niż ostatni termin ich zadania. Maszyny bez żadnej kopii
+// się nie liczą (świeżo dodane), podobnie zadania obejmujące pulę i harmonogramy, których Baldur nie rozumie.
+func lateProblems(jobs, res []map[string]any, last map[string]int64, now time.Time) []Problem {
+	var out []Problem
+	ids := func(v any) []string {
+		s, _ := v.(string)
+		return strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ';' || r == ' ' })
+	}
+	for _, r := range res {
+		id := strconv.FormatInt(anyInt(r["vmid"]), 10)
+		got := last[id]
+		if id == "0" || got == 0 || anyInt(r["template"]) != 0 {
+			continue
+		}
+		var due time.Time
+		for _, j := range jobs {
+			if _, ok := j["enabled"]; ok && anyInt(j["enabled"]) == 0 {
+				continue
+			}
+			pool, _ := j["pool"].(string)
+			if pool != "" || (anyInt(j["all"]) != 0 && slices.Contains(ids(j["exclude"]), id)) || (anyInt(j["all"]) == 0 && !slices.Contains(ids(j["vmid"]), id)) {
+				continue
+			}
+			sch, _ := j["schedule"].(string)
+			if c, ok := parseSchedule(sch); ok {
+				if t := c.prev(now.In(localTZ()).Add(-lateAfter)); t.After(due) {
+					due = t
+				}
+			}
+		}
+		if due.IsZero() || got >= due.Add(-lateAfter).Unix() {
+			continue
+		}
+		name, _ := r["name"].(string)
+		if name == "" {
+			name = id
+		}
+		out = append(out, Problem{Key: fmt.Sprintf("late:%s:%d", id, got), Text: "kopia spóźniona: " + name, At: got})
+	}
+	return out
+}
+
+// noteLate – spóźnione kopie obok pozostałych spraw; maszyna z nieudaną kopią jest już zgłoszona i nie powtarza się
+func (a *App) noteLate(jobs, res []map[string]any, last map[string]int64, now time.Time) {
+	a.mu.Lock()
+	pve := a.watch.by["pve"]
+	a.mu.Unlock()
+	ps := slices.DeleteFunc(lateProblems(jobs, res, last, now), func(p Problem) bool {
+		id := strings.Split(p.Key, ":")[1]
+		return slices.ContainsFunc(pve, func(q Problem) bool {
+			return strings.HasPrefix(q.Key, "vz:"+id+":") || strings.HasPrefix(q.Key, "vz::")
+		})
+	})
+	a.noteProblems("late", ps)
+}
+
 var pbsKindName = map[string]string{"sync": "synchronizacja", "verify": "weryfikacja", "prune": "usuwanie starych kopii", "gc": "zwalnianie miejsca"}
 
 // pbsProblems – zadania serwera kopii, które skończyły się błędem, kończący się certyfikat i kończące się miejsce
@@ -145,7 +205,9 @@ func (a *App) noteProblems(src string, ps []Problem) {
 		a.watch.by = map[string][]Problem{}
 	}
 	for i := range ps {
-		ps[i].Src = src
+		if ps[i].Src = src; src == "late" {
+			ps[i].Src = "pve"
+		}
 	}
 	changed := !slices.Equal(a.watch.by[src], ps)
 	a.watch.by[src] = ps
@@ -159,12 +221,12 @@ func (a *App) noteProblems(src string, ps []Problem) {
 func (a *App) watchStateLocked(keys bool) map[string]any {
 	a.watch.load()
 	list, n := []Problem{}, map[string]int{}
-	for _, src := range []string{"pve", "pbs"} {
+	for _, src := range []string{"pve", "late", "pbs"} {
 		for _, p := range a.watch.by[src] {
 			if a.watch.sent[seenPfx+p.Key] != 0 {
 				continue
 			}
-			n[src]++
+			n[p.Src]++
 			if !keys {
 				p.Key = ""
 			}
@@ -221,6 +283,10 @@ func (a *App) Watch() []Problem {
 	c := a.Config()
 	if a.api() != nil {
 		_, _ = a.BackupInfo("plan") // sam zapisuje kłopoty
+		if a.watch.n%3 == 0 {       // lista wszystkich kopii bywa długa – co półtorej godziny
+			_, _ = a.BackupInfo("copies")
+		}
+		a.watch.n++
 	}
 	if c.Pbs != "" {
 		_, _ = a.PbsInfo(true)
@@ -236,7 +302,7 @@ func (a *App) dueProblems(now time.Time) []Problem {
 	w.load()
 	var due []Problem
 	live := map[string]bool{}
-	for _, src := range []string{"pve", "pbs"} {
+	for _, src := range []string{"pve", "late", "pbs"} {
 		for _, p := range w.by[src] {
 			live[p.Key] = true
 			if w.sent[seenPfx+p.Key] != 0 {

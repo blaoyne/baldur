@@ -96,6 +96,7 @@ button.pill.sel{box-shadow:inset 0 0 0 1.5px currentColor}
 .btn.go{background:linear-gradient(180deg,var(--go1),var(--go2));border-color:transparent;color:var(--gotx);box-shadow:var(--gosh)}
 .btn.go:hover{filter:brightness(1.06)}
 .btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+td>.btn{vertical-align:middle}
 .btn.sm{min-height:29px;padding:0 10px;font-size:12.5px;border-radius:8px}
 .btn.on{border-color:var(--acc);color:var(--acc2);background:var(--accbg)}
 .btn.ico{padding:0;width:36px}
@@ -621,6 +622,7 @@ tr.rowdet>td{background:var(--card2);padding:4px 14px 14px!important;border-top:
 @media (max-width:720px){.ptwin{bottom:calc(76px + env(safe-area-inset-bottom));right:8px;width:calc(100vw - 16px)}}
 /* opcje kontenera */
 .ctgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:12px}
+.form.ctnet{grid-template-columns:minmax(0,1.5fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,.7fr)}
 .ctgrp{display:flex;flex-direction:column;gap:9px;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:var(--card2)}
 .ctopts .field.chg .inp{border-color:var(--sec);box-shadow:0 0 0 1px var(--sec)}
 .ctopts .switch.chg{color:var(--sec);font-weight:600}

@@ -33,6 +33,7 @@ type CtOpts struct {
 	IP        string `json:"ip"` // "dhcp" albo a.b.c.d/nn
 	Gateway   string `json:"gw"`
 	Bridge    string `json:"bridge"`
+	Vlan      *int   `json:"vlan"` // 0 = bez VLAN-u, brak pola = zostaje jak jest
 	DNS       string `json:"nameserver"`
 	Search    string `json:"searchdomain"`
 	Nesting   bool   `json:"nesting"`
@@ -56,7 +57,23 @@ type CtNet struct {
 	IP      string `json:"ip"`
 	Gateway string `json:"gw"`
 	Bridge  string `json:"bridge"`
+	Vlan    *int   `json:"vlan"`
 	raw     string
+}
+
+const maxVlan = 4094
+
+var errVlan = errors.New("VLAN ID: 1–4094 albo puste")
+
+// vlanOf – numer VLAN-u z wpisu netN; 0 = bez VLAN-u
+func vlanOf(s string) *int { n, _ := strconv.Atoi(s); return &n }
+
+// vlanNew – VLAN po zmianie: brak pola znaczy bez zmian
+func vlanNew(cur, w *int) *int {
+	if w == nil {
+		return cur
+	}
+	return w
 }
 
 var reNetKey = regexp.MustCompile(`^net([1-9][0-9]?)$`)
@@ -157,7 +174,7 @@ func parseCtOpts(id int, lines []string) (*CtOpts, error) {
 			o.Nesting, o.Keyctl, o.Fuse = f["nesting"] == "1", f["keyctl"] == "1", f["fuse"] == "1"
 			o.net0 = s("net0")
 			_, nt, _ := kvSplit(o.net0)
-			o.IP, o.Gateway, o.Bridge = nt["ip"], nt["gw"], nt["bridge"]
+			o.IP, o.Gateway, o.Bridge, o.Vlan = nt["ip"], nt["gw"], nt["bridge"], vlanOf(nt["tag"])
 			for k := range c {
 				m := reNetKey.FindStringSubmatch(k)
 				if m == nil {
@@ -168,7 +185,7 @@ func parseCtOpts(id int, lines []string) (*CtOpts, error) {
 					continue
 				}
 				n, _ := strconv.Atoi(m[1])
-				o.Nets = append(o.Nets, CtNet{N: n, Name: x["name"], IP: x["ip"], Gateway: x["gw"], Bridge: x["bridge"], raw: s(k)})
+				o.Nets = append(o.Nets, CtNet{N: n, Name: x["name"], IP: x["ip"], Gateway: x["gw"], Bridge: x["bridge"], Vlan: vlanOf(x["tag"]), raw: s(k)})
 			}
 			sort.Slice(o.Nets, func(i, j int) bool { return o.Nets[i].N < o.Nets[j].N })
 			_, rf, _ := kvSplit(s("rootfs"))
@@ -471,7 +488,7 @@ func ctPlan(cur, w *CtOpts) ([]CtChange, []string, error) {
 			set = append(set, "--features "+quote(ns))
 		}
 	}
-	netShow := func(ip, gw, br string) string {
+	netShow := func(ip, gw, br string, vlan *int) string {
 		s := ip
 		if s == "" {
 			s = "bez IPv4"
@@ -479,19 +496,26 @@ func ctPlan(cur, w *CtOpts) ([]CtChange, []string, error) {
 		if gw != "" {
 			s += ", brama " + gw
 		}
+		if vlan != nil && *vlan > 0 {
+			br += ", VLAN " + strconv.Itoa(*vlan)
+		}
 		return s + ", " + br
 	}
 	const netRisk = "zmiana działa od razu – pomyłka w adresie, bramie albo bridge'u odcina kontener od sieci (wtedy poprawka tylko z konsoli Proxmoxa albo stąd)"
 	gws := 0 // ile kart będzie miało bramę po zmianie
-	if w.IP != cur.IP || w.Gateway != cur.Gateway || w.Bridge != cur.Bridge {
+	if cur.Vlan == nil {
+		cur.Vlan = new(int)
+	}
+	vl := vlanNew(cur.Vlan, w.Vlan)
+	if w.IP != cur.IP || w.Gateway != cur.Gateway || w.Bridge != cur.Bridge || *vl != *cur.Vlan {
 		if cur.net0 == "" {
 			return nil, nil, errors.New("kontener nie ma karty net0 – sieć ustaw w Proxmoxie")
 		}
-		raw, err := netPlan(cur.net0, &w.IP, &w.Gateway, w.Bridge, cur.Bridges)
+		raw, err := netPlan(cur.net0, &w.IP, &w.Gateway, w.Bridge, cur.Bridges, *vl)
 		if err != nil {
 			return nil, nil, err
 		}
-		add("sieć (net0)", netShow(cur.IP, cur.Gateway, cur.Bridge), netShow(w.IP, w.Gateway, w.Bridge), false, netRisk)
+		add("sieć (net0)", netShow(cur.IP, cur.Gateway, cur.Bridge, cur.Vlan), netShow(w.IP, w.Gateway, w.Bridge, vl), false, netRisk)
 		set = append(set, "--net0 "+quote(raw))
 	}
 	if w.Gateway != "" {
@@ -502,15 +526,15 @@ func ctPlan(cur, w *CtOpts) ([]CtChange, []string, error) {
 		x := c
 		for _, n := range w.Nets {
 			if n.N == c.N {
-				x.IP, x.Gateway, x.Bridge = n.IP, n.Gateway, n.Bridge
+				x.IP, x.Gateway, x.Bridge, x.Vlan = n.IP, n.Gateway, n.Bridge, vlanNew(c.Vlan, n.Vlan)
 			}
 		}
-		if x.IP != c.IP || x.Gateway != c.Gateway || x.Bridge != c.Bridge {
-			raw, err := netPlan(c.raw, &x.IP, &x.Gateway, x.Bridge, cur.Bridges)
+		if x.IP != c.IP || x.Gateway != c.Gateway || x.Bridge != c.Bridge || *x.Vlan != *c.Vlan {
+			raw, err := netPlan(c.raw, &x.IP, &x.Gateway, x.Bridge, cur.Bridges, *x.Vlan)
 			if err != nil {
 				return nil, nil, fmt.Errorf("net%d: %w", c.N, err)
 			}
-			add(fmt.Sprintf("sieć (net%d)", c.N), netShow(c.IP, c.Gateway, c.Bridge), netShow(x.IP, x.Gateway, x.Bridge), false, netRisk)
+			add(fmt.Sprintf("sieć (net%d)", c.N), netShow(c.IP, c.Gateway, c.Bridge, c.Vlan), netShow(x.IP, x.Gateway, x.Bridge, x.Vlan), false, netRisk)
 			set = append(set, fmt.Sprintf("--net%d %s", c.N, quote(raw)))
 			gwNew = gwNew || (x.Gateway != "" && x.Gateway != c.Gateway)
 		}
@@ -575,9 +599,9 @@ func (a *App) CtApply(w *CtOpts) (map[string]any, error) {
 	return a.applyOpts(fmt.Sprintf("opcje CT %d %s", cur.ID, cur.Hostname), ch, cmds)
 }
 
-// netPlan – nowy wpis netN z bieżącego: zmienia tylko adres, bramę i bridge, reszta (MAC, VLAN, firewall) zostaje.
+// netPlan – nowy wpis netN z bieżącego: zmienia tylko adres, bramę, bridge i VLAN, reszta (MAC, firewall) zostaje.
 // Przy dhcp/manual albo braku adresu brama jest czyszczona.
-func netPlan(raw string, ip, gw *string, bridge string, bridges []string) (string, error) {
+func netPlan(raw string, ip, gw *string, bridge string, bridges []string, vlan int) (string, error) {
 	first, kv, ord := kvSplit(raw)
 	static := *ip != "dhcp" && *ip != "manual" && *ip != ""
 	if static {
@@ -603,7 +627,14 @@ func netPlan(raw string, ip, gw *string, bridge string, bridges []string) (strin
 	if !slices.Contains(bridges, bridge) || !reName.MatchString(bridge) {
 		return "", errors.New("bridge: wybierz z listy")
 	}
-	kv["bridge"] = bridge
+	if vlan < 0 || vlan > maxVlan {
+		return "", errVlan
+	}
+	if kv["bridge"] = bridge; vlan > 0 {
+		kv["tag"] = strconv.Itoa(vlan)
+	} else {
+		delete(kv, "tag")
+	}
 	if *ip != "" {
 		kv["ip"] = *ip
 	}
@@ -612,5 +643,5 @@ func netPlan(raw string, ip, gw *string, bridge string, bridges []string) (strin
 	} else {
 		kv["gw"] = *gw
 	}
-	return kvJoin(first, kv, append(ord, "ip", "gw", "bridge")), nil
+	return kvJoin(first, kv, append(ord, "ip", "gw", "bridge", "tag")), nil
 }

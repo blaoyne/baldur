@@ -272,6 +272,9 @@ func TestPbsRun(t *testing.T) {
 	if err != nil || !strings.HasPrefix(u, "UPID:pbs:") || !strings.HasSuffix(u, "root@pam:") || !rePbsUPID.MatchString(u) {
 		t.Fatalf("weryfikacja: %q %v", u, err)
 	}
+	if u != `UPID:pbs:0001:0002:0003:6B2F94C5:verificationjob:nas\x3av-1:root@pam:` { // JSON podwaja ukośniki; z podwojonymi PBS nie zna zadania
+		t.Fatalf("numer zadania po odczytaniu JSON-a: %q", u)
+	}
 	if c := r.cmds[0]; !strings.Contains(c, "api create") || !strings.Contains(c, "/admin/verify/v-1a2b3c4d-5e6f/run") {
 		t.Fatalf("polecenie: %s", c)
 	}
@@ -374,7 +377,22 @@ func TestCtNets(t *testing.T) {
 	if _, cmds, err := ctPlan(cur, w); err != nil || !strings.Contains(cmds[0], "--net10 'name=eth10,bridge=vmbr1,hwaddr=AA:AA:AA:AA:AA:10,type=veth,ip=dhcp'") {
 		t.Fatalf("%v %v", cmds, err)
 	}
+	vl := func(n int) *int { return &n }
+	if *cur.Vlan != 10 || *cur.Nets[0].Vlan != 0 {
+		t.Fatalf("VLAN odczytany: %d %d", *cur.Vlan, *cur.Nets[0].Vlan)
+	}
+	w = cp()
+	w.Vlan, w.Nets[0].Vlan = vl(0), vl(30)
+	if ch, cmds, err := ctPlan(cur, w); err != nil || len(cmds) != 1 || strings.Contains(cmds[0], "tag=10") || !strings.Contains(cmds[0], "tag=30") || !strings.Contains(cmds[0], "hwaddr=AA:AA:AA:AA:AA:00") || len(ch) < 2 {
+		t.Fatalf("zmiana VLAN: %v %+v %v", cmds, ch, err)
+	}
+	w = cp()
+	w.Vlan, w.IP = nil, "192.168.50.77/24" // stara strona nie zna pola: VLAN zostaje
+	if _, cmds, err := ctPlan(cur, w); err != nil || !strings.Contains(cmds[0], "tag=10") {
+		t.Fatalf("VLAN zgubiony: %v %v", cmds, err)
+	}
 	for name, mod := range map[string]func(o *CtOpts){
+		"zły VLAN":          func(o *CtOpts) { o.Nets[0].Vlan = vl(4095) },
 		"brama poza siecią": func(o *CtOpts) { o.Nets[0].Gateway = "10.0.0.1" },
 		"obcy bridge":       func(o *CtOpts) { o.Nets[0].Bridge = "vmbr9" },
 		"zły adres":         func(o *CtOpts) { o.Nets[0].IP = "1.2.3.4; id" },

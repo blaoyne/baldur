@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.8.1 · 2026-12-26
+- New container: VLAN ID, tags, DNS servers and search domain, start order, turning off the Proxmox firewall on the card, and a second network card.
+- Backups: only backups that are unverified or failed can be verified; "Verify unverified" does it for the whole machine at once.
+- Job output: the switches above the log are remembered, following no longer turns itself off when lines come fast, and "Full output" is now called "All machines".
+- Container options: VLAN ID for every network card.
+- Snapshots from before an update: the last 3 per container are kept, for up to 5 days (previously only the newest). "Roll back to…" is in the machine details on the dashboard and in the window of a finished update.
+- Before an update you can see which services use the files being replaced and whether a machine restart is advisable afterwards.
+- A notification and a "Need attention" entry when a machine's backup is more than 12 hours behind schedule.
+- Backup server: "Edit…" changes the schedule of sync, verification, pruning and garbage collection, or turns it off.
+- Disk map: the local part of a backup datastore (S3 too) counts as backups, not as cache.
+- Backup verification and "Run" on backup server jobs show the log of the started task (it used to fail with "the backup server did not report the task status").
+
 ## 4.7.4 · 2026-12-26
 - Machine tags in the Proxmox colors, visible right away in Monitoring and in the machine page header.
 - Backups: clicking a machine expands the list of its backups, with verifying and deleting.
