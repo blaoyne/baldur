@@ -1,5 +1,56 @@
 # Dziennik zmian
 
+## 4.7.4 · 26.12.2026
+- Znaczniki maszyn w kolorach Proxmoxa, widoczne od razu w Monitoringu i w nagłówku karty maszyny.
+- Kopie: kliknięcie maszyny rozwija listę jej kopii, z weryfikacją i usuwaniem.
+- Karta maszyny: weryfikacja i usuwanie kopii oraz usuwanie migawek jako ikony (usuwanie na czerwono); krótsze oznaczenia „zweryfikowany” i „chroniony”.
+- Sieć: wykres opóźnienia łącza (godzina, doba, tydzień) z przerwami w dostępie do Internetu. Host robi ping raz na minutę.
+- Nowy kontener z przepisu: ntfy, Paperless-ngx, Forgejo, Healthchecks, changedetection.io albo sam Docker. Baldur tworzy kontener, instaluje usługę, sprawdza, czy odpowiada, i pokazuje adres z hasłem. Polecenia można obejrzeć przed startem.
+- Przepis ntfy może od razu ustawić kanał powiadomień Baldura (osobne konto, które może tylko wysyłać).
+- Kopie: lista spraw, z których bierze się licznik w menu, z przyciskiem „Widziałem”; harmonogramy serwera kopii opisane słowami.
+- Karta maszyny: „Zweryfikuj” przy każdej kopii sprawdza ją na serwerze kopii.
+- Opcje kontenera: adres, brama i bridge także dla kolejnych kart sieciowych (net1 i dalsze), z ostrzeżeniem, gdy bramę ma więcej niż jedna karta.
+- Terminal: prawy przycisk na zaznaczeniu kopiuje je i odznacza, a wkleja tylko wtedy, gdy nic nie jest zaznaczone.
+- Serwer kopii: gdy magazyn na udziale sieciowym straci plik blokady (ESTALE) i każda kopia kończy się „connection reset”, Baldur mówi to wprost, dolicza do spraw wymagających uwagi i powiadomień oraz daje przycisk „Przeładuj usługę kopii”.
+- Okno kopii na pełnym ekranie nie jest już ucięte z lewej i prawej strony w układzie zwartym.
+- Karta maszyny: przy każdej kopii jest „Usuń” z potwierdzeniem (data i rozmiar). Kopii oznaczonych w Proxmoxie jako chronione usunąć się nie da.
+- Terminal: zaznaczenie myszą od razu trafia do schowka, prawy przycisk bez zaznaczenia wkleja, a w nagłówku jest przycisk „Kopiuj” (zaznaczenie albo cały terminal).
+- Karta hosta: tabela „Zadania backupu” pokazuje harmonogram po ludzku, nazwy maszyn zamiast numerów i czytelne „ile trzymać” (wcześniej „[object Object]”).
+- Karta maszyny: gdy Proxmox nie pozwala zrobić maszynie migawki, Baldur mówi to od razu zamiast pokazywać przycisk, który kończy się błędem.
+- Kopie → Serwer kopii: przy każdym zadaniu jest „Uruchom”. Weryfikację, synchronizację, usuwanie starych kopii i zwalnianie miejsca można puścić od ręki, a log otwiera się od razu.
+- Nabrzeże: domki są mniejsze o mniej więcej jedną trzecią, więc na ekranach FullHD i 2K nie stoją już ściśnięte.
+- Motywy: jasnych jest teraz tyle co ciemnych. Doszły Latte, Nord Light, Forest Light (zielonkawy) i Tokyo Light (przyciemniony, na pochmurne dni), a żółty Gruvbox Light zniknął. Kto go miał, wraca do motywu Baldur jasny.
+- Nabrzeże: na bardzo szerokich ekranach linia ze słupa nie kończy się w powietrzu, tylko biegnie po kolejnych słupach do krawędzi.
+- Monitoring: przyciski układu w kolejności Kafle, 4×, 3×, 2×, Wiersze.
+- Monitoring, układ Wiersze: gdy maszyna nie ma któregoś wykresu (np. dysku przy maszynie wirtualnej), pozostałe dzielą jego miejsce.
+- Kopie: nowa zakładka „Serwer kopii” ze stanem Proxmox Backup Server: synchronizacja, weryfikacja, usuwanie starych kopii, zwalnianie miejsca, magazyny z prognozą miejsca, ostatnie zadania z logami i termin ważności certyfikatu. Przez to samo SSH co aktualizacje.
+- Kopie: uruchomiona kopia ma to samo okno przebiegu co aktualizacja: maszyny po kolei, output na żywo, zwijanie do belki z jednym wierszem i pełny ekran. Okno pojawia się też dla kopii uruchomionej przez Proxmoxa z harmonogramu.
+- Kopie: trwającą kopię można przerwać (po potwierdzeniu), a „Uruchom teraz” i „Zrób kopię” czekają, aż się skończy.
+- Kopie: zadania można tworzyć i usuwać. Usunięcie zadania nie rusza kopii, które już zrobiło.
+- Powiadomienia: nieudana kopia, maszyna w żadnym zadaniu, nieudane zadanie serwera kopii, kończący się certyfikat albo miejsce na serwerze kopii. Baldur sprawdza to co pół godziny, to samo zgłasza raz i przypomina po trzech dniach. Wyłącznik jest w Ustawieniach.
+- Przy „Kopie” w menu jest licznik spraw wymagających uwagi.
+- Kopie: przebieg maszyny, której już nie ma, jest opisany jako „usunięta”, a przerwana kopia nie liczy się jako błąd.
+- Konto tylko do podglądu nie widzi już adresów usług (domen), tylko ich liczbę i stan. Widzi zakładkę „Serwer kopii” bez logów i szczegółów błędów.
+- Kopie: „Uruchom teraz” działa też z tokenem bez prawa Datastore.Allocate na magazynie. Kopia rusza wtedy bez usuwania starych kopii, a Baldur o tym mówi.
+- Kopie: harmonogram z Proxmoxa czyta się po ludzku, np. „1., 3. wtorek miesiąca 07:05” zamiast „tue *-*-1..7,15..21 07:05:00”. W edycji doszły „Dni miesiąca” i „Tygodnie miesiąca”.
+- Nowy ekran Kopie: zadania kopii z Proxmoxa, ostatnia kopia każdej maszyny i ostatnie przebiegi. Ostrzega, gdy kopia jest spóźniona albo maszyna nie jest w żadnym zadaniu.
+- Kopie: ostatnie przebiegi mają nagłówki kolumn i przycisk Log, dla trwającej kopii na żywo.
+- Kopie: „spóźniona” liczy się według harmonogramu maszyny (zadanie raz na dwa tygodnie nie świeci się po 36 h), a niedokończona kopia nie liczy się jako ostatnia.
+- Zadanie kopii można edytować (kiedy, które maszyny, magazyn, ile trzymać), włączyć, wyłączyć i uruchomić od ręki.
+- Pulpit: po rozwinięciu wiersza widać znaczniki kontenera z Proxmoxa, a nagłówek „Ostatnio apt” stoi nad swoją kolumną.
+- Zadanie na pełnym ekranie: pastylka bieżącego kroku jest nad listą maszyn i nie przesuwa już ekranu.
+- Pasek postępu sprawdzania nie skacze już do 100% i z powrotem, a w okienku i na pełnym ekranie ma ten sam kolor.
+- Podpowiedzi schowane w ikonach (i): dymek po najechaniu, na telefonie po dotknięciu. Ostrzeżenia i stan zostają widoczne.
+- Narzędzia: przyciski „Sprawdź na sucho” i „wykonaj” w nagłówku kafla Maszyny.
+- Formularz nowego kontenera otwiera się kilka razy szybciej: Baldur pyta Proxmoxa o wszystko naraz, a nie po kolei.
+- Sieć: rozwinięcie „Poprzednie” w jednym kaflu nie rozciąga już drugiego.
+- Czarna ramka nie zostaje po kliknięciu myszą na pozycji menu ani na „Poprzednie”. Pojawia się tylko przy chodzeniu klawiszem Tab.
+- Logi wypełniają całą wysokość okna: lista i treść logu przewijają się osobno, a nagłówek logu z filtrami zostaje na miejscu.
+- Logi: lista pogrupowana dniami, co drugi wiersz ciemniejszy, a „tool” nazywa się teraz „narzędzie”.
+- O programie: oba kafle mają tę samą szerokość i stoją na środku.
+- Przełącznik motywu w menu: najpierw Jasny, potem Ciemny.
+- Stopka na dole ekranów i na stronie logowania.
+
 ## 4.4.0 · 25.12.2026
 - Konta tylko do podglądu: Ustawienia → Dostęp → Konta tylko do podglądu. Widzą pulpit z nabrzeżem, monitoring z wykresami, listę pakietów, historię i wyniki pomiarów.
 - Takie konto niczego nie uruchomi ani nie zmieni, nie widzi też logów, kluczy i adresów SSH. Pilnuje tego serwer, a nie sama strona.

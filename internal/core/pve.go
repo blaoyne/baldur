@@ -179,6 +179,7 @@ func (a *App) Guest(kind string, id int, rng, part string) (map[string]any, erro
 		return gather(a.ctx, c, [][3]string{
 			{"status", g + "/status/current", "opt"},
 			{"snapshots", g + "/snapshot", "opt"},
+			{"snapFeature", g + "/feature?feature=snapshot", "opt"}, // czy Proxmox w ogóle pozwala zrobić tej maszynie migawkę
 			{"tasks", fmt.Sprintf("%s/tasks?limit=12&source=all&vmid=%d", n, id), "opt"},
 		})
 	case "backups":

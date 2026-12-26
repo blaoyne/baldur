@@ -35,6 +35,7 @@ type Config struct {
 	NotifyMode string `json:"NotifyMode,omitempty"` // "zmiany" (gdy jest coś do zrobienia) | "zawsze"
 	NotifyJobs string `json:"NotifyJobs,omitempty"` // "1" = też po aktualizacji, instalacji, narzędziu, restarcie
 	NotifyTerm string `json:"NotifyTerm,omitempty"` // "" = powiadom o otwarciu terminala, "0" = nie
+	NotifyBk   string `json:"NotifyBk,omitempty"`   // "" = powiadom o kłopotach z kopiami, "0" = nie
 	CtKeys     string `json:"CtKeys,omitempty"`     // klucze SSH wpisywane do nowych kontenerów (kreator)
 	PublicURL  string `json:"PublicURL,omitempty"`  // adres Baldura do kliknięcia w powiadomieniu
 	// nowe w 3.15

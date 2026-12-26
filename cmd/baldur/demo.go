@@ -3,10 +3,12 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -27,6 +29,38 @@ type demo struct {
 	snaps map[string][]string  // vmid → migawki (udawane API)
 	tasks map[string]time.Time // UPID → kiedy zlecone
 	tlog  []map[string]any     // ostatnie zadania
+	jobs  []map[string]any     // zadania kopii
+	tvm   map[string][]string  // UPID kopii → maszyny
+	tstop map[string]time.Time // UPID → kiedy przerwano
+	gone  map[string]bool      // usunięte kopie
+}
+
+// vzdumpLog – udawany przebieg kopii: sześć linii na maszynę, jedna co 700 ms
+func (d *demo) vzdumpLog(u string) (lines []string, running bool) {
+	ids := d.tvm[u]
+	if len(ids) == 0 {
+		ids = []string{"102"}
+	}
+	all := []string{"INFO: starting new backup job: vzdump " + strings.Join(ids, " ") + " --storage pbs --mode snapshot"}
+	for _, id := range ids {
+		all = append(all, "INFO: Starting Backup of VM "+id+" (lxc)", "INFO: status = running", "INFO: create storage snapshot 'vzdump'",
+			"INFO: creating Proxmox Backup Server archive 'ct/"+id+"/2026-12-24T20:40:00Z'", "INFO: root.pxar: had to backup 312 MiB of 8.0 GiB (compressed 96 MiB) in 6.1 s",
+			"INFO: cleanup temporary 'vzdump' snapshot", "INFO: Finished Backup of VM "+id+" (00:00:04)")
+	}
+	all = append(all, "INFO: Backup job finished successfully", "TASK OK")
+	el := time.Since(d.tasks[u])
+	if st, ok := d.tstop[u]; ok {
+		el = st.Sub(d.tasks[u])
+	}
+	n := int(el/(700*time.Millisecond)) + 1
+	if n >= len(all) {
+		return all, false
+	}
+	lines = all[:n]
+	if _, ok := d.tstop[u]; ok {
+		return append(lines, "ERROR: Backup of VM "+ids[min(len(ids)-1, max(0, (n-1)/7))]+" failed - interrupted by signal", "INFO: Backup job finished with errors", "TASK ERROR: interrupted by signal"), false
+	}
+	return lines, true
 }
 
 var demoCts = []struct {
@@ -143,6 +177,10 @@ func (d *demo) Run(ctx context.Context, spec, cmd string, stdin []byte, out func
 		out("@end")
 		return 0, nil
 	}
+	if strings.Contains(cmd, "proxmox-backup-debug") {
+		demoPBS(cmd, out)
+		return 0, nil
+	}
 	if strings.Contains(cmd, "pvesh set /nodes/") {
 		d.sleep(ctx, 500)
 		return 0, nil
@@ -174,6 +212,27 @@ func (d *demo) Run(ctx context.Context, spec, cmd string, stdin []byte, out func
 			d.sleep(ctx, 700)
 			out(l)
 		}
+		return 0, nil
+	}
+	if strings.HasPrefix(cmd, "pct exec") && strings.Contains(cmd, `cat > "$f"`) { // krok przepisu
+		sc := string(stdin)
+		l := []string{"Reading package lists...", "Setting up (demo) ..."}
+		switch {
+		case strings.Contains(sc, "@@token"):
+			l = []string{"user admin added with role admin", "@@token tk_demo0123456789demo0123456789"}
+		case strings.HasSuffix(sc, "}\nwait_http\n"):
+			l = []string{"strona odpowiada po 4 s"}
+		case strings.Contains(sc, "docker compose --progress plain pull"):
+			l = []string{"Image pulled", "Container started"}
+		}
+		for _, x := range l {
+			d.sleep(ctx, 500)
+			out(x)
+		}
+		return 0, nil
+	}
+	if strings.Contains(cmd, "pvesh get /storage/") {
+		out(`{"storage":"pbs","type":"pbs","datastore":"nas","server":"192.168.50.20"}`)
 		return 0, nil
 	}
 	if strings.HasPrefix(cmd, "pct start") {
@@ -669,7 +728,7 @@ func (d *demo) resources() string {
 			continue
 		}
 		items = append(items, fmt.Sprintf(`{"vmid":%s,"name":"%s","type":"lxc","node":"pve1","status":"running"%s,"cpu":%.4f,"maxcpu":%.0f,"mem":%.0f,"maxmem":%.0f,"disk":%.0f,"maxdisk":%.0f,"netin":%.0f,"netout":%.0f,"diskread":%.0f,"diskwrite":%.0f,"uptime":%d}`,
-			c.id, c.name, map[bool]string{true: `,"lock":"backup"`}[c.id == "102"], wave(f, 0.005*f, 0.04*f), z[0], wave(f*2, z[1]*1073741824*0.3, z[1]*1073741824*0.2), z[1]*1073741824, z[2]*1073741824*(0.15+0.05*f), z[2]*1073741824,
+			c.id, c.name, map[bool]string{true: `,"lock":"backup"`}[c.id == "102"]+map[string]string{"101": `,"tags":"docker;media;prod;torrent;vlan10"`, "102": `,"tags":"docker;test"`, "107": `,"tags":"nginx;proxy"`}[c.id], wave(f, 0.005*f, 0.04*f), z[0], wave(f*2, z[1]*1073741824*0.3, z[1]*1073741824*0.2), z[1]*1073741824, z[2]*1073741824*(0.15+0.05*f), z[2]*1073741824,
 			n*f*180000, n*f*60000, n*f*20000, n*f*90000, 86400*int(f)))
 	}
 	items = append(items, `{"type":"storage","storage":"pbs","plugintype":"pbs","node":"pve1","status":"available","disk":780000000000,"maxdisk":1000000000000}`)
@@ -746,16 +805,65 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 			l = append(l, m)
 		}
 		return js(l)
-	case p == "/cluster/backup":
-		return js([]map[string]any{
-			{"id": "backup-a1", "enabled": 1, "schedule": "tue *-*-1..7,15..21 07:05", "storage": "pbs", "all": 0, "vmid": "101,102,109", "prune-backups": "keep-last=5,keep-monthly=2", "next-run": now + 86400*12},
-			{"id": "backup-b2", "enabled": 1, "schedule": "mon *-1..7 7:00", "storage": "pbs", "vmid": "1001", "prune-backups": "keep-last=5", "next-run": now + 86400*11},
-			{"id": "backup-c3", "enabled": 1, "node": "pve1", "schedule": "1:01", "storage": "pbs", "vmid": "111,107,112,119", "prune-backups": "keep-daily=7,keep-last=14,keep-weekly=1", "next-run": now + 50000},
-		})
+	case p == "/cluster/backup" || strings.HasPrefix(p, "/cluster/backup/") && len(parts) == 3:
+		if d.jobs == nil {
+			d.jobs = []map[string]any{
+				{"id": "backup-c3", "enabled": 1, "schedule": "1:01", "storage": "pbs", "vmid": "101,102,107,111", "mode": "snapshot", "compress": "zstd", "prune-backups": "keep-daily=7,keep-last=14,keep-weekly=1", "mailto": "admin@example.com"},
+				{"id": "backup-a1", "enabled": 1, "schedule": "sun 03:30", "storage": "pbs", "all": 1, "exclude": "109", "mode": "snapshot", "compress": "zstd", "prune-backups": "keep-weekly=4,keep-monthly=6"},
+				{"id": "backup-b2", "enabled": 0, "schedule": "Tue *-*-1..7,15..21 07:05:00", "storage": "pbs", "vmid": "1001", "mode": "stop", "prune-backups": "keep-monthly=12", "comment": "haos co miesiąc"},
+			}
+		}
+		if method == "POST" && len(parts) == 2 {
+			j := map[string]any{"id": fmt.Sprintf("backup-n%d", len(d.jobs)+1)}
+			for k := range form {
+				j[k] = form.Get(k)
+			}
+			for _, k := range []string{"enabled", "all"} {
+				if s, ok := j[k].(string); ok {
+					j[k] = map[string]int{"1": 1}[s]
+				}
+			}
+			d.jobs = append(d.jobs, j)
+			return js(nil)
+		}
+		if method == "DELETE" && len(parts) == 3 {
+			d.jobs = slices.DeleteFunc(d.jobs, func(j map[string]any) bool { return j["id"] == parts[2] })
+			return js(nil)
+		}
+		for i, j := range d.jobs {
+			j["next-run"] = now + int64(50000+86400*2*i)
+			if len(parts) == 3 && j["id"] == parts[2] {
+				if method == "PUT" {
+					for _, k := range strings.Split(form.Get("delete"), ",") {
+						delete(j, k)
+					}
+					for k := range form {
+						if k != "delete" {
+							j[k] = form.Get(k)
+						}
+					}
+					for _, k := range []string{"enabled", "all"} {
+						if s, ok := j[k].(string); ok {
+							j[k] = map[string]int{"1": 1}[s]
+						}
+					}
+					return js(nil)
+				}
+				return js(j)
+			}
+		}
+		if len(parts) == 3 {
+			return nil, errors.New("404 no such job")
+		}
+		return js(d.jobs)
 	case p == "/cluster/backup-info/not-backed-up":
-		return js([]map[string]any{{"vmid": 103, "name": "dns", "type": "lxc"}, {"vmid": 105, "name": "vpn", "type": "lxc"}})
+		return js([]map[string]any{{"vmid": 112, "name": "git", "type": "lxc"}, {"vmid": 119, "name": "panel", "type": "lxc"}})
 	case strings.HasSuffix(p, "/config") && len(parts) == 5 && method == "GET":
-		return json.RawMessage(`{"arch":"amd64","cores":2,"features":"nesting=1","hostname":"docker","memory":4096,"swap":512,"net0":"name=eth0,bridge=vmbr0,gw=192.168.50.1,hwaddr=BC:24:11:AA:BB:CC,ip=192.168.50.52/24,type=veth","onboot":1,"rootfs":"local-zfs:subvol-102-disk-0,size=32G","startup":"order=2","tags":"prod","description":"Usługi domowe\n\nkopia co noc\n","unprivileged":1}`), nil
+		cfg := `{"arch":"amd64","cores":2,"features":"nesting=1","hostname":"docker","memory":4096,"swap":512,"net0":"name=eth0,bridge=vmbr0,gw=192.168.50.1,hwaddr=BC:24:11:AA:BB:CC,ip=192.168.50.52/24,type=veth","onboot":1,"rootfs":"local-zfs:subvol-102-disk-0,size=32G","startup":"order=2","tags":"prod","description":"Usługi domowe\n\nkopia co noc\n","unprivileged":1}`
+		if parts[3] == "101" { // jedna maszyna z dwiema kartami i dwiema bramami
+			cfg = strings.Replace(cfg, `"onboot":1`, `"net1":"name=eth1,bridge=vmbr1,gw=192.168.60.1,hwaddr=BC:24:11:AA:BB:CD,ip=192.168.60.52/24,type=veth","onboot":1`, 1)
+		}
+		return json.RawMessage(cfg), nil
 	case strings.HasSuffix(p, "/dns"):
 		return js(map[string]string{"dns1": "192.168.50.1", "dns2": "1.1.1.1", "search": "example.com"})
 	case strings.HasSuffix(p, "/time"):
@@ -766,6 +874,8 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 		return js(map[string]any{"status": "running"})
 	case strings.HasSuffix(p, "/storage") && method == "GET":
 		return js([]map[string]any{{"storage": "local", "type": "dir", "active": 1, "used": 32e9, "total": 269e9}, {"storage": "local-lvm", "type": "lvmthin", "active": 1, "used": 434e9, "total": 1509e9}, {"storage": "pbs", "type": "pbs", "active": 1, "used": 3013e9, "total": 6000e9}})
+	case strings.HasSuffix(p, "/feature") && method == "GET":
+		return js(map[string]any{"hasFeature": map[bool]int{true: 1}[len(parts) < 4 || parts[3] != "109"]})
 	case strings.HasSuffix(p, "/snapshot") && method == "GET":
 		id := parts[3]
 		out := []map[string]any{{"name": "current", "description": "You are here!"}}
@@ -773,11 +883,34 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 			out = append(out, map[string]any{"name": s, "snaptime": now - int64(86400*(len(d.snaps[id])-i)), "description": "Z Baldura"})
 		}
 		return js(out)
+	case method == "DELETE" && strings.Contains(p, "/content/"):
+		if d.gone == nil {
+			d.gone = map[string]bool{}
+		}
+		v, _ := url.PathUnescape(p[strings.Index(p, "/content/")+9:])
+		d.gone[v] = true
+		return js(nil)
 	case strings.HasSuffix(p, "/content"):
-		id := qs.Get("vmid")
 		var out []map[string]any
-		for i := 0; i < 6; i++ {
-			out = append(out, map[string]any{"volid": fmt.Sprintf("pbs:backup/ct/%s/%d", id, i), "ctime": now - int64(86400*i+3600*3), "size": 1.2e9 + float64(i)*1e7, "notes": "ct" + id + ", nocny", "verification": map[string]string{"state": "ok"}})
+		ids := []string{qs.Get("vmid")}
+		if ids[0] == "" { // cały magazyn: jedna maszyna z kopią sprzed trzech dni, jedna bez kopii
+			ids = []string{"101", "102", "107", "109", "111", "112", "1001"}
+		}
+		for n, id := range ids {
+			for i := 0; i < 6; i++ {
+				age := int64(86400*i + 3600*3)
+				if id == "112" && len(ids) > 1 {
+					age += 3 * 86400
+				}
+				ver := map[string]string{"state": "ok"}
+				if id == "107" {
+					ver = nil
+				}
+				if d.gone[demoBk(id, demoEpoch-age)] {
+					continue
+				}
+				out = append(out, map[string]any{"volid": demoBk(id, demoEpoch-age), "protected": map[bool]int{true: 1}[i == 5], "vmid": id, "ctime": demoEpoch - age, "size": 1.2e9*float64(n+1) + float64(i)*1e7, "notes": "ct" + id + ", nocny", "verification": ver})
+			}
 		}
 		return js(out)
 	case strings.HasSuffix(p, "/tasks") || strings.Contains(p, "/tasks") && !strings.Contains(p, "UPID"):
@@ -787,27 +920,57 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 			if v := qs.Get("vmid"); v != "" && t["id"] != v {
 				continue
 			}
-			if st, ok := d.tasks[t["upid"].(string)]; ok && time.Since(st) > 4*time.Second {
-				t["endtime"], t["status"] = st.Unix()+4, "OK"
+			if v := qs.Get("typefilter"); v != "" && t["type"] != v {
+				continue
+			}
+			u := t["upid"].(string)
+			if st, ok := d.tasks[u]; ok && t["endtime"] == nil {
+				if t["type"] == "vzdump" {
+					if _, run := d.vzdumpLog(u); !run {
+						t["endtime"], t["status"] = time.Now().Unix(), "OK"
+						if _, stopped := d.tstop[u]; stopped {
+							t["status"] = "interrupted by signal"
+						}
+					}
+				} else if time.Since(st) > 4*time.Second {
+					t["endtime"], t["status"] = st.Unix()+4, "OK"
+				}
+			}
+			if qs.Get("source") == "active" && t["endtime"] != nil {
+				continue
 			}
 			out = append(out, t)
 		}
-		out = append(out, map[string]any{"upid": "UPID:pve1:1:1:1:vzdump::root@pam:", "type": "vzdump", "starttime": now - 3*3600, "endtime": now - 3*3600 + 300, "status": "OK", "user": "root@pam"})
+		if qs.Get("source") == "active" {
+			return js(out)
+		}
+		out = append(out, map[string]any{"upid": "UPID:pve1:1:1:1:vzdump::root@pam:", "type": "vzdump", "starttime": now - 3*3600, "endtime": now - 3*3600 + 780, "status": "OK", "user": "root@pam"})
+		if qs.Get("typefilter") == "vzdump" {
+			out = append(out, map[string]any{"type": "vzdump", "starttime": now - 27*3600, "endtime": now - 27*3600 + 720, "status": "OK", "user": "root@pam"},
+				map[string]any{"type": "vzdump", "id": "109", "starttime": now - 51*3600, "endtime": now - 51*3600 + 120, "status": "job errors", "user": "root@pam"})
+		}
 		return js(out)
 	case strings.Contains(p, "/tasks/") && strings.HasSuffix(p, "/status"):
 		u, _ := url.PathUnescape(parts[3])
 		st := d.tasks[u]
+		if strings.Contains(u, ":vzdump:") {
+			_, run := d.vzdumpLog(u)
+			switch _, stopped := d.tstop[u]; {
+			case run:
+				return js(map[string]any{"status": "running", "starttime": st.Unix()})
+			case stopped:
+				return js(map[string]any{"status": "stopped", "exitstatus": "interrupted by signal", "starttime": st.Unix()})
+			}
+			return js(map[string]any{"status": "stopped", "exitstatus": "OK", "starttime": st.Unix()})
+		}
 		if time.Since(st) < 12*time.Second {
 			return js(map[string]any{"status": "running"})
 		}
 		return js(map[string]any{"status": "stopped", "exitstatus": "OK"})
 	case strings.Contains(p, "/tasks/") && strings.HasSuffix(p, "/log"):
 		u, _ := url.PathUnescape(parts[3])
-		all := []string{"INFO: starting new backup job: vzdump 102 --storage pbs --mode snapshot --remove 0", "INFO: Starting Backup of VM 102 (lxc)", "INFO: status = running", "INFO: backup mode: snapshot", "INFO: create storage snapshot 'vzdump'", "INFO: creating Proxmox Backup Server archive 'ct/102/2026-12-24T20:40:00Z'", "INFO: root.pxar: had to backup 312 MiB of 8.0 GiB (compressed 96 MiB) in 6.1 s", "INFO: Duration: 9.4 seconds", "INFO: cleanup temporary 'vzdump' snapshot", "INFO: Finished Backup of VM 102 (00:00:11)", "INFO: Backup job finished successfully", "TASK OK"}
-		n := int(time.Since(d.tasks[u]).Seconds()) + 1
-		if n > len(all) {
-			n = len(all)
-		}
+		all, _ := d.vzdumpLog(u)
+		n := len(all)
 		lg := []map[string]any{}
 		for i, l := range all[:n] {
 			lg = append(lg, map[string]any{"n": i + 1, "t": l})
@@ -815,7 +978,16 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 		return js(lg)
 	}
 	// działania
+	if method == "DELETE" && len(parts) == 4 && parts[2] == "tasks" {
+		u, _ := url.PathUnescape(parts[3])
+		if d.tstop == nil {
+			d.tstop = map[string]time.Time{}
+		}
+		d.tstop[u] = time.Now()
+		return js(nil)
+	}
 	if method == "POST" || method == "DELETE" {
+		var vms []string
 		id, typ := "", "zadanie"
 		if len(parts) >= 4 {
 			id = parts[3]
@@ -823,6 +995,13 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 		switch {
 		case strings.HasSuffix(p, "/vzdump"):
 			id, typ = form.Get("vmid"), "vzdump"
+			vms = strings.Split(id, ",")
+			if id == "" {
+				vms = []string{"101", "102", "107", "111", "112", "1001"}
+			}
+			if strings.Contains(id, ",") || id == "" { // zadanie na kilka maszyn: Proxmox nie podaje numeru
+				id = ""
+			}
 		case strings.Contains(p, "/status/"):
 			typ = "vz" + parts[len(parts)-1]
 		case strings.HasSuffix(p, "/rollback"):
@@ -843,6 +1022,12 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 		}
 		u := fmt.Sprintf("UPID:pve1:%08X:%08X:%08X:%s:%s:baldur@pve!baldur:", now%99999, now%77777, now, typ, id)
 		d.tasks[u] = time.Now()
+		if vms != nil {
+			if d.tvm == nil {
+				d.tvm = map[string][]string{}
+			}
+			d.tvm[u] = vms
+		}
 		d.tlog = append(d.tlog, map[string]any{"upid": u, "type": typ, "id": id, "starttime": now, "user": "baldur@pve!baldur"})
 		return js(u)
 	}
@@ -853,3 +1038,32 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 func node0(parts []string) bool {
 	return len(parts) == 3 && parts[0] == "nodes" && parts[2] == "status"
 }
+
+// demoBk – nazwa kopii jak na serwerze kopii (czas w UTC)
+func demoBk(id string, at int64) string {
+	return "pbs:backup/ct/" + id + "/" + time.Unix(at, 0).UTC().Format(time.RFC3339)
+}
+
+// demoWan – tydzień opóźnień łącza z wieczornym tłokiem, pojedynczymi skokami i krótką przerwą dziś i przedwczoraj
+func demoWan() [][2]float64 {
+	now := time.Now().Unix()
+	var out [][2]float64
+	for m := int64(7*24*60 - 1); m >= 0; m-- {
+		t := now - m*60
+		v := 12 + math.Sin(float64(t)/900) + 5*math.Max(0, math.Sin(float64(t%86400)/86400*2*math.Pi+2.4))
+		switch h := (t / 60) * 7919 % 997; {
+		case h < 6:
+			v += 25 + float64(h)*6
+		case h < 200:
+			v += float64(h) / 90
+		}
+		if m >= 230 && m < 242 || m >= 3000 && m < 3041 {
+			v = -1
+		}
+		out = append(out, [2]float64{float64(t), math.Round(v*10) / 10})
+	}
+	return out
+}
+
+// demoEpoch – stały punkt czasu, żeby nazwy kopii nie zmieniały się między odczytami
+var demoEpoch = time.Now().Unix()

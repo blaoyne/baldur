@@ -129,3 +129,334 @@ szczegóły widzi administrator ¦ details are visible to the administrator ¦ D
 nie udało się pobrać danych ¦ could not get the data ¦ Daten konnten nicht geladen werden ¦ no se pudieron obtener los datos
 pomiar się nie udał ¦ the measurement failed ¦ Messung fehlgeschlagen ¦ la medición falló
 z -dev: strona tak, jak widzi ją konto tylko do podglądu ¦ with -dev: the page as a read-only account sees it ¦ mit -dev: die Seite, wie ein Nur-Ansicht-Konto sie sieht ¦ con -dev: la página como la ve una cuenta de solo lectura
+narzędzie ¦ tool ¦ Werkzeug ¦ herramienta
+nowy kontener ¦ new container ¦ neuer Container ¦ nuevo contenedor
+dziś ¦ today ¦ heute ¦ hoy
+# kopie zapasowe
+Kopie ¦ Backups ¦ Sicherungen ¦ Copias
+Kopie zapasowe ¦ Backups ¦ Sicherungen ¦ Copias de seguridad
+Ten ekran potrzebuje API Proxmoxa. ¦ This screen needs the Proxmox API. ¦ Diese Ansicht braucht die Proxmox-API. ¦ Esta pantalla necesita la API de Proxmox.
+Ten ekran potrzebuje API Proxmoxa – wpisz adres i token w Ustawieniach. ¦ This screen needs the Proxmox API – enter the address and token in Settings. ¦ Diese Ansicht braucht die Proxmox-API – Adresse und Token in den Einstellungen eintragen. ¦ Esta pantalla necesita la API de Proxmox: introduce la dirección y el token en Ajustes.
+czytam zadania kopii z Proxmoxa… ¦ reading backup jobs from Proxmox… ¦ lese Sicherungsaufträge aus Proxmox… ¦ leyendo las tareas de copia de Proxmox…
+wymagają uwagi: ¦ need attention: ¦ brauchen Aufmerksamkeit: ¦ requieren atención:
+wszystkie maszyny mają świeżą kopię ¦ every machine has a fresh backup ¦ alle Maschinen haben eine frische Sicherung ¦ todas las máquinas tienen una copia reciente
+Nie udało się odczytać kopii z magazynu: ¦ Could not read backups from storage: ¦ Sicherungen konnten nicht gelesen werden aus Speicher: ¦ No se pudieron leer las copias del almacenamiento:
+Ostatnia kopia ¦ Last backup ¦ Letzte Sicherung ¦ Última copia
+Następna ¦ Next ¦ Nächste ¦ Próxima
+Bez kopii ¦ No backup ¦ Ohne Sicherung ¦ Sin copia
+Miejsce na ¦ Space on ¦ Platz auf ¦ Espacio en
+Te same zadania co w Proxmoxie: Centrum danych → Kopia zapasowa. Nowe zadanie dodasz w Proxmoxie. ¦ The same jobs as in Proxmox: Datacenter → Backup. Add a new job in Proxmox. ¦ Dieselben Aufträge wie in Proxmox: Rechenzentrum → Backup. Neue Aufträge legst du in Proxmox an. ¦ Las mismas tareas que en Proxmox: Centro de datos → Copia de seguridad. Las tareas nuevas se añaden en Proxmox.
+W Proxmoxie nie ma jeszcze żadnego zadania kopii. ¦ There is no backup job in Proxmox yet. ¦ In Proxmox gibt es noch keinen Sicherungsauftrag. ¦ Aún no hay ninguna tarea de copia en Proxmox.
+Ostatnie przebiegi ¦ Recent runs ¦ Letzte Läufe ¦ Últimas ejecuciones
+brak przebiegów ¦ no runs ¦ keine Läufe ¦ sin ejecuciones
+Kopii ¦ Backups ¦ Anzahl ¦ Copias
+Zadanie ¦ Job ¦ Auftrag ¦ Tarea
+Wyłącz zadanie ¦ Disable job ¦ Auftrag deaktivieren ¦ Desactivar tarea
+Włącz zadanie ¦ Enable job ¦ Auftrag aktivieren ¦ Activar tarea
+wyłączone ¦ disabled ¦ deaktiviert ¦ desactivada
+Edytuj… ¦ Edit… ¦ Bearbeiten… ¦ Editar…
+Uruchom teraz ¦ Run now ¦ Jetzt starten ¦ Ejecutar ahora
+codziennie ¦ daily ¦ täglich ¦ a diario
+{#0}. dnia miesiąca ¦ day {#0} of the month ¦ am {#0}. des Monats ¦ el día {#0} del mes
+poniedziałek ¦ Monday ¦ Montag ¦ lunes
+wtorek ¦ Tuesday ¦ Dienstag ¦ martes
+środa ¦ Wednesday ¦ Mittwoch ¦ miércoles
+czwartek ¦ Thursday ¦ Donnerstag ¦ jueves
+piątek ¦ Friday ¦ Freitag ¦ viernes
+sobota ¦ Saturday ¦ Samstag ¦ sábado
+niedziela ¦ Sunday ¦ Sonntag ¦ domingo
+pn ¦ Mon ¦ Mo ¦ lun
+wt ¦ Tue ¦ Di ¦ mar
+śr ¦ Wed ¦ Mi ¦ mié
+cz ¦ Thu ¦ Do ¦ jue
+pt ¦ Fri ¦ Fr ¦ vie
+so ¦ Sat ¦ Sa ¦ sáb
+nd ¦ Sun ¦ So ¦ dom
+jutro ¦ tomorrow ¦ morgen ¦ mañana
+pula ¦ pool ¦ Pool ¦ grupo
+wszystkie maszyny ¦ all machines ¦ alle Maschinen ¦ todas las máquinas
+poza ¦ except ¦ außer ¦ excepto
+trzyma wszystkie ¦ keeps all ¦ behält alle ¦ conserva todas
+ostatnie: ¦ last: ¦ letzte: ¦ últimas:
+godzinowe: ¦ hourly: ¦ stündliche: ¦ por hora:
+dzienne: ¦ daily: ¦ tägliche: ¦ diarias:
+tygodniowe: ¦ weekly: ¦ wöchentliche: ¦ semanales:
+miesięczne: ¦ monthly: ¦ monatliche: ¦ mensuales:
+roczne: ¦ yearly: ¦ jährliche: ¦ anuales:
+brak kopii ¦ no backup ¦ keine Sicherung ¦ sin copia
+zweryfikowana ¦ verified ¦ verifiziert ¦ verificada
+błąd weryfikacji ¦ verification failed ¦ Verifizierung fehlgeschlagen ¦ verificación fallida
+w żadnym zadaniu ¦ in no job ¦ in keinem Auftrag ¦ en ninguna tarea
+Dodaj do zadania… ¦ Add to job… ¦ Zu Auftrag hinzufügen… ¦ Añadir a tarea…
+Zrób kopię ¦ Back up ¦ Sichern ¦ Hacer copia
+zadanie kopii ¦ backup job ¦ Sicherungsauftrag ¦ tarea de copia
+Zadanie kopii ¦ Backup job ¦ Sicherungsauftrag ¦ Tarea de copia
+Kiedy ¦ When ¦ Wann ¦ Cuándo
+Co ¦ What ¦ Was ¦ Qué
+Dokąd i jak ¦ Where and how ¦ Wohin und wie ¦ Dónde y cómo
+Ile trzymać ¦ How many to keep ¦ Wie viele behalten ¦ Cuántas conservar
+Codziennie ¦ Daily ¦ Täglich ¦ A diario
+Wybrane dni ¦ Selected days ¦ Ausgewählte Tage ¦ Días elegidos
+Własny zapis ¦ Custom ¦ Eigene Angabe ¦ Personalizado
+Zapis jak w Proxmoxie ¦ Notation as in Proxmox ¦ Schreibweise wie in Proxmox ¦ Notación como en Proxmox
+np. 01:30 · sun 03:30 · mon..fri 02:00 · *-*-01 04:00 ¦ e.g. 01:30 · sun 03:30 · mon..fri 02:00 · *-*-01 04:00 ¦ z. B. 01:30 · sun 03:30 · mon..fri 02:00 · *-*-01 04:00 ¦ p. ej. 01:30 · sun 03:30 · mon..fri 02:00 · *-*-01 04:00
+dnia ¦ on day ¦ am Tag ¦ el día
+o godzinie ¦ at ¦ um ¦ a las
+następne: ¦ next: ¦ nächste: ¦ próximas:
+Zadanie obejmuje pulę ¦ The job covers the pool ¦ Der Auftrag umfasst den Pool ¦ La tarea cubre el grupo
+skład puli zmienisz w Proxmoxie. ¦ change the pool members in Proxmox. ¦ die Poolmitglieder änderst du in Proxmox. ¦ los miembros del grupo se cambian en Proxmox.
+Wybrane maszyny ¦ Selected machines ¦ Ausgewählte Maschinen ¦ Máquinas elegidas
+Wszystkie poza… ¦ All except… ¦ Alle außer… ¦ Todas excepto…
+Tryb ¦ Mode ¦ Modus ¦ Modo
+Kompresja ¦ Compression ¦ Kompression ¦ Compresión
+migawka (bez przerwy) ¦ snapshot (no downtime) ¦ Snapshot (ohne Unterbrechung) ¦ instantánea (sin parada)
+wstrzymanie ¦ suspend ¦ anhalten ¦ suspensión
+zatrzymanie maszyny ¦ stop the machine ¦ Maschine stoppen ¦ parada de la máquina
+Proxmox Backup Server kompresuje sam – tam to ustawienie nic nie zmienia. ¦ Proxmox Backup Server compresses by itself – this setting changes nothing there. ¦ Proxmox Backup Server komprimiert selbst – dort ändert diese Einstellung nichts. ¦ Proxmox Backup Server comprime por sí mismo: allí este ajuste no cambia nada.
+Zadanie trzyma wszystkie kopie (keep-all) – zmienisz to w Proxmoxie. ¦ The job keeps all backups (keep-all) – change this in Proxmox. ¦ Der Auftrag behält alle Sicherungen (keep-all) – das änderst du in Proxmox. ¦ La tarea conserva todas las copias (keep-all); se cambia en Proxmox.
+Ostatnich ¦ Last ¦ Letzte ¦ Últimas
+Dziennych ¦ Daily ¦ Tägliche ¦ Diarias
+Tygodniowych ¦ Weekly ¦ Wöchentliche ¦ Semanales
+Miesięcznych ¦ Monthly ¦ Monatliche ¦ Mensuales
+Puste pole = ta reguła nie działa. Starsze kopie Proxmox usuwa po udanym przebiegu zadania. ¦ Empty field = the rule is off. Proxmox removes older backups after a successful run. ¦ Leeres Feld = Regel aus. Ältere Sicherungen löscht Proxmox nach einem erfolgreichen Lauf. ¦ Campo vacío = la regla no se aplica. Proxmox elimina las copias antiguas tras una ejecución correcta.
+Zmienionych ustawień: ¦ Changed settings: ¦ Geänderte Einstellungen: ¦ Ajustes cambiados:
+Podaj godzinę i dni. ¦ Enter the time and days. ¦ Uhrzeit und Tage angeben. ¦ Indica la hora y los días.
+Wybierz co najmniej jedną maszynę. ¦ Select at least one machine. ¦ Mindestens eine Maschine auswählen. ¦ Elige al menos una máquina.
+Wybierz maszyny do pominięcia albo „Wszystkie”. ¦ Select machines to skip, or “All”. ¦ Maschinen zum Auslassen wählen oder „Alle“. ¦ Elige las máquinas que se omiten o «Todas».
+Zapisać zmiany w zadaniu kopii? ¦ Save changes to the backup job? ¦ Änderungen am Sicherungsauftrag speichern? ¦ ¿Guardar los cambios en la tarea de copia?
+Proxmox zastosuje je od najbliższego przebiegu. ¦ Proxmox applies them from the next run. ¦ Proxmox wendet sie ab dem nächsten Lauf an. ¦ Proxmox los aplicará desde la próxima ejecución.
+zadanie włączone ¦ job enabled ¦ Auftrag aktiviert ¦ tarea activada
+zadanie wyłączone ¦ job disabled ¦ Auftrag deaktiviert ¦ tarea desactivada
+kiedy: ¦ when: ¦ wann: ¦ cuándo:
+maszyny: ¦ machines: ¦ Maschinen: ¦ máquinas:
+wszystkie poza wskazanymi ¦ all except the selected ¦ alle außer den gewählten ¦ todas excepto las indicadas
+dochodzi: ¦ added: ¦ neu dabei: ¦ se añade:
+odchodzi: ¦ removed: ¦ entfällt: ¦ se quita:
+pomijane dodatkowo: ¦ also skipped: ¦ zusätzlich ausgelassen: ¦ también omitidas:
+znów w kopii: ¦ backed up again: ¦ wieder gesichert: ¦ de nuevo en la copia:
+magazyn: ¦ storage: ¦ Speicher: ¦ almacenamiento:
+tryb: ¦ mode: ¦ Modus: ¦ modo:
+kompresja: ¦ compression: ¦ Kompression: ¦ compresión:
+ile trzymać: ¦ how many to keep: ¦ wie viele behalten: ¦ cuántas conservar:
+Zadanie zapisane ✓ ¦ Job saved ✓ ¦ Auftrag gespeichert ✓ ¦ Tarea guardada ✓
+Zadanie włączone ✓ ¦ Job enabled ✓ ¦ Auftrag aktiviert ✓ ¦ Tarea activada ✓
+Zadanie wyłączone ✓ ¦ Job disabled ✓ ¦ Auftrag deaktiviert ✓ ¦ Tarea desactivada ✓
+Kopia uruchomiona ✓ ¦ Backup started ✓ ¦ Sicherung gestartet ✓ ¦ Copia iniciada ✓
+nieprawidłowe zadanie ¦ invalid job ¦ ungültiger Auftrag ¦ tarea no válida
+harmonogram: np. 01:30, sun 03:30, mon..fri 02:00 albo *-*-01 04:00 ¦ schedule: e.g. 01:30, sun 03:30, mon..fri 02:00 or *-*-01 04:00 ¦ Zeitplan: z. B. 01:30, sun 03:30, mon..fri 02:00 oder *-*-01 04:00 ¦ programación: p. ej. 01:30, sun 03:30, mon..fri 02:00 o *-*-01 04:00
+nieprawidłowy numer maszyny ¦ invalid machine number ¦ ungültige Maschinennummer ¦ número de máquina no válido
+wybierz co najmniej jedną maszynę ¦ select at least one machine ¦ mindestens eine Maschine auswählen ¦ elige al menos una máquina
+wybierz maszyny do pominięcia albo „Wszystkie” ¦ select machines to skip, or “All” ¦ Maschinen zum Auslassen wählen oder „Alle“ ¦ elige las máquinas que se omiten o «Todas»
+nieprawidłowy wybór maszyn ¦ invalid machine selection ¦ ungültige Maschinenauswahl ¦ selección de máquinas no válida
+nieprawidłowy magazyn ¦ invalid storage ¦ ungültiger Speicher ¦ almacenamiento no válido
+nieprawidłowy tryb ¦ invalid mode ¦ ungültiger Modus ¦ modo no válido
+nieprawidłowa kompresja ¦ invalid compression ¦ ungültige Kompression ¦ compresión no válida
+ile trzymać: liczby od 1 do 9999 albo puste ¦ how many to keep: numbers from 1 to 9999 or empty ¦ wie viele behalten: Zahlen von 1 bis 9999 oder leer ¦ cuántas conservar: números de 1 a 9999 o vacío
+nieznana reguła przechowywania ¦ unknown retention rule ¦ unbekannte Aufbewahrungsregel ¦ regla de retención desconocida
+zadanie nie ma maszyn ¦ the job has no machines ¦ der Auftrag hat keine Maschinen ¦ la tarea no tiene máquinas
+Proxmox nie podał zadania ¦ Proxmox did not return the job ¦ Proxmox hat den Auftrag nicht geliefert ¦ Proxmox no devolvió la tarea
+Godzina (GG:MM) ¦ Time (HH:MM) ¦ Uhrzeit (HH:MM) ¦ Hora (HH:MM)
+GG:MM ¦ HH:MM ¦ HH:MM ¦ HH:MM
+Znaczniki ¦ Tags ¦ Tags ¦ Etiquetas
+Rozmiar ¦ Size ¦ Größe ¦ Tamaño
+
+spóźniona ¦ overdue ¦ überfällig ¦ atrasada
+Od ostatniej kopii minęło więcej, niż wynika z harmonogramu tej maszyny. ¦ More time has passed since the last backup than this machine's schedule allows. ¦ Seit der letzten Sicherung ist mehr Zeit vergangen, als der Zeitplan dieser Maschine vorsieht. ¦ Ha pasado más tiempo desde la última copia de lo que prevé la programación de esta máquina.
+Log kopii ¦ Backup log ¦ Sicherungsprotokoll ¦ Registro de la copia
+czekam na pierwsze linie… ¦ waiting for the first lines… ¦ warte auf die ersten Zeilen… ¦ esperando las primeras líneas…
+Log ¦ Log ¦ Protokoll ¦ Registro
+Wynik ¦ Result ¦ Ergebnis ¦ Resultado
+Trwało ¦ Took ¦ Dauer ¦ Duración
+dnia miesiąca ¦ day of the month ¦ Tag des Monats ¦ día del mes
+miesiąca ¦ of the month ¦ des Monats ¦ del mes
+Dni miesiąca ¦ Days of the month ¦ Tage des Monats ¦ Días del mes
+Tygodnie miesiąca ¦ Weeks of the month ¦ Wochen des Monats ¦ Semanas del mes
+który ¦ which ¦ welcher ¦ cuál
+1. to dni 1–7 miesiąca, 2. to 8–14 i tak dalej. Piąty zdarza się tylko w niektórych miesiącach. ¦ 1st means days 1–7 of the month, 2nd means 8–14 and so on. The fifth occurs only in some months. ¦ 1. bedeutet Tage 1–7 des Monats, 2. bedeutet 8–14 usw. Den fünften gibt es nur in manchen Monaten. ¦ 1.º son los días 1–7 del mes, 2.º los 8–14, etc. El quinto solo existe en algunos meses.
+Kopia uruchomiona bez usuwania starych kopii – token nie ma prawa Datastore.Allocate na magazynie. Stare kopie usunie najbliższy przebieg z harmonogramu. ¦ Backup started without removing old backups – the token lacks the Datastore.Allocate right on the storage. The next scheduled run will remove old backups. ¦ Sicherung ohne Löschen alter Sicherungen gestartet – dem Token fehlt das Recht Datastore.Allocate auf dem Speicher. Der nächste geplante Lauf löscht alte Sicherungen. ¦ Copia iniciada sin eliminar copias antiguas: el token no tiene el permiso Datastore.Allocate en el almacenamiento. La próxima ejecución programada eliminará las antiguas.
+Serwer kopii ¦ Backup server ¦ Sicherungsserver ¦ Servidor de copias
+wymagają uwagi ¦ need attention ¦ brauchen Aufmerksamkeit ¦ requieren atención
+Trwa kopia – poczekaj, aż się skończy. ¦ A backup is running – wait until it finishes. ¦ Eine Sicherung läuft – warte, bis sie fertig ist. ¦ Hay una copia en curso: espera a que termine.
+(usunięta) ¦ (deleted) ¦ (gelöscht) ¦ (eliminada)
+Te same zadania co w Proxmoxie: Centrum danych → Kopia zapasowa. ¦ The same jobs as in Proxmox: Datacenter → Backup. ¦ Dieselben Aufträge wie in Proxmox: Rechenzentrum → Backup. ¦ Las mismas tareas que en Proxmox: Centro de datos → Copia de seguridad.
+Nowe zadanie… ¦ New job… ¦ Neuer Auftrag… ¦ Nueva tarea…
+Kopia ¦ Backup ¦ Sicherung ¦ Copia
+Kopia zapasowa ¦ Backup ¦ Sicherung ¦ Copia de seguridad
+vzdump · na żywo ¦ vzdump · live ¦ vzdump · live ¦ vzdump · en directo
+Pokaż drugie zadanie ¦ Show the other task ¦ Andere Aufgabe anzeigen ¦ Mostrar la otra tarea
+zatrzymuję… ¦ stopping… ¦ wird gestoppt… ¦ deteniendo…
+Przerwać kopię? ¦ Stop the backup? ¦ Sicherung abbrechen? ¦ ¿Detener la copia?
+Proxmox przerwie ją od razu, w połowie maszyny. Kopie maszyn, które już się skończyły, zostają. ¦ Proxmox stops it immediately, in the middle of a machine. Backups of machines that already finished are kept. ¦ Proxmox bricht sie sofort ab, mitten in einer Maschine. Sicherungen bereits fertiger Maschinen bleiben erhalten. ¦ Proxmox la detiene de inmediato, a mitad de una máquina. Las copias de las máquinas ya terminadas se conservan.
+Kopia przerwana ¦ Backup stopped ¦ Sicherung abgebrochen ¦ Copia detenida
+kopia przerwana ¦ backup stopped ¦ Sicherung abgebrochen ¦ copia detenida
+kopia gotowa ✓ ¦ backup done ✓ ¦ Sicherung fertig ✓ ¦ copia lista ✓
+przerwane ¦ stopped ¦ abgebrochen ¦ detenida
+Usunąć zadanie kopii? ¦ Delete the backup job? ¦ Sicherungsauftrag löschen? ¦ ¿Eliminar la tarea de copia?
+Kopie, które to zadanie już zrobiło, zostają w magazynie. Nowych nie będzie. ¦ Backups this job has already made stay in storage. No new ones will be made. ¦ Bereits erstellte Sicherungen dieses Auftrags bleiben im Speicher. Neue entstehen nicht mehr. ¦ Las copias que esta tarea ya hizo se quedan en el almacenamiento. No habrá nuevas.
+Usuń zadanie ¦ Delete job ¦ Auftrag löschen ¦ Eliminar tarea
+Usuń zadanie… ¦ Delete job… ¦ Auftrag löschen… ¦ Eliminar tarea…
+Zadanie usunięte ✓ ¦ Job deleted ✓ ¦ Auftrag gelöscht ✓ ¦ Tarea eliminada ✓
+Utworzyć zadanie kopii? ¦ Create the backup job? ¦ Sicherungsauftrag anlegen? ¦ ¿Crear la tarea de copia?
+Utwórz ¦ Create ¦ Anlegen ¦ Crear
+Utwórz zadanie… ¦ Create job… ¦ Auftrag anlegen… ¦ Crear tarea…
+Zadanie utworzone ✓ ¦ Job created ✓ ¦ Auftrag angelegt ✓ ¦ Tarea creada ✓
+Nowe zadanie kopii ¦ New backup job ¦ Neuer Sicherungsauftrag ¦ Nueva tarea de copia
+Wybierz magazyn. ¦ Choose a storage. ¦ Wähle einen Speicher. ¦ Elige un almacenamiento.
+Log zadania ¦ Task log ¦ Aufgabenprotokoll ¦ Registro de la tarea
+pytam serwer kopii o stan… ¦ asking the backup server for its status… ¦ frage den Sicherungsserver nach dem Status… ¦ consultando el estado del servidor de copias…
+Synchronizacja ¦ Sync ¦ Synchronisierung ¦ Sincronización
+Weryfikacja ¦ Verification ¦ Überprüfung ¦ Verificación
+Usuwanie starych kopii ¦ Removing old backups ¦ Alte Sicherungen entfernen ¦ Eliminación de copias antiguas
+Zwalnianie miejsca ¦ Freeing space ¦ Speicher freigeben ¦ Liberación de espacio
+Rotacja logów ¦ Log rotation ¦ Protokollrotation ¦ Rotación de registros
+Lista pakietów ¦ Package list ¦ Paketliste ¦ Lista de paquetes
+Odczyt kopii ¦ Backup read ¦ Sicherung lesen ¦ Lectura de copia
+Konsola ¦ Console ¦ Konsole ¦ Consola
+certyfikat nie został przyjęty ¦ certificate was not accepted ¦ Zertifikat wurde nicht akzeptiert ¦ el certificado no fue aceptado
+brak uprawnień ¦ no permission ¦ keine Berechtigung ¦ sin permiso
+nieudana ¦ failed ¦ fehlgeschlagen ¦ fallida
+brak synchronizacji ¦ no sync job ¦ keine Synchronisierung ¦ sin sincronización
+brak zadania ¦ no job ¦ kein Auftrag ¦ sin tarea
+Certyfikat serwera ¦ Server certificate ¦ Serverzertifikat ¦ Certificado del servidor
+Zadania serwera kopii ¦ Backup server jobs ¦ Aufträge des Sicherungsservers ¦ Tareas del servidor de copias
+Te same zadania co w panelu Proxmox Backup Server. Tam je zmienisz. ¦ The same jobs as in the Proxmox Backup Server panel. Change them there. ¦ Dieselben Aufträge wie in der Oberfläche des Proxmox Backup Server. Dort änderst du sie. ¦ Las mismas tareas que en el panel de Proxmox Backup Server. Allí se cambian.
+Ostatnio ¦ Last run ¦ Zuletzt ¦ Última vez
+ręcznie ¦ manual ¦ manuell ¦ manual
+jeszcze nie było ¦ not run yet ¦ noch nie gelaufen ¦ aún no se ha ejecutado
+Serwer kopii nie ma jeszcze żadnego zadania. ¦ The backup server has no jobs yet. ¦ Der Sicherungsserver hat noch keine Aufträge. ¦ El servidor de copias aún no tiene tareas.
+Zajęte ¦ Used ¦ Belegt ¦ Ocupado
+Wystarczy na ¦ Lasts for ¦ Reicht für ¦ Alcanza para
+ponad 2 lata ¦ over 2 years ¦ über 2 Jahre ¦ más de 2 años
+mies. ¦ mo. ¦ Mon. ¦ meses
+brak zadań ¦ no tasks ¦ keine Aufgaben ¦ sin tareas
+serwer kopii w porządku ¦ backup server is fine ¦ Sicherungsserver in Ordnung ¦ servidor de copias en orden
+Ta wersja serwera kopii nie podała części danych – pokazuję to, co jest. ¦ This backup server version did not provide some of the data – showing what is available. ¦ Diese Version des Sicherungsservers hat einen Teil der Daten nicht geliefert – ich zeige, was da ist. ¦ Esta versión del servidor de copias no proporcionó parte de los datos: se muestra lo disponible.
+gdy kopia albo zadanie serwera kopii się nie uda ¦ when a backup or a backup server job fails ¦ wenn eine Sicherung oder ein Auftrag des Sicherungsservers fehlschlägt ¦ cuando falla una copia o una tarea del servidor de copias
+brak serwera kopii – wpisz adres PBS w Ustawieniach ¦ no backup server – enter the PBS address in Settings ¦ kein Sicherungsserver – trage die PBS-Adresse in den Einstellungen ein ¦ no hay servidor de copias: introduce la dirección de PBS en Ajustes
+serwer kopii nie odpowiedział na pytanie o stan (potrzebny PBS 2.1 lub nowszy) ¦ the backup server did not answer the status query (PBS 2.1 or newer is required) ¦ der Sicherungsserver hat die Statusabfrage nicht beantwortet (PBS 2.1 oder neuer erforderlich) ¦ el servidor de copias no respondió a la consulta de estado (se requiere PBS 2.1 o posterior)
+serwer kopii nie podał stanu zadania ¦ the backup server did not report the task status ¦ der Sicherungsserver hat den Aufgabenstatus nicht geliefert ¦ el servidor de copias no indicó el estado de la tarea
+nowe zadanie: podaj harmonogram, maszyny i magazyn ¦ new job: provide a schedule, machines and a storage ¦ neuer Auftrag: Zeitplan, Maschinen und Speicher angeben ¦ nueva tarea: indica horario, máquinas y almacenamiento
+Baldur: kopie wymagają uwagi ¦ Baldur: backups need attention ¦ Baldur: Sicherungen brauchen Aufmerksamkeit ¦ Baldur: las copias requieren atención
+kopia nieudana: {0} ¦ backup failed: {0} ¦ Sicherung fehlgeschlagen: {0} ¦ copia fallida: {0}
+maszyny w żadnym zadaniu kopii: {0} ¦ machines in no backup job: {0} ¦ Maschinen in keinem Sicherungsauftrag: {0} ¦ máquinas sin tarea de copia: {0}
+serwer kopii: synchronizacja – błąd ¦ backup server: sync failed ¦ Sicherungsserver: Synchronisierung fehlgeschlagen ¦ servidor de copias: sincronización fallida
+serwer kopii: weryfikacja – błąd ¦ backup server: verification failed ¦ Sicherungsserver: Überprüfung fehlgeschlagen ¦ servidor de copias: verificación fallida
+serwer kopii: usuwanie starych kopii – błąd ¦ backup server: removing old backups failed ¦ Sicherungsserver: Entfernen alter Sicherungen fehlgeschlagen ¦ servidor de copias: eliminación de copias antiguas fallida
+serwer kopii: zwalnianie miejsca – błąd ¦ backup server: freeing space failed ¦ Sicherungsserver: Speicherfreigabe fehlgeschlagen ¦ servidor de copias: liberación de espacio fallida
+serwer kopii: kończy się miejsce ¦ backup server: running out of space ¦ Sicherungsserver: Speicherplatz wird knapp ¦ servidor de copias: se acaba el espacio
+certyfikat serwera kopii wygasł ¦ backup server certificate has expired ¦ Zertifikat des Sicherungsservers ist abgelaufen ¦ el certificado del servidor de copias ha caducado
+certyfikat serwera kopii – zostało dni: {#0} ¦ backup server certificate – days left: {0} ¦ Zertifikat des Sicherungsservers – verbleibende Tage: {0} ¦ certificado del servidor de copias – días restantes: {0}
+dni ¦ days ¦ Tage ¦ días
+przerwana ¦ stopped ¦ abgebrochen ¦ detenida
+Zadanie uruchomione ✓ ¦ Job started ✓ ¦ Auftrag gestartet ✓ ¦ Tarea iniciada ✓
+To zadanie właśnie trwa. ¦ This job is running right now. ¦ Dieser Auftrag läuft gerade. ¦ Esta tarea está en curso.
+serwer kopii nie uruchomił zadania ¦ the backup server did not start the job ¦ der Sicherungsserver hat den Auftrag nicht gestartet ¦ el servidor de copias no inició la tarea
+Ta maszyna nie obsługuje migawek. ¦ This machine does not support snapshots. ¦ Diese Maschine unterstützt keine Snapshots. ¦ Esta máquina no admite instantáneas.
+Tak zgłasza Proxmox. Zwykle dysk albo punkt montowania leży na magazynie, który nie robi migawek. ¦ This is what Proxmox reports. Usually a disk or a mount point sits on storage that cannot take snapshots. ¦ So meldet es Proxmox. Meist liegt eine Platte oder ein Mountpoint auf einem Speicher, der keine Snapshots kann. ¦ Así lo indica Proxmox. Normalmente un disco o un punto de montaje está en un almacenamiento que no admite instantáneas.
+Kopiuj zaznaczenie, a gdy nic nie jest zaznaczone – cały terminal. Zaznaczenie myszą kopiuje się samo; prawy przycisk kopiuje zaznaczenie, a bez zaznaczenia wkleja. ¦ Copy the selection or, when nothing is selected, the whole terminal. A mouse selection is copied automatically; the right button copies a selection and pastes when there is none. ¦ Kopiert die Auswahl oder, wenn nichts markiert ist, das ganze Terminal. Eine Mausauswahl wird automatisch kopiert; die rechte Taste kopiert eine Auswahl und fügt ohne Auswahl ein. ¦ Copia la selección o, si no hay nada seleccionado, todo el terminal. La selección con el ratón se copia sola; el botón derecho copia la selección y, si no hay ninguna, pega.
+Skopiowano cały terminal ✓ ¦ Whole terminal copied ✓ ¦ Ganzes Terminal kopiert ✓ ¦ Terminal completo copiado ✓
+Skopiowano zaznaczenie ✓ ¦ Selection copied ✓ ¦ Auswahl kopiert ✓ ¦ Selección copiada ✓
+Ta przeglądarka nie pozwala stronie czytać schowka – wklej przez Ctrl+Shift+V ¦ This browser does not let the page read the clipboard – paste with Ctrl+Shift+V ¦ Dieser Browser lässt die Seite die Zwischenablage nicht lesen – mit Strg+Umschalt+V einfügen ¦ Este navegador no permite a la página leer el portapapeles: pega con Ctrl+Mayús+V
+Przeglądarka nie dała dostępu do schowka – wklej przez Ctrl+Shift+V ¦ The browser denied access to the clipboard – paste with Ctrl+Shift+V ¦ Der Browser hat den Zugriff auf die Zwischenablage verweigert – mit Strg+Umschalt+V einfügen ¦ El navegador denegó el acceso al portapapeles: pega con Ctrl+Mayús+V
+Usunąć tę kopię? ¦ Delete this backup? ¦ Diese Sicherung löschen? ¦ ¿Eliminar esta copia?
+Tego nie da się cofnąć. Miejsce w magazynie zwolni się po najbliższym zwalnianiu miejsca na serwerze kopii. ¦ This cannot be undone. Storage space is freed after the next space-freeing run on the backup server. ¦ Das lässt sich nicht rückgängig machen. Der Speicherplatz wird nach der nächsten Speicherfreigabe auf dem Sicherungsserver frei. ¦ Esto no se puede deshacer. El espacio se libera tras la próxima liberación de espacio en el servidor de copias.
+Usuń kopię ¦ Delete backup ¦ Sicherung löschen ¦ Eliminar copia
+Kopia usunięta ✓ ¦ Backup deleted ✓ ¦ Sicherung gelöscht ✓ ¦ Copia eliminada ✓
+nieprawidłowa kopia ¦ invalid backup ¦ ungültige Sicherung ¦ copia no válida
+kopia nieudana ¦ backup failed ¦ Sicherung fehlgeschlagen ¦ copia fallida
+magazyn stracił plik blokady ¦ the datastore lost its lock file ¦ der Datenspeicher hat seine Sperrdatei verloren ¦ el almacén perdió su archivo de bloqueo
+Magazyn stracił połączenie z plikiem blokady (ESTALE), więc każda kopia kończy się błędem „connection reset”. Pomaga przeładowanie usługi kopii. ¦ The datastore lost the connection to its lock file (ESTALE), so every backup ends with a “connection reset” error. Reloading the backup service helps. ¦ Der Datenspeicher hat die Verbindung zu seiner Sperrdatei verloren (ESTALE), daher endet jede Sicherung mit „connection reset“. Ein Neuladen des Sicherungsdienstes hilft. ¦ El almacén perdió la conexión con su archivo de bloqueo (ESTALE), por lo que cada copia termina con el error «connection reset». Recargar el servicio de copias ayuda.
+Przeładuj usługę kopii… ¦ Reload the backup service… ¦ Sicherungsdienst neu laden… ¦ Recargar el servicio de copias…
+Przeładować usługę kopii? ¦ Reload the backup service? ¦ Sicherungsdienst neu laden? ¦ ¿Recargar el servicio de copias?
+Serwer kopii uruchomi nowy proces usługi i otworzy magazyny od zera. Zadania, które właśnie trwają, dokończą się w starym. ¦ The backup server starts a new service process and opens the datastores from scratch. Tasks that are running finish in the old one. ¦ Der Sicherungsserver startet einen neuen Dienstprozess und öffnet die Datenspeicher von Grund auf. Laufende Aufgaben werden im alten beendet. ¦ El servidor de copias inicia un nuevo proceso del servicio y abre los almacenes desde cero. Las tareas en curso terminan en el antiguo.
+Przeładuj ¦ Reload ¦ Neu laden ¦ Recargar
+Usługa kopii przeładowana ✓ ¦ Backup service reloaded ✓ ¦ Sicherungsdienst neu geladen ✓ ¦ Servicio de copias recargado ✓
+serwer kopii nie przeładował usługi ¦ the backup server did not reload the service ¦ der Sicherungsserver hat den Dienst nicht neu geladen ¦ el servidor de copias no recargó el servicio
+serwer kopii: magazyn stracił plik blokady – kopie nie przejdą, przeładuj usługę kopii ¦ backup server: the datastore lost its lock file – backups will fail, reload the backup service ¦ Sicherungsserver: Der Datenspeicher hat seine Sperrdatei verloren – Sicherungen schlagen fehl, Sicherungsdienst neu laden ¦ servidor de copias: el almacén perdió su archivo de bloqueo; las copias fallarán, recarga el servicio de copias
+Bramę ma więcej niż jedna karta. System ma jedną trasę domyślną, więc start kontenera może czekać na sieć – zostaw bramę tylko na jednej. ¦ More than one interface has a gateway. The system has a single default route, so container start may wait for the network – keep the gateway on one interface only. ¦ Mehr als eine Karte hat ein Gateway. Das System hat nur eine Standardroute, daher kann der Containerstart auf das Netzwerk warten – Gateway nur an einer Karte lassen. ¦ Más de una interfaz tiene puerta de enlace. El sistema tiene una sola ruta predeterminada, así que el arranque del contenedor puede esperar a la red: deja la puerta de enlace solo en una.
+sieć (net{#0}) ¦ network (net{#0}) ¦ Netzwerk (net{#0}) ¦ red (net{#0})
+brama na więcej niż jednej karcie – system ma jedną trasę domyślną, więc druga może się nie ustawić i start kontenera będzie czekał na sieć ¦ gateway on more than one interface – the system has a single default route, so the second may fail to apply and container start will wait for the network ¦ Gateway an mehr als einer Karte – das System hat nur eine Standardroute, das zweite lässt sich evtl. nicht setzen und der Containerstart wartet auf das Netzwerk ¦ puerta de enlace en más de una interfaz: el sistema tiene una sola ruta predeterminada, así que la segunda puede no aplicarse y el arranque del contenedor esperará a la red
+bez IPv4 ¦ no IPv4 ¦ kein IPv4 ¦ sin IPv4
+Zweryfikuj ¦ Verify ¦ Prüfen ¦ Verificar
+Przepis ¦ Recipe ¦ Rezept ¦ Receta
+Pusty kontener ¦ Empty container ¦ Leerer Container ¦ Contenedor vacío
+sam system ¦ system only ¦ nur das System ¦ solo el sistema
+sam silnik ¦ engine only ¦ nur die Engine ¦ solo el motor
+archiwum dokumentów ¦ document archive ¦ Dokumentenarchiv ¦ archivo de documentos
+repozytoria Git ¦ Git repositories ¦ Git-Repositories ¦ repositorios Git
+pilnuje zadań ¦ watches scheduled jobs ¦ überwacht geplante Aufgaben ¦ vigila tareas programadas
+śledzi zmiany stron ¦ tracks web page changes ¦ verfolgt Änderungen an Webseiten ¦ sigue cambios en páginas web
+Pokaż polecenia ¦ Show commands ¦ Befehle anzeigen ¦ Mostrar comandos
+Polecenia przepisu ¦ Recipe commands ¦ Befehle des Rezepts ¦ Comandos de la receta
+Te polecenia wykonają się w nowym kontenerze, jako root. ¦ These commands run in the new container, as root. ¦ Diese Befehle laufen im neuen Container als root. ¦ Estos comandos se ejecutan en el contenedor nuevo, como root.
+Adres publiczny ¦ Public address ¦ Öffentliche Adresse ¦ Dirección pública
+np. https://app.example.com ¦ e.g. https://app.example.com ¦ z. B. https://app.example.com ¦ p. ej. https://app.example.com
+tylko gdy usługa stanie za reverse proxy ¦ only if the service will sit behind a reverse proxy ¦ nur wenn der Dienst hinter einem Reverse Proxy steht ¦ solo si el servicio estará detrás de un reverse proxy
+Konto administratora ¦ Administrator account ¦ Administratorkonto ¦ Cuenta de administrador
+hasło wylosuje Baldur i pokaże na końcu ¦ Baldur generates the password and shows it at the end ¦ Baldur erzeugt das Passwort und zeigt es am Ende an ¦ Baldur genera la contraseña y la muestra al final
+ustaw jako kanał powiadomień Baldura ¦ use for Baldur notifications ¦ für Baldur-Benachrichtigungen verwenden ¦ usar para las notificaciones de Baldur
+dodaj do adresów usług ¦ add to service addresses ¦ zu den Dienstadressen hinzufügen ¦ añadir a las direcciones de servicios
+Utwórz i zainstaluj ¦ Create and install ¦ Erstellen und installieren ¦ Crear e instalar
+Następny kontener ¦ Another container ¦ Weiterer Container ¦ Otro contenedor
+Pokaż wynik ¦ Show result ¦ Ergebnis anzeigen ¦ Mostrar resultado
+reverse proxy kieruj na adres powyżej ¦ point the reverse proxy at the address above ¦ Reverse Proxy auf die Adresse oben richten ¦ dirige el reverse proxy a la dirección de arriba
+Zapisz je teraz – Baldur go nie przechowuje. ¦ Save it now – Baldur does not keep it. ¦ Jetzt speichern – Baldur bewahrt es nicht auf. ¦ Guárdala ahora: Baldur no la conserva.
+Powiadomienia Baldura ¦ Baldur notifications ¦ Baldur-Benachrichtigungen ¦ Notificaciones de Baldur
+wysłano próbne ¦ test sent ¦ Test gesendet ¦ prueba enviada
+Dokumentacja ¦ Documentation ¦ Dokumentation ¦ Documentación
+dodano ¦ added ¦ hinzugefügt ¦ añadido
+Nie udało się skopiować – zaznacz hasło i skopiuj ręcznie ¦ Copying failed – select the password and copy it manually ¦ Kopieren fehlgeschlagen – Passwort markieren und manuell kopieren ¦ No se pudo copiar: selecciona la contraseña y cópiala a mano
+przepis wymaga szablonu Debian 12 albo 13 ¦ the recipe needs a Debian 12 or 13 template ¦ das Rezept braucht eine Debian-12- oder -13-Vorlage ¦ la receta necesita una plantilla Debian 12 o 13
+port usługi: 1–65535, poza 22 i 2222 ¦ service port: 1–65535, except 22 and 2222 ¦ Dienstport: 1–65535, außer 22 und 2222 ¦ puerto del servicio: 1–65535, excepto 22 y 2222
+adres publiczny ma wyglądać tak: https://app.example.com ¦ the public address should look like this: https://app.example.com ¦ die öffentliche Adresse soll so aussehen: https://app.example.com ¦ la dirección pública debe tener esta forma: https://app.example.com
+konto administratora: adres e-mail ¦ administrator account: an e-mail address ¦ Administratorkonto: eine E-Mail-Adresse ¦ cuenta de administrador: una dirección de correo
+konto administratora: małe litery, cyfry, myślniki ¦ administrator account: lowercase letters, digits, hyphens ¦ Administratorkonto: Kleinbuchstaben, Ziffern, Bindestriche ¦ cuenta de administrador: minúsculas, cifras, guiones
+tej nazwy konta usługa nie przyjmie – wybierz inną niż {0} ¦ the service does not accept this account name – choose one other than {0} ¦ der Dienst akzeptiert diesen Kontonamen nicht – einen anderen als {0} wählen ¦ el servicio no acepta este nombre de cuenta: elige uno distinto de {0}
+nazwa baldur jest zajęta na konto do wysyłania powiadomień ¦ the name baldur is reserved for the account that sends notifications ¦ der Name baldur ist für das Konto zum Senden von Benachrichtigungen reserviert ¦ el nombre baldur está reservado para la cuenta que envía notificaciones
+nie ma takiego przepisu ¦ no such recipe ¦ dieses Rezept gibt es nicht ¦ no existe esa receta
+{0}: repozytorium Dockera ¦ {0}: Docker repository ¦ {0}: Docker-Repository ¦ {0}: repositorio de Docker
+{0}: instalacja Dockera ¦ {0}: installing Docker ¦ {0}: Docker installieren ¦ {0}: instalación de Docker
+{0}: repozytorium ¦ {0}: repository ¦ {0}: Repository ¦ {0}: repositorio
+{0}: instalacja ¦ {0}: installation ¦ {0}: Installation ¦ {0}: instalación
+{0}: konfiguracja ¦ {0}: configuration ¦ {0}: Konfiguration ¦ {0}: configuración
+{0}: pobranie i start ¦ {0}: download and start ¦ {0}: Herunterladen und Start ¦ {0}: descarga e inicio
+{0}: konto administratora ¦ {0}: administrator account ¦ {0}: Administratorkonto ¦ {0}: cuenta de administrador
+{0}: sprawdzenie ¦ {0}: check ¦ {0}: Prüfung ¦ {0}: comprobación
+repozytorium Dockera ¦ Docker repository ¦ Docker-Repository ¦ repositorio de Docker
+instalacja Dockera ¦ installing Docker ¦ Docker installieren ¦ instalación de Docker
+repozytorium ¦ repository ¦ Repository ¦ repositorio
+konfiguracja ¦ configuration ¦ Konfiguration ¦ configuración
+pobranie i start ¦ download and start ¦ Herunterladen und Start ¦ descarga e inicio
+konto administratora ¦ administrator account ¦ Administratorkonto ¦ cuenta de administrador
+Ustawienia Baldura ¦ Baldur settings ¦ Baldur-Einstellungen ¦ Ajustes de Baldur
+przepis przerwany na kroku: {0} ¦ recipe stopped at step: {0} ¦ Rezept abgebrochen bei Schritt: {0} ¦ receta detenida en el paso: {0}
+usługa zainstalowana, ale strona nie odpowiada ¦ service installed, but the page does not respond ¦ Dienst installiert, aber die Seite antwortet nicht ¦ servicio instalado, pero la página no responde
+nie udało się ustalić adresu kontenera ¦ could not determine the container address ¦ Containeradresse konnte nicht ermittelt werden ¦ no se pudo determinar la dirección del contenedor
+ntfy nie oddał tokena ¦ ntfy did not return a token ¦ ntfy hat kein Token geliefert ¦ ntfy no devolvió un token
+Powiadomienia Baldura będą przychodzić tutaj. ¦ Baldur notifications will arrive here. ¦ Baldur-Benachrichtigungen kommen hier an. ¦ Las notificaciones de Baldur llegarán aquí.
+sprawdzić da się tylko kopię z serwera kopii (PBS) ¦ only a copy on the backup server (PBS) can be verified ¦ nur eine Kopie auf dem Backup-Server (PBS) lässt sich prüfen ¦ solo se puede verificar una copia del servidor de copias (PBS)
+Otwórz ¦ Open ¦ Öffnen ¦ Abrir
+Pokaż ¦ Show ¦ Anzeigen ¦ Mostrar
+Ukryj ¦ Hide ¦ Verbergen ¦ Ocultar
+{#0} z {#1} maszyna ¦ {0} of {1} machine ¦ {0} von {1} Maschine ¦ {0} de {1} máquina
+Utworzono CT {#0} {1} ¦ Created CT {0} {1} ¦ CT {0} {1} erstellt ¦ CT {0} {1} creado
+strona odpowiada po {#0} s ¦ the page responds after {0} s ¦ die Seite antwortet nach {0} s ¦ la página responde tras {0} s
+dodano do adresów usług: {0} ¦ added to service addresses: {0} ¦ zu den Dienstadressen hinzugefügt: {0} ¦ añadido a las direcciones de servicios: {0}
+powiadomienia Baldura idą na {0} ¦ Baldur notifications go to {0} ¦ Baldur-Benachrichtigungen gehen an {0} ¦ las notificaciones de Baldur van a {0}
+Wymagają uwagi ¦ Need attention ¦ Brauchen Aufmerksamkeit ¦ Requieren atención
+Widziałem ¦ Seen ¦ Gesehen ¦ Visto
+Zdejmij z licznika; następne niepowodzenie pokaże się jako nowe ¦ Remove from the counter; the next failure will show up as new ¦ Aus dem Zähler nehmen; der nächste Fehler erscheint als neuer Eintrag ¦ Quitar del contador; el próximo fallo aparecerá como nuevo
+tej sprawy już nie ma na liście ¦ this item is no longer on the list ¦ dieser Eintrag ist nicht mehr auf der Liste ¦ este asunto ya no está en la lista
+co godzinę ¦ hourly ¦ stündlich ¦ cada hora
+Opóźnienie łącza ¦ Internet latency ¦ Internet-Latenz ¦ Latencia de Internet
+Ping z hosta Proxmox do Internetu, co minutę. Historia obejmuje tydzień. ¦ Ping from the Proxmox host to the Internet, every minute. The history covers a week. ¦ Ping vom Proxmox-Host ins Internet, jede Minute. Der Verlauf umfasst eine Woche. ¦ Ping desde el host Proxmox a Internet, cada minuto. El historial abarca una semana.
+Zbieram pierwsze pomiary – wykres pojawi się za kilka minut. ¦ Collecting the first measurements – the chart will appear in a few minutes. ¦ Erste Messungen laufen – das Diagramm erscheint in einigen Minuten. ¦ Recopilando las primeras mediciones: el gráfico aparecerá en unos minutos.
+Internet nie odpowiada ¦ The Internet is not responding ¦ Das Internet antwortet nicht ¦ Internet no responde
+średnio ¦ average ¦ Durchschnitt ¦ media
+najwięcej ¦ highest ¦ Höchstwert ¦ máximo
+bez Internetu: ¦ no Internet: ¦ ohne Internet: ¦ sin Internet:
+bez przerw ¦ no outages ¦ keine Ausfälle ¦ sin cortes
+nieznany zakres ¦ unknown range ¦ unbekannter Zeitraum ¦ intervalo desconocido
+teraz ¦ now ¦ jetzt ¦ ahora
+ostatnio ¦ last ¦ zuletzt ¦ última vez
+Kliknij, żeby zobaczyć kopie ¦ Click to see the backups ¦ Klicken, um die Backups zu sehen ¦ Haz clic para ver las copias

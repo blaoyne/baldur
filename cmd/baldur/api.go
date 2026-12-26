@@ -80,6 +80,7 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 		IP       string              `json:"ip"`
 		CT       core.NewCT          `json:"ct"`
 		Opts     core.CtOpts         `json:"opts"`
+		Job      core.BackupJob      `json:"job"`
 		Node     core.NodeOpts       `json:"node"`
 		Report   core.ReportReq      `json:"report"`
 	}
@@ -135,6 +136,37 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 		return a.Monitor(arg.Kind == "wan")
 	case "guest":
 		return a.Guest(arg.Kind, arg.ID, arg.Range, arg.Act)
+	case "backupInfo":
+		return a.BackupInfo(arg.Act)
+	case "backupSave":
+		return nil, a.BackupSave(arg.Job)
+	case "backupCreate":
+		return nil, a.BackupCreate(arg.Job)
+	case "backupDelete":
+		return nil, a.BackupDelete(arg.Key)
+	case "backupRemove":
+		return nil, a.BackupRemove(arg.ID, arg.Key)
+	case "backupVerify":
+		u, err := a.BackupVerify(arg.ID, arg.Key)
+		return map[string]string{"upid": u}, err
+	case "backupSeen":
+		return nil, a.WatchSeen(arg.Key)
+	case "backupStop":
+		return nil, a.BackupStop(arg.UPID)
+	case "backupLive":
+		return a.BackupLive(arg.UPID, true)
+	case "pbsInfo":
+		return a.PbsInfo(true)
+	case "pbsRun":
+		u, err := a.PbsRun(arg.Kind, arg.Key)
+		return map[string]string{"upid": u}, err
+	case "pbsReload":
+		return nil, a.PbsReload()
+	case "pbsTask":
+		return a.PbsTask(arg.UPID)
+	case "backupRun":
+		upid, note, err := a.BackupRun(arg.Key)
+		return map[string]string{"upid": upid, "note": note}, err
 	case "guestAction":
 		upid, err := a.GuestAction(arg.Kind, arg.ID, arg.Act, arg.Snap, arg.Start)
 		return map[string]string{"upid": upid}, err
@@ -223,6 +255,8 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 		return ui.Xterm(a.Mode != "web" && a.Mode != "dev"), nil
 	case "speedGet":
 		return a.SpeedGet(arg.Target)
+	case "wanGet":
+		return a.WanGet(arg.Range)
 	case "speedStop":
 		return nil, a.SpeedStop()
 	case "speedRun":
@@ -231,6 +265,11 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 		return a.CreateInfo()
 	case "ipCheck":
 		return a.IPCheck(arg.IP)
+	case "recipeResult":
+		return a.RecipeResult(), nil
+	case "recipeForget":
+		a.RecipeForget()
+		return nil, nil
 	case "createCT":
 		return nil, a.CreateCT(arg.CT)
 	case "diskGet":

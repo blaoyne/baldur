@@ -37,6 +37,7 @@ type monRaw struct {
 	Storage   string      `json:"storage"`
 	Plugin    string      `json:"plugintype"`
 	Lock      string      `json:"lock"` // „backup” w trakcie kopii
+	Tags      string      `json:"tags"`
 }
 
 // MonPoint – punkt wykresu: CPU (ułamek przydzielonych rdzeni), RAM (bajty), szybkości w B/s
@@ -64,6 +65,7 @@ type MonItem struct {
 	Now     MonPoint   `json:"now"`
 	Hist    []MonPoint `json:"hist"`
 	Backup  bool       `json:"backup,omitempty"` // trwa kopia zapasowa
+	Tags    string     `json:"tags,omitempty"`   // znaczniki z Proxmoxa, rozdzielone średnikiem
 }
 
 // MonVault – magazyn Proxmox Backup Server podpięty do hosta (zajęte / całość w bajtach)
@@ -171,7 +173,7 @@ func (a *App) Monitor(wan bool) (MonState, error) {
 			continue
 		}
 		it := &MonItem{ID: id, Name: name, Type: r.Type, Status: r.Status, MaxCPU: r.MaxCPU, MaxMem: r.MaxMem,
-			Disk: r.Disk, MaxDisk: r.MaxDisk, Uptime: r.Uptime, Backup: r.Lock == "backup"}
+			Disk: r.Disk, MaxDisk: r.MaxDisk, Uptime: r.Uptime, Backup: r.Lock == "backup", Tags: r.Tags}
 		p := MonPoint{T: now.Unix(), CPU: r.CPU, Mem: r.Mem}
 		// sieć i dysk to liczniki od startu – szybkość z różnicy między odczytami
 		if pr, ok := m.prev[id]; ok {

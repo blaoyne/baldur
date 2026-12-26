@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
+	"time"
 )
 
 // Konto tylko do podglądu dostaje osobno zbudowany stan: wymienione jest to, co wolno pokazać. Nowe pole w Baldurze
@@ -107,11 +109,16 @@ func (a *App) StateView() json.RawMessage {
 		job = map[string]any{"id": j.ID, "kind": j.Kind, "title": j.Title, "running": j.Running, "started": j.Started, "finished": j.Finished,
 			"queue": q, "lines": []string{}, "stop": j.Stop, "result": res, "ok": j.Ok, "logFile": "", "sched": j.Sched}
 	}
+	// adresy usług bez adresów: konto podglądu widzi, ile ich jest i czy odpowiadają, ale nie zna domen
 	svcs := []map[string]any{}
-	for _, s := range a.servicesLocked() {
-		svcs = append(svcs, map[string]any{"url": s.URL, "name": s.Name, "machine": s.Machine, "ok": s.OK, "code": s.Code, "ms": s.Ms, "certEnd": s.CertEnd, "at": s.At})
+	for i, s := range a.servicesLocked() {
+		n := strconv.Itoa(i + 1)
+		svcs = append(svcs, map[string]any{"url": "#" + n, "name": n, "machine": s.Machine, "ok": s.OK, "code": s.Code, "ms": s.Ms, "certEnd": s.CertEnd, "at": s.At})
 	}
-	certs := a.svcStateLocked()["certs"]
+	certs := certsOf(a.servicesLocked(), time.Now())
+	for i := range certs {
+		certs[i].Name = "#" + strconv.Itoa(i+1)
+	}
 	vms := []map[string]any{}
 	for _, v := range a.vms {
 		vms = append(vms, map[string]any{"id": v.ID, "name": v.Name})
@@ -135,7 +142,7 @@ func (a *App) StateView() json.RawMessage {
 			"Layout": c.Layout, "SchedOn": c.SchedOn, "SchedAt": c.SchedAt, "Birthday": c.Birthday, "BackupSto": c.BackupSto, "TimeZone": c.TimeZone, "Lang": c.Lang},
 		"last": viewMachines(a.last, al), "vms": vms, "lastTime": a.lastTime, "status": sts, "statusTime": a.stTime, "refreshing": a.refresh,
 		"targets": targets, "job": job, "svc": map[string]any{"list": svcs, "certs": certs, "at": a.svc.at, "busy": a.svc.busy, "warnDays": CertWarnDays},
-		"speed": map[string]any{"running": running, "started": a.speed.started},
+		"speed": map[string]any{"running": running, "started": a.speed.started}, "bkWarn": a.watchStateLocked(false),
 		"busyT": map[string]any{}, "terms": []any{}, "shell": false, "disk": map[string]any{"running": ""}, "keyOk": map[string]any{}, "hostKeys": map[string]any{},
 		"self": map[string]any{"can": false}, "selfHost": selfHost(), "cfgFile": "", "logDir": "", "sshDir": "", "pubKey": "", "apiURL": "",
 		"tz": localTZ().String(), "serverTZ": "", "serverTime": "",
@@ -186,6 +193,20 @@ func (a *App) View(method, kind string, id int, rng, part, target string) (any, 
 			return hide(nil, err)
 		}
 		return hide(viewGuest(m), nil)
+	case "wanGet":
+		return hide(a.WanGet(rng))
+	case "backupInfo":
+		m, err := a.BackupInfo(part)
+		if l, ok := m["tasks"].([]map[string]any); ok {
+			for _, x := range l {
+				delete(x, "upid") // bez logów przebiegu
+			}
+		}
+		return hide(m, err)
+	case "backupLive":
+		return hide(a.BackupLive("", false))
+	case "pbsInfo":
+		return hide(a.PbsInfo(false))
 	case "history":
 		return hide(a.History(), nil)
 	case "speedGet":

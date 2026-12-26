@@ -116,16 +116,13 @@ zwolni {0} ¦ will free {0} ¦ gibt {0} frei ¦ liberará {0}
 pusto ¦ empty ¦ leer ¦ vacío
 doinstaluje {0} ¦ will install {0} ¦ installiert {0} ¦ instalará {0}
 Najpierw sprawdź aktualizacje – narzędzia działają na maszynach z ostatniego sprawdzenia. ¦ Check for updates first – tools work on the machines from the last check. ¦ Zuerst Updates prüfen – Werkzeuge arbeiten mit den Maschinen der letzten Prüfung. ¦ Primero busca actualizaciones: las herramientas usan las máquinas de la última comprobación.
-wykonanie odblokuje się po sprawdzeniu na sucho ¦ running unlocks after the dry run ¦ Ausführen wird nach dem Probelauf freigeschaltet ¦ la ejecución se desbloquea tras la simulación
+Wykonanie odblokuje się po sprawdzeniu na sucho. ¦ Running unlocks after the dry run. ¦ Ausführen wird nach dem Probelauf freigeschaltet. ¦ La ejecución se desbloquea tras la simulación.
 Sprawdzam {0} z {1}… ¦ Checking {0} of {1}… ¦ Prüfe {0} von {1}… ¦ Comprobando {0} de {1}…
 Sprawdź na sucho ({0}) ¦ Dry run ({0}) ¦ Probelauf ({0}) ¦ Simular ({0})
-najpierw sprawdź na sucho ¦ do a dry run first ¦ zuerst Probelauf ¦ primero simula
 sprawdzam na sucho – nic się nie zmienia na maszynach ({0} z {1}) ¦ dry run – nothing changes on the machines ({0} of {1}) ¦ Probelauf – auf den Maschinen ändert sich nichts ({0} von {1}) ¦ simulación: no cambia nada en las máquinas ({0} de {1})
 Wykonanie obejmie tylko {0}, na których jest coś do zrobienia. ¦ Only {0} with something to do will be included. ¦ Ausgeführt wird nur auf {0}, wo es etwas zu tun gibt. ¦ Solo se ejecutará en {0} donde haya algo que hacer.
 Nigdzie nie ma nic do zrobienia ✓ ¦ Nothing to do anywhere ✓ ¦ Nirgends etwas zu tun ✓ ¦ No hay nada que hacer en ninguna ✓
 Plan: {0} ¦ Plan: {0} ¦ Plan: {0} ¦ Plan: {0}
-najpierw na sucho ¦ dry run first ¦ zuerst Probelauf ¦ primero simulación
-potem wykonanie ¦ then run ¦ dann ausführen ¦ luego ejecutar
 Narzędzie ¦ Tool ¦ Werkzeug ¦ Herramienta
 Wszystkie ¦ All ¦ Alle ¦ Todas
 Żadna ¦ None ¦ Keine ¦ Ninguna
@@ -262,7 +259,8 @@ alias: Baldur – powiadomienie ¦ alias: Baldur – notification ¦ alias: Bald
 Harmonogram i powiadomienia ¦ Schedule and notifications ¦ Zeitplan und Benachrichtigungen ¦ Programación y notificaciones
 Sprawdzaj codziennie o ¦ Check daily at ¦ Täglich prüfen um ¦ Comprobar a diario a las
 Godzina sprawdzania (GG:MM) ¦ Check time (HH:MM) ¦ Prüfzeit (HH:MM) ¦ Hora de comprobación (HH:MM)
-czas serwera: {0} ({1}) · samo sprawdzenie, niczego nie aktualizuje · po restarcie Baldura nadrabia dzisiejsze, jeśli przegapił ¦ server time: {0} ({1}) · only checks, updates nothing · after a restart Baldur catches up on today's check if it was missed ¦ Serverzeit: {0} ({1}) · nur Prüfung, aktualisiert nichts · nach einem Neustart holt Baldur die heutige Prüfung nach ¦ hora del servidor: {0} ({1}) · solo comprueba, no actualiza nada · tras reiniciar, Baldur recupera la de hoy si se la perdió
+czas serwera: {0} ({1}) ¦ server time: {0} ({1}) ¦ Serverzeit: {0} ({1}) ¦ hora del servidor: {0} ({1})
+Samo sprawdzenie, niczego nie aktualizuje. Po restarcie Baldura nadrabia dzisiejsze, jeśli przegapił. ¦ Only checks, updates nothing. After a restart Baldur catches up on today's check if it was missed. ¦ Nur Prüfung, es wird nichts aktualisiert. Nach einem Neustart holt Baldur die heutige Prüfung nach, falls sie verpasst wurde. ¦ Solo comprueba, no actualiza nada. Tras un reinicio, Baldur recupera la comprobación de hoy si se la perdió.
 Strefa czasowa Baldura ¦ Baldur's time zone ¦ Zeitzone von Baldur ¦ Zona horaria de Baldur
 godziny w logach, historii i harmonogramie ¦ times in logs, history and schedule ¦ Zeiten in Logs, Verlauf und Zeitplan ¦ horas en registros, historial y programación
 Język powiadomień ¦ Notification language ¦ Sprache der Benachrichtigungen ¦ Idioma de las notificaciones

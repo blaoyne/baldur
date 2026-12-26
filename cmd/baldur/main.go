@@ -126,7 +126,16 @@ func main() {
 		app.Self.Note = selfupd.Startup(30 * time.Second)
 	}
 	app.OnJobDone = func(j core.Job) { sendJobNotice(app, j) }
+	if !*demo {
+		app.NotifyTest = func() error { return testNtfy(app) }
+	}
+
 	go refreshLoop(app, notify, first)
+	go watchLoop(app)
+	if *demo {
+		app.WanSeed(demoWan())
+	}
+	go wanLoop(app)
 
 	if *serve != "" || *dev != "" {
 		addr := *serve
@@ -213,6 +222,41 @@ func refreshLoop(app *core.App, nt *notifier, first bool) {
 				app.Ping()
 			}
 		}
+	}
+}
+
+// wanLoop – co minutę ping z hosta do Internetu, do wykresu na ekranie Sieć
+func wanLoop(app *core.App) {
+	time.Sleep(20 * time.Second)
+	for {
+		app.WanSample()
+		time.Sleep(time.Minute)
+	}
+}
+
+// watchLoop – kopie i serwer kopii: pierwszy raz dwie minuty po starcie, potem co pół godziny
+func watchLoop(app *core.App) {
+	time.Sleep(2 * time.Minute)
+	for {
+		sendBackupNotice(app, app.Watch())
+		time.Sleep(30 * time.Minute)
+	}
+}
+
+// sendBackupNotice – nieudana kopia, nieudane zadanie serwera kopii, kończący się certyfikat albo miejsce
+func sendBackupNotice(app *core.App, ps []core.Problem) {
+	c := app.Config()
+	t := notifyTargets(c)
+	if len(ps) == 0 || !t.Any() || c.NotifyBk == "0" {
+		return
+	}
+	lines := make([]string, 0, len(ps))
+	for _, p := range ps {
+		lines = append(lines, p.Text)
+	}
+	m := notify.Msg{Title: "Baldur: kopie wymagają uwagi", Body: strings.Join(lines, "\n"), Prio: 4, Tags: []string{"baldur"}, Click: c.PublicURL}
+	for _, err := range notify.Send(t, localize(c.Lang, m)) {
+		log.Printf("notification: %v", err)
 	}
 }
 
@@ -334,4 +378,11 @@ func sendTermNotice(app *core.App, title, ip string) {
 	for _, err := range notify.Send(t, localize(c.Lang, m)) {
 		log.Printf("notification: %v", err)
 	}
+}
+
+// testNtfy – próbna wiadomość tylko na kanał ntfy (przepis, który go właśnie ustawił)
+func testNtfy(app *core.App) error {
+	c := app.Config()
+	return errors.Join(notify.Send(notify.Targets{Ntfy: c.NotifyNtfy, NtfyToken: c.NtfyToken},
+		localize(c.Lang, notify.Msg{Title: "Baldur – próba powiadomienia", Body: "Powiadomienia Baldura będą przychodzić tutaj.", Prio: 3, Tags: []string{"baldur"}, Click: c.PublicURL}))...)
 }

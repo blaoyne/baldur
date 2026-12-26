@@ -44,9 +44,22 @@ type CtOpts struct {
 	Bridges      []string `json:"bridges"`
 	HostCPUs     int      `json:"hostCpus"`
 	net0         string
+	Nets         []CtNet `json:"nets,omitempty"` // karty net1 i dalsze
 	features     string
 	startup      string
 }
+
+// CtNet – dodatkowa karta sieciowa kontenera (net1, net2…)
+type CtNet struct {
+	N       int    `json:"n"`
+	Name    string `json:"name"` // nazwa w kontenerze, np. eth1
+	IP      string `json:"ip"`
+	Gateway string `json:"gw"`
+	Bridge  string `json:"bridge"`
+	raw     string
+}
+
+var reNetKey = regexp.MustCompile(`^net([1-9][0-9]?)$`)
 
 func kvSplit(s string) (first string, kv map[string]string, order []string) {
 	kv = map[string]string{}
@@ -145,6 +158,19 @@ func parseCtOpts(id int, lines []string) (*CtOpts, error) {
 			o.net0 = s("net0")
 			_, nt, _ := kvSplit(o.net0)
 			o.IP, o.Gateway, o.Bridge = nt["ip"], nt["gw"], nt["bridge"]
+			for k := range c {
+				m := reNetKey.FindStringSubmatch(k)
+				if m == nil {
+					continue
+				}
+				_, x, _ := kvSplit(s(k))
+				if x["bridge"] == "" {
+					continue
+				}
+				n, _ := strconv.Atoi(m[1])
+				o.Nets = append(o.Nets, CtNet{N: n, Name: x["name"], IP: x["ip"], Gateway: x["gw"], Bridge: x["bridge"], raw: s(k)})
+			}
+			sort.Slice(o.Nets, func(i, j int) bool { return o.Nets[i].N < o.Nets[j].N })
 			_, rf, _ := kvSplit(s("rootfs"))
 			if sz := rf["size"]; strings.HasSuffix(sz, "G") {
 				o.DiskGB, _ = strconv.Atoi(strings.TrimSuffix(sz, "G"))
@@ -184,10 +210,18 @@ func parseCtOpts(id int, lines []string) (*CtOpts, error) {
 	if !got {
 		return nil, errors.New("brak odpowiedzi z hosta Proxmox")
 	}
-	if o.Bridge != "" && !slices.Contains(o.Bridges, o.Bridge) { // obecny musi być na liście, nawet gdy hosta nie udało się o nią zapytać
-		o.Bridges = append(o.Bridges, o.Bridge)
-		sort.Strings(o.Bridges)
+	// obecne muszą być na liście, nawet gdy hosta nie udało się o nią zapytać
+	for _, b := range append([]string{o.Bridge}, func() (r []string) {
+		for _, n := range o.Nets {
+			r = append(r, n.Bridge)
+		}
+		return
+	}()...) {
+		if b != "" && !slices.Contains(o.Bridges, b) {
+			o.Bridges = append(o.Bridges, b)
+		}
 	}
+	sort.Strings(o.Bridges)
 	return o, nil
 }
 
@@ -437,52 +471,60 @@ func ctPlan(cur, w *CtOpts) ([]CtChange, []string, error) {
 			set = append(set, "--features "+quote(ns))
 		}
 	}
+	netShow := func(ip, gw, br string) string {
+		s := ip
+		if s == "" {
+			s = "bez IPv4"
+		}
+		if gw != "" {
+			s += ", brama " + gw
+		}
+		return s + ", " + br
+	}
+	const netRisk = "zmiana działa od razu – pomyłka w adresie, bramie albo bridge'u odcina kontener od sieci (wtedy poprawka tylko z konsoli Proxmoxa albo stąd)"
+	gws := 0 // ile kart będzie miało bramę po zmianie
 	if w.IP != cur.IP || w.Gateway != cur.Gateway || w.Bridge != cur.Bridge {
 		if cur.net0 == "" {
 			return nil, nil, errors.New("kontener nie ma karty net0 – sieć ustaw w Proxmoxie")
 		}
-		first, kv, ord := kvSplit(cur.net0)
-		if w.IP != "dhcp" && w.IP != "manual" {
-			ip, _, err := net.ParseCIDR(w.IP)
-			if err != nil || ip.To4() == nil {
-				return nil, nil, errors.New("adres IP: w postaci 192.168.50.50/24 albo dhcp")
+		raw, err := netPlan(cur.net0, &w.IP, &w.Gateway, w.Bridge, cur.Bridges)
+		if err != nil {
+			return nil, nil, err
+		}
+		add("sieć (net0)", netShow(cur.IP, cur.Gateway, cur.Bridge), netShow(w.IP, w.Gateway, w.Bridge), false, netRisk)
+		set = append(set, "--net0 "+quote(raw))
+	}
+	if w.Gateway != "" {
+		gws++
+	}
+	gwNew := false
+	for _, c := range cur.Nets {
+		x := c
+		for _, n := range w.Nets {
+			if n.N == c.N {
+				x.IP, x.Gateway, x.Bridge = n.IP, n.Gateway, n.Bridge
 			}
 		}
-		if w.IP == "dhcp" || w.IP == "manual" {
-			w.Gateway = ""
-		} else if w.Gateway != "" {
-			g := net.ParseIP(w.Gateway)
-			_, nw, _ := net.ParseCIDR(w.IP)
-			if g == nil || g.To4() == nil {
-				return nil, nil, errors.New("brama: adres IP albo puste")
+		if x.IP != c.IP || x.Gateway != c.Gateway || x.Bridge != c.Bridge {
+			raw, err := netPlan(c.raw, &x.IP, &x.Gateway, x.Bridge, cur.Bridges)
+			if err != nil {
+				return nil, nil, fmt.Errorf("net%d: %w", c.N, err)
 			}
-			if !nw.Contains(g) {
-				return nil, nil, errors.New("brama " + w.Gateway + " nie leży w sieci " + nw.String())
+			add(fmt.Sprintf("sieć (net%d)", c.N), netShow(c.IP, c.Gateway, c.Bridge), netShow(x.IP, x.Gateway, x.Bridge), false, netRisk)
+			set = append(set, fmt.Sprintf("--net%d %s", c.N, quote(raw)))
+			gwNew = gwNew || (x.Gateway != "" && x.Gateway != c.Gateway)
+		}
+		if x.Gateway != "" {
+			gws++
+		}
+	}
+	if gws > 1 && (gwNew || (w.Gateway != "" && w.Gateway != cur.Gateway)) {
+		for i := len(ch) - 1; i >= 0; i-- {
+			if strings.HasPrefix(ch[i].Name, "sieć (") {
+				ch[i].Risk = "brama na więcej niż jednej karcie – system ma jedną trasę domyślną, więc druga może się nie ustawić i start kontenera będzie czekał na sieć"
+				break
 			}
 		}
-		okBr := false
-		for _, b := range cur.Bridges {
-			okBr = okBr || b == w.Bridge
-		}
-		if !okBr || !reName.MatchString(w.Bridge) {
-			return nil, nil, errors.New("bridge: wybierz z listy")
-		}
-		kv["ip"], kv["bridge"] = w.IP, w.Bridge
-		if w.Gateway == "" {
-			delete(kv, "gw")
-		} else {
-			kv["gw"] = w.Gateway
-		}
-		show := func(ip, gw, br string) string {
-			s := ip
-			if gw != "" {
-				s += ", brama " + gw
-			}
-			return s + ", " + br
-		}
-		add("sieć (net0)", show(cur.IP, cur.Gateway, cur.Bridge), show(w.IP, w.Gateway, w.Bridge), false,
-			"zmiana działa od razu – pomyłka w adresie, bramie albo bridge'u odcina kontener od sieci (wtedy poprawka tylko z konsoli Proxmoxa albo stąd)")
-		set = append(set, "--net0 "+quote(kvJoin(first, kv, append(ord, "ip", "gw", "bridge"))))
 	}
 	if len(set)+len(del) > 0 {
 		c := fmt.Sprintf("pct set %d %s", cur.ID, strings.Join(set, " "))
@@ -531,4 +573,44 @@ func (a *App) CtApply(w *CtOpts) (map[string]any, error) {
 		return nil, err
 	}
 	return a.applyOpts(fmt.Sprintf("opcje CT %d %s", cur.ID, cur.Hostname), ch, cmds)
+}
+
+// netPlan – nowy wpis netN z bieżącego: zmienia tylko adres, bramę i bridge, reszta (MAC, VLAN, firewall) zostaje.
+// Przy dhcp/manual albo braku adresu brama jest czyszczona.
+func netPlan(raw string, ip, gw *string, bridge string, bridges []string) (string, error) {
+	first, kv, ord := kvSplit(raw)
+	static := *ip != "dhcp" && *ip != "manual" && *ip != ""
+	if static {
+		a, _, err := net.ParseCIDR(*ip)
+		if err != nil || a.To4() == nil {
+			return "", errors.New("adres IP: w postaci 192.168.50.50/24 albo dhcp")
+		}
+	} else if *ip == "" && kv["ip"] != "" {
+		return "", errors.New("adres IP: w postaci 192.168.50.50/24 albo dhcp")
+	}
+	if !static {
+		*gw = ""
+	} else if *gw != "" {
+		g := net.ParseIP(*gw)
+		_, nw, _ := net.ParseCIDR(*ip)
+		if g == nil || g.To4() == nil {
+			return "", errors.New("brama: adres IP albo puste")
+		}
+		if !nw.Contains(g) {
+			return "", errors.New("brama " + *gw + " nie leży w sieci " + nw.String())
+		}
+	}
+	if !slices.Contains(bridges, bridge) || !reName.MatchString(bridge) {
+		return "", errors.New("bridge: wybierz z listy")
+	}
+	kv["bridge"] = bridge
+	if *ip != "" {
+		kv["ip"] = *ip
+	}
+	if *gw == "" {
+		delete(kv, "gw")
+	} else {
+		kv["gw"] = *gw
+	}
+	return kvJoin(first, kv, append(ord, "ip", "gw", "bridge")), nil
 }

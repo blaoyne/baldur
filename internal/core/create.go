@@ -29,18 +29,23 @@ type CreateInfo struct {
 	Gateway   string           `json:"gateway"`
 	Prefix    int              `json:"prefix"`
 	Keys      string           `json:"keys"`
+	Recipes   []*Recipe        `json:"recipes"`
+	HasNtfy   bool             `json:"hasNtfy"` // Baldur ma już kanał ntfy
 }
 
-const createInfoCmd = `n=$(hostname)
-j() { printf '@j %s ' "$1"; shift; pvesh get "$@" --output-format json 2>/dev/null | tr -d '\n'; printf '\n'; }
-j nextid /cluster/nextid
-j rstore /nodes/$n/storage --content rootdir --enabled 1
-j bridges /nodes/$n/network --type any_bridge
-j jobs /cluster/backup
-j res /cluster/resources --type vm
-for s in $(pvesh get /nodes/$n/storage --content vztmpl --enabled 1 --output-format json 2>/dev/null | grep -o '"storage":"[^"]*"' | cut -d'"' -f4); do
-	j tmpl /nodes/$n/storage/$s/content --content vztmpl
-done
+// wszystkie pvesh naraz: każdy startuje sekundę–dwie, a po kolei formularz otwierał się kilkanaście sekund
+const createInfoCmd = `n=$(hostname); d=$(mktemp -d) || exit 1
+j() { f=$1; shift; { printf '@j %s ' "${f%%.*}"; pvesh get "$@" --output-format json 2>/dev/null | tr -d '\n'; printf '\n'; } >"$d/$f"; }
+j nextid /cluster/nextid &
+j rstore /nodes/$n/storage --content rootdir --enabled 1 &
+j bridges /nodes/$n/network --type any_bridge &
+j jobs /cluster/backup &
+j res /cluster/resources --type vm &
+( i=0; for s in $(pvesh get /nodes/$n/storage --content vztmpl --enabled 1 --output-format json 2>/dev/null | grep -o '"storage":"[^"]*"' | cut -d'"' -f4); do
+	i=$((i + 1)); j tmpl.$i /nodes/$n/storage/$s/content --content vztmpl &
+done; wait ) &
+wait
+cat "$d"/* 2>/dev/null; rm -rf "$d"
 grep -h '^net[0-9]*:' /etc/pve/lxc/*.conf 2>/dev/null | grep -o 'ip=[0-9.]*' | sed 's/^ip=/@ip /'
 true`
 
@@ -54,7 +59,8 @@ func (a *App) CreateInfo() (*CreateInfo, error) {
 	}
 	ctx, cancel := context.WithTimeout(a.ctx, 40*time.Second)
 	defer cancel()
-	info := &CreateInfo{Templates: []map[string]any{}, Storages: []map[string]any{}, Bridges: []map[string]any{}, Jobs: []map[string]any{}, Names: []string{}, UsedIPs: []string{}, Keys: cfg.CtKeys}
+	info := &CreateInfo{Templates: []map[string]any{}, Storages: []map[string]any{}, Bridges: []map[string]any{}, Jobs: []map[string]any{}, Names: []string{}, UsedIPs: []string{}, Keys: cfg.CtKeys, HasNtfy: cfg.NotifyNtfy != ""}
+	info.Recipes, _ = Recipes()
 	used := map[string]bool{}
 	_, err := a.run.Run(ctx, cfg.Pve, createInfoCmd, nil, func(l string) {
 		if ip, ok := strings.CutPrefix(l, "@ip "); ok && reIPv4.MatchString(ip) {
@@ -168,25 +174,26 @@ func (a *App) IPCheck(ip string) (map[string]any, error) {
 
 // NewCT – parametry z formularza
 type NewCT struct {
-	ID       int    `json:"id"`
-	Hostname string `json:"hostname"`
-	Template string `json:"template"`
-	Storage  string `json:"storage"`
-	Disk     int    `json:"disk"` // GB
-	Cores    int    `json:"cores"`
-	Memory   int    `json:"memory"` // MB
-	Swap     int    `json:"swap"`
-	Bridge   string `json:"bridge"`
-	IP       string `json:"ip"` // „dhcp” albo a.b.c.d/nn
-	Gateway  string `json:"gateway"`
-	Unpriv   bool   `json:"unpriv"`
-	Nesting  bool   `json:"nesting"`
-	OnBoot   bool   `json:"onboot"`
-	Start    bool   `json:"start"`
-	Update   bool   `json:"update"`
-	OhMyZsh  bool   `json:"ohmyzsh"`
-	Job      string `json:"job"` // zadanie backupu, do którego dopisać
-	Keys     string `json:"keys"`
+	ID       int         `json:"id"`
+	Hostname string      `json:"hostname"`
+	Template string      `json:"template"`
+	Storage  string      `json:"storage"`
+	Disk     int         `json:"disk"` // GB
+	Cores    int         `json:"cores"`
+	Memory   int         `json:"memory"` // MB
+	Swap     int         `json:"swap"`
+	Bridge   string      `json:"bridge"`
+	IP       string      `json:"ip"` // „dhcp” albo a.b.c.d/nn
+	Gateway  string      `json:"gateway"`
+	Unpriv   bool        `json:"unpriv"`
+	Nesting  bool        `json:"nesting"`
+	OnBoot   bool        `json:"onboot"`
+	Start    bool        `json:"start"`
+	Update   bool        `json:"update"`
+	OhMyZsh  bool        `json:"ohmyzsh"`
+	Job      string      `json:"job"` // zadanie backupu, do którego dopisać
+	Keys     string      `json:"keys"`
+	Recipe   *RecipeOpts `json:"recipe"` // usługa do zainstalowania; nil = pusty kontener
 }
 
 var (
@@ -249,6 +256,10 @@ func (a *App) CreateCT(p NewCT) error {
 	if err := p.check(); err != nil {
 		return err
 	}
+	rcp, err := p.checkRecipe()
+	if err != nil {
+		return err
+	}
 	cfg := a.Config()
 	if cfg.Pve == "" {
 		return errors.New("brak hosta Proxmox VE w ustawieniach")
@@ -262,6 +273,7 @@ func (a *App) CreateCT(p NewCT) error {
 	a.mu.Lock()
 	q := &QItem{Key: key, Kind: "CT", ID: id, Name: p.Hostname, State: "run", Steps: []Step{}, Log: []string{}, Count: -1, Started: time.Now().Unix()}
 	j.Queue = append(j.Queue, q)
+	a.recipeRes = nil
 	if p.Keys != "" && p.Keys != a.cfg.CtKeys { // klucze zapamiętane na następny raz
 		a.cfg.CtKeys = p.Keys
 		c := a.cfg
@@ -269,11 +281,11 @@ func (a *App) CreateCT(p NewCT) error {
 	}
 	a.mu.Unlock()
 	a.changed()
-	go a.doCreate(j, q, p, cfg.Pve)
+	go a.doCreate(j, q, p, rcp, cfg.Pve)
 	return nil
 }
 
-func (a *App) doCreate(j *Job, q *QItem, p NewCT, pve string) {
+func (a *App) doCreate(j *Job, q *QItem, p NewCT, rcp *Recipe, pve string) {
 	id := strconv.Itoa(p.ID)
 	step := func(t string) int {
 		a.mu.Lock()
@@ -335,7 +347,9 @@ func (a *App) doCreate(j *Job, q *QItem, p NewCT, pve string) {
 		"--cores", strconv.Itoa(p.Cores), "--memory", strconv.Itoa(p.Memory), "--swap", strconv.Itoa(p.Swap),
 		"--rootfs", quote(p.Storage + ":" + strconv.Itoa(p.Disk)), "--net0", quote(net0),
 		"--unprivileged", b01(p.Unpriv), "--onboot", b01(p.OnBoot), "--timezone host", "--description", quote("utworzony przez Baldura " + time.Now().Format("2006-01-02"))}
-	if p.Nesting {
+	if p.Nesting && p.Unpriv && rcp != nil && rcp.Docker { // Docker w nieuprzywilejowanym kontenerze potrzebuje też keyctl
+		args = append(args, "--features nesting=1,keyctl=1")
+	} else if p.Nesting {
 		args = append(args, "--features nesting=1")
 	}
 	cmd := strings.Join(args, " ")
@@ -398,6 +412,17 @@ echo "sieć nie wstała w 40 s"; exit 1`, nil, 2*time.Minute)
 		done(n, ok)
 		if !ok {
 			warn = append(warn, "Oh My Zsh z błędem")
+		}
+	}
+	if rcp != nil {
+		res, bad := a.runRecipe(pve, &p, rcp, step, done, logl)
+		if bad != "" {
+			warn = append(warn, bad)
+		}
+		if res != nil {
+			a.mu.Lock()
+			a.recipeRes, j.Recipe = res, res.Name
+			a.mu.Unlock()
 		}
 	}
 	a.mu.Lock()

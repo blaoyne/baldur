@@ -13,7 +13,7 @@ import (
 // Każde polecenie z dispatch: konto tylko do podglądu dostaje odmowę, chyba że jest na tej liście.
 // Nowe polecenie trafi do testu samo – z kodu źródłowego.
 func TestViewerCommands(t *testing.T) {
-	ok := map[string]bool{"getState": true, "i18n": true, "monitor": true, "guest": true, "history": true, "speedGet": true}
+	ok := map[string]bool{"getState": true, "i18n": true, "monitor": true, "guest": true, "history": true, "speedGet": true, "wanGet": true, "backupInfo": true, "backupLive": true, "pbsInfo": true}
 	src, err := os.ReadFile("api.go")
 	if err != nil {
 		t.Fatal(err)

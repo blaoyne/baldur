@@ -22,7 +22,7 @@ import (
 	"github.com/blaoyne/baldur/internal/sshx"
 )
 
-const Version = "4.4.0"
+const Version = "4.7.4"
 
 // Repo – strona projektu (odnośniki „O programie” i zgłoszenie błędu)
 const Repo = "https://github.com/blaoyne/baldur"
@@ -72,7 +72,8 @@ type Job struct {
 	Result   string   `json:"result"`
 	Ok       bool     `json:"ok"`
 	LogFile  string   `json:"logFile"`
-	Sched    bool     `json:"sched,omitempty"` // uruchomione przez harmonogram
+	Recipe   string   `json:"recipe,omitempty"` // jest wynik przepisu do pokazania (nazwa usługi)
+	Sched    bool     `json:"sched,omitempty"`  // uruchomione przez harmonogram
 }
 
 // Broken – adresy, które przestały odpowiadać po aktualizacji
@@ -102,21 +103,27 @@ func (j *Job) item(key string) *QItem {
 // ---------------------------------------------------------------- App
 
 type App struct {
-	hist     []HistEntry // historia aktualizacji (nil = jeszcze nie wczytana)
-	p10k     string      // wzór ~/.p10k.zsh (gzip+base64) dla narzędzia Oh My Zsh
-	mu       sync.Mutex
-	cfg      config.Config
-	firstRun bool
-	run      Runner
-	mon      *monitor // karta Monitoring
-	terms    terms
-	disk     diskBox
-	speed    speedBox
-	svc      svcBox // adresy usług
-	apiC     *pveapi.Client
-	apiKey   string
-	emit     func() // „stan się zmienił” – okno pobiera State()
-	log      *applog.Log
+	hist        []HistEntry // historia aktualizacji (nil = jeszcze nie wczytana)
+	p10k        string      // wzór ~/.p10k.zsh (gzip+base64) dla narzędzia Oh My Zsh
+	mu          sync.Mutex
+	cfg         config.Config
+	firstRun    bool
+	run         Runner
+	mon         *monitor // karta Monitoring
+	terms       terms
+	disk        diskBox
+	speed       speedBox
+	svc         svcBox           // adresy usług
+	liveEnd     map[string]int64 // kiedy Baldur pierwszy raz zobaczył koniec kopii (numer zadania → czas)
+	wan         wanBox           // historia opóźnienia łącza
+	recipeRes   *RecipeResult    // wynik ostatniego przepisu, z hasłem – tylko w pamięci
+	NotifyTest  func() error     // próbne powiadomienie z bieżących ustawień
+	pbsReloadAt int64            // kiedy Baldur przeładował usługę kopii (starsze błędy uchwytu już się nie liczą)
+	watch       watchBox         // kłopoty z kopiami: licznik w menu i powiadomienia
+	apiC        *pveapi.Client
+	apiKey      string
+	emit        func() // „stan się zmienił” – okno pobiera State()
+	log         *applog.Log
 
 	last     []*Machine
 	vms      []VM
@@ -207,7 +214,13 @@ func New(cfg config.Config, firstRun bool, run Runner, emit func()) *App {
 // fingerprinter – Runner, który zna odciski kluczy serwerów (sshx.Pool)
 type fingerprinter interface{ Fingerprint(spec string) string }
 
-func (a *App) Close() { a.cancel(); a.log.Close() }
+func (a *App) Close() {
+	a.cancel()
+	a.mu.Lock()
+	a.wan.save()
+	a.mu.Unlock()
+	a.log.Close()
+}
 
 func (a *App) changed() { a.emit() }
 
@@ -239,6 +252,7 @@ func (a *App) State() json.RawMessage {
 		"disk":       a.diskState(),
 		"speed":      a.speedState(),
 		"svc":        a.svcStateLocked(),
+		"bkWarn":     a.watchStateLocked(true),
 		"job":        a.job,
 		"keyOk":      a.keyOk,
 		"targets":    a.cfg.Targets(),

@@ -34,8 +34,8 @@ const isWindow = () => S && S.mode === 'window';
 // konto tylko do podglądu: serwer i tak odrzuci wszystko inne – tu chodzi o to, żeby nie pokazywać martwych przycisków
 const isView = () => !!(S && S.role === 'podglad');
 const VIEW_OK = new Set(('allChanges changePw close dense dockMin fold font grange hideJob histMore histOpen jobDock jobFull jobPick lang layout logout monLay monRow monSort more noop '
-  + 'openGuest openJob pal palSel pkgGo pkgGroup pkgHost pkgQ pkgSec pw repo revoke rowOpen shade sideTog spClose spPick tbl tfBegin tfCancel tfCopy tfDisable tfDone tfEnable tfOff theme themeTog tile view wxLoc wxTog').split(' '));
-const VIEW_SCREENS = ['pulpit', 'monitoring', 'maszyna', 'pakiety', 'siec', 'ustawienia', 'o'];
+  + 'bkReload bkRow bkTab bkHide bkFull dockSwap openGuest openJob pal palSel pkgGo pkgGroup pkgHost pkgQ pkgSec pw repo revoke rowOpen shade sideTog spClose spPick tbl tfBegin tfCancel tfCopy tfDisable tfDone tfEnable tfOff theme themeTog tile view wanRange wxLoc wxTog').split(' '));
+const VIEW_SCREENS = ['pulpit', 'monitoring', 'maszyna', 'pakiety', 'siec', 'kopie', 'ustawienia', 'o'];
 // z gotowego widoku znika każdy element z działaniem spoza listy; pigułka z informacją zostaje jako napis
 function viewOnly(root) {
   for (const e of root.querySelectorAll('[data-act]')) {
@@ -83,10 +83,16 @@ const PALS = {
     a: ['#073642', '#DC322F', '#859900', '#B58900', '#268BD2', '#D33682', '#2AA198', '#EEE8D5', '#586E75', '#CB4B16', '#93A1A1', '#B58900', '#268BD2', '#6C71C4', '#2AA198', '#FDF6E3'] },
   'solarized-light': { n: 'Solarized Light', l: 1, nb: 1, bg: '#FDF6E3', fg: '#657B83', fg2: '#586E75', step: '#073642', dim: '#93A1A1', t: '#93A1A1', line: '#EEE8D5', line2: '#DDD6C1', btn: '#EEE8D5', orange: '#CB4B16', sel: '#EEE8D5',
     a: ['#073642', '#DC322F', '#859900', '#B58900', '#268BD2', '#D33682', '#2AA198', '#EEE8D5', '#657B83', '#CB4B16', '#586E75', '#B58900', '#268BD2', '#6C71C4', '#2AA198', '#002B36'] },
-  'gruvbox-light': { n: 'Gruvbox Light', l: 1, bg: '#FBF1C7', fg: '#504945', fg2: '#3C3836', step: '#282828', dim: '#8A7B6C', t: '#A89984', line: '#EBDBB2', line2: '#D5C4A1', btn: '#EBDBB2', orange: '#AF3A03', sel: '#D5C4A1',
-    a: ['#FBF1C7', '#CC241D', '#98971A', '#D79921', '#458588', '#B16286', '#689D6A', '#7C6F64', '#928374', '#9D0006', '#79740E', '#B57614', '#076678', '#8F3F71', '#427B58', '#3C3836'] },
   'one-light': { n: 'One Light', l: 1, bg: '#FAFAFA', fg: '#383A42', fg2: '#2A2C33', step: '#1B1D23', dim: '#8E9099', t: '#A0A1A7', line: '#EAEAEB', line2: '#DBDBDC', btn: '#EAEAEB', orange: '#986801', sel: '#DCDCDD',
     a: ['#383A42', '#E45649', '#50A14F', '#C18401', '#4078F2', '#A626A4', '#0184BC', '#A0A1A7', '#696C77', '#CA1243', '#3F8F3E', '#986801', '#3568D8', '#A626A4', '#0184BC', '#1B1D23'] },
+  latte: { n: 'Latte', l: 1, bg: '#EFF1F5', fg: '#5C5F77', fg2: '#4C4F69', step: '#2E3044', dim: '#8C8FA1', t: '#9CA0B0', line: '#E6E9EF', line2: '#CCD0DA', btn: '#E6E9EF', orange: '#C2570A', sel: '#CCD0DA',
+    a: ['#5C5F77', '#D20F39', '#40A02B', '#DF8E1D', '#1E66F5', '#EA76CB', '#179299', '#ACB0BE', '#6C6F85', '#D20F39', '#40A02B', '#B5760F', '#1E66F5', '#8839EF', '#179299', '#4C4F69'] },
+  'nord-light': { n: 'Nord Light', l: 1, bg: '#E5E9F0', fg: '#4C566A', fg2: '#3B4252', step: '#2E3440', dim: '#7B88A1', t: '#9AA5B8', line: '#D8DEE9', line2: '#C2CAD8', btn: '#D8DEE9', orange: '#B5654A', sel: '#C9D2E0',
+    a: ['#3B4252', '#BF616A', '#6B9955', '#B58A2C', '#5E81AC', '#9C6F98', '#3F8FA3', '#8892A6', '#4C566A', '#B04E58', '#5F8C4B', '#A67C1F', '#5E81AC', '#B48EAD', '#2F8296', '#2E3440'] },
+  forest: { n: 'Forest Light', l: 1, bg: '#E6EDE3', fg: '#4F5B52', fg2: '#3A463E', step: '#1F2A23', dim: '#7C8A80', t: '#94A297', line: '#D9E2D6', line2: '#C2CFBF', btn: '#D9E2D6', orange: '#A8581A', sel: '#C6D4C3',
+    a: ['#2F3A33', '#C2413B', '#3B7F4F', '#8F6A12', '#2F6FA3', '#8A4F9E', '#1F7F78', '#7C8A80', '#66736A', '#B4352F', '#2F7245', '#80600F', '#2A6291', '#7C4490', '#197069', '#1F2A23'] },
+  'tokyo-light': { n: 'Tokyo Light', l: 1, bg: '#D5D6DB', fg: '#4C505E', fg2: '#343B58', step: '#1A1B26', dim: '#6F7383', t: '#8D909C', line: '#C8C9CF', line2: '#B0B2BC', btn: '#C8C9CF', orange: '#965027', sel: '#B7B9C4',
+    a: ['#0F0F14', '#8C4351', '#33635C', '#8F5E15', '#34548A', '#5A4A78', '#0F4B6E', '#828594', '#6B6F7E', '#8C4351', '#33635C', '#8F5E15', '#34548A', '#5A4A78', '#0F4B6E', '#1A1B26'] },
   gruvbox: { n: 'Gruvbox', bg: '#282828', fg: '#D5C4A1', fg2: '#EBDBB2', step: '#FBF1C7', dim: '#928374', t: '#7C6F64', line: '#3C3836', line2: '#504945', btn: '#3C3836', orange: '#FE8019', sel: '#504945',
     a: ['#282828', '#CC241D', '#98971A', '#D79921', '#458588', '#B16286', '#689D6A', '#A89984', '#928374', '#FB4934', '#B8BB26', '#FABD2F', '#83A598', '#D3869B', '#8EC07C', '#EBDBB2'] },
   nord: { n: 'Nord', bg: '#2E3440', fg: '#D8DEE9', fg2: '#E5E9F0', step: '#ECEFF4', dim: '#7B88A1', t: '#616E88', line: '#3B4252', line2: '#434C5E', btn: '#3B4252', orange: '#D08770', sel: '#434C5E',
@@ -104,7 +110,7 @@ const PALDEF = { ciemny: 'baldur', jasny: 'baldur-light' };
 // motyw całej strony z tych samych palet; przebieg, logi i terminal biorą go, dopóki nie mają własnego wyboru
 const uiPal = mode => { const k = store.get('baldur-ui-' + mode); return PALS[k] && !!PALS[k].l === (mode === 'jasny') ? k : PALDEF[mode]; };
 const palOwn = (kind, mode) => { const k = store.get(`baldur-${kind === 'term' ? 'term' : 'output'}-${mode}`); return PALS[k] ? k : ''; };
-const UIACC = { gruvbox: 11, 'gruvbox-light': 13, nord: 14, dracula: 12, monokai: 13 }; // akcent: numer koloru ANSI (domyślnie niebieski)
+const UIACC = { gruvbox: 11, latte: 13, 'nord-light': 12, forest: 10, nord: 14, dracula: 12, monokai: 13 }; // akcent: numer koloru ANSI (domyślnie niebieski)
 const hx = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const mix = (a, b, p) => { const x = hx(a), y = hx(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * p).toString(16).padStart(2, '0')).join(''); };
 const lum = c => { const f = hx(c).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
@@ -194,7 +200,7 @@ document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="
 
 let lastVersion = null;
 // ekran przeżywa odświeżenie strony (F5) i przeładowanie po aktualizacji Baldura – pamiętany w tej karcie przeglądarki
-const VIEWS_KEPT = ['pulpit', 'pakiety', 'monitoring', 'siec', 'narzedzia', 'logi', 'ustawienia', 'o', 'maszyna'];
+const VIEWS_KEPT = ['pulpit', 'pakiety', 'monitoring', 'siec', 'kopie', 'narzedzia', 'logi', 'ustawienia', 'o', 'maszyna'];
 function viewSave() {
   try {
     const v = VIEWS_KEPT.includes(U.view) ? U.view : (U.back && VIEWS_KEPT.includes(U.back) ? U.back : 'monitoring');
@@ -217,6 +223,7 @@ window.onBaldurState = st => {
   if (lastVersion && st.version && st.version !== lastVersion && st.mode === 'web') { location.reload(); return; } // nowa wersja serwera – nowa strona
   lastVersion = st.version;
   const wasSpeed = S && S.speed && S.speed.running;
+  if (st.job && st.job.running && st.job.kind === 'check' && (!U.jobN || U.jobN.id !== st.job.id)) U.jobN = { id: st.job.id, n: ((S && S.last) || st.last || []).length };
   S = st;
   if (isView()) { const l = store.get('baldur-uklad'); S.cfg.Layout = LAYN[l] && l !== 'zadanie' ? l : S.cfg.Layout === 'zadanie' ? 'lista' : S.cfg.Layout; } // układ: każde urządzenie swój, bez zapisu na serwerze
   if (wasSpeed && !(S.speed && S.speed.running) && (U.view === 'siec' || U.spWin)) spLoad(); // pomiar się skończył
@@ -328,6 +335,43 @@ function T(s) {
 }
 const Tlines = s => TR ? String(s).split('\n').map(T).join('\n') : s;
 const TRATTR = ['title', 'placeholder', 'aria-label', 'alt', 'label'];
+// podpowiedzi chowają się w (i): dymek po najechaniu, na telefonie po dotknięciu
+const tipEl = html => { const s = document.createElement('span'); s.className = 'tip'; s.tabIndex = 0; s.setAttribute('role', 'note'); s.innerHTML = `${I('info', 's')}<span class="tipb">${html}</span>`; return s; };
+function tipify(root) {
+  for (const e of root.querySelectorAll('.field>small:not([data-keep])')) {
+    const l = e.parentNode.querySelector(':scope>label'), tip = tipEl(e.innerHTML);
+    if (!l) { e.replaceWith(tip); continue; }
+    let w = l.parentNode.classList.contains('flab') ? l.parentNode : null;
+    if (!w) { w = document.createElement('div'); w.className = 'flab'; l.replaceWith(w); w.append(l); }
+    w.append(tip); e.remove();
+  }
+  for (const e of root.querySelectorAll('[data-hint]')) {
+    const tip = tipEl(e.innerHTML), box = e.closest('.card,.modal,.optsbox');
+    const head = e.dataset.hint === 'here' ? null : box ? box.querySelector('.lab,h2,.row>b') : root.querySelector('.top h1');
+    if (!head || head.contains(e)) { e.replaceWith(tip); continue; }
+    e.remove();
+    if (head.tagName === 'H1' || head.tagName === 'B') head.after(tip); else head.append(tip);
+  }
+}
+let tipOn = null, tipSrc = '';
+const tipStale = t => { const b = t.querySelector('.tipb'); return t !== tipOn || !b || b.innerHTML !== tipSrc; }; // morph używa tych samych elementów na innym ekranie
+function tipShow(el) {
+  let b = document.getElementById('tipbox');
+  if (!b) { b = document.createElement('div'); b.id = 'tipbox'; b.setAttribute('role', 'tooltip'); document.body.append(b); }
+  const src = el.querySelector('.tipb'); if (!src) return tipHide();
+  b.innerHTML = tipSrc = src.innerHTML; b.style.display = 'block'; tipOn = el;
+  const r = el.getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight, vw = document.documentElement.clientWidth;
+  b.style.left = Math.max(8, Math.min(vw - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+  b.style.top = (r.bottom + 8 + h > innerHeight - 8 && r.top - h - 8 > 8 ? r.top - h - 8 : r.bottom + 8) + 'px';
+}
+function tipHide() { const b = document.getElementById('tipbox'); if (b) b.style.display = 'none'; tipOn = null; }
+document.addEventListener('mouseover', e => { const t = e.target.closest && e.target.closest('.tip'); if (t && tipStale(t)) tipShow(t); else if (!t && tipOn && !tipOn.matches(':focus')) tipHide(); });
+document.addEventListener('focusin', e => { const t = e.target.closest && e.target.closest('.tip'); if (t) tipShow(t); else tipHide(); });
+document.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('.tip')) tipHide(); });
+document.addEventListener('scroll', tipHide, true);
+// (i) w nagłówku albo przycisku: kliknięcie pokazuje dymek i nic więcej
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.tip'); if (!t) { if (tipOn) tipHide(); return; } e.stopPropagation(); e.preventDefault(); if (tipStale(t)) tipShow(t); }, true);
+
 function trDom(root) {
   if (!TR) return;
   ntNames();
@@ -404,6 +448,7 @@ const P = {
   minus: '<path d="M5 12h14"/>',
   circle: '<circle cx="12" cy="12" r="8"/>',
   copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>',
   back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
   temp: '<path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/>',
@@ -417,6 +462,7 @@ const P = {
   col3: '<rect x="2" y="5" width="5" height="14" rx="1.2"/><rect x="9.5" y="5" width="5" height="14" rx="1.2"/><rect x="17" y="5" width="5" height="14" rx="1.2"/>',
   col4: '<path d="M3 5v14M9 5v14M15 5v14M21 5v14" stroke-width="3.2"/>',
   broom: '<path d="M20.5 3.5 13 11"/><path d="m10.2 8.6 5.2 5.2"/><path d="M10.2 8.6C8 10.8 5.6 11.6 3 11.6c.3 4.400 4.600 8.800 9.400 9.400 0-2.700.8-5 3-7.200z"/><path d="M6.600 16.200 9 13.800M9.400 18.800l1.900-2.300"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
   trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>',
   archive: '<path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/>',
   scroll: '<path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4M19 17V5a2 2 0 0 0-2-2H4M10 8h6M10 12h6"/>',
@@ -436,7 +482,7 @@ const P = {
 const I = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;
 const spin = '<span class="spin"></span>';
 
-function toast(msg, ok) { U.toast = { msg, ok }; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { U.toast = null; render(); }, ok ? 3500 : 7000); }
+function toast(msg, ok) { U.toast = { msg, ok }; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { U.toast = null; render(); }, ok ? Math.max(3500, String(msg).length * 70) : 7000); }
 function act(method, args, okMsg) {
   return call(method, args).then(r => { if (okMsg) toast(okMsg, true); return r; }).catch(e => { toast(e.message || String(e)); throw e; });
 }
@@ -514,23 +560,32 @@ function render() {
   if (isView() && !VIEW_SCREENS.includes(U.view)) U.view = 'pulpit';
   viewSave();
   let body = mainView(phone);
-  const dj = !U.jobShown && jobVisible();
-  if (dj && (dj.running || U.openJob || dj.kind !== 'check')) body += viewJob(dj, true); // okienko przebiegu na dole 
+  let dj = !U.jobShown && jobVisible();
+  if (dj && !(dj.running || U.openJob || dj.kind !== 'check')) dj = null;
+  if (dj && dj.id !== U.dockJobId) { U.dockJobId = dj.id; if (dj.running) U.dockSel = 'job'; } // nowe zadanie Baldura wychodzi na wierzch
+  const bj = bkJobVisible();
+  // jedno miejsce na dole: pokazuje to, co ruszyło później; drugie jest pod pastylką w belce
+  const pickBk = bj && (!dj || (U.dockSel ? U.dockSel === 'bk' : bj.started >= dj.started));
+  if (bj && pickBk) body += viewJob(bj, true, dj ? dj.title : '');
+  else if (dj) body += viewJob(dj, true, bj ? bj.title : ''); // okienko przebiegu na dole 
+  if (!['terminal', 'dysk'].includes(U.view)) body += '<footer class="copy" data-key="copy" data-nt>© Blaoyne 2026</footer>'; // terminal i mapa dysku biorą całą wysokość
   const lay = S.cfg.Layout || 'lista';
   let html = '';
   if (phone) html = `<div class="app">${phead()}<main class="main">${body}</main>${bnav()}</div>${U.more ? moreSheet() : ''}`;
   else if (lay === 'karty' && !U.jobShown) html = `<div class="app"><main class="main">${headerB()}${body}</main></div>`;
   else html = `<div class="app">${side()}<main class="main">${body}</main></div>`;
   html += taskPanel();
-  html += optsWin() + speedWin();
+  html += optsWin() + speedWin() + bkWin() + bkLogWin();
   if (U.modal) html += modal();
   if (U.drop) html += dropOverlay();
   if (U.toast) html += `<div class="toast ${U.toast.ok ? 'ok' : ''}" role="status">${esc(U.toast.msg)}${U.toast.ok ? '' : ' <button class="linkbtn" data-act="repOpen">Zgłoś błąd</button>'}</div>`;
   const tpl = document.createElement('div');
   tpl.innerHTML = html;
   if (isView()) viewOnly(tpl);
+  tipify(tpl);
   trDom(tpl);
   morph(root, tpl);
+  if (tipOn && (!tipOn.isConnected || tipStale(tipOn))) tipHide();
   // kręciołki i kursor zgrane z zegarem strony – nowy element nie zaczyna obrotu od zera
   for (const el of root.querySelectorAll('.spin,.cursor')) { try { for (const an of el.getAnimations()) an.startTime = 0; } catch (_) {} }
   for (const el of root.querySelectorAll('.ptlog:not(.full)')) el.scrollTop = el.scrollHeight; // przebieg zadania: zawsze ostatnie linie
@@ -538,8 +593,11 @@ function render() {
   const dm = root.querySelector('.dmap'); if (dm && dm.clientWidth && Math.abs(dm.clientWidth - (U.dmapW || 0)) > 4) { U.dmapW = dm.clientWidth; setTimeout(render, 0); }
   const t = root.querySelector('.term.follow');
   if (t && U.follow) t.scrollTop = t.scrollHeight;
+  const bl = root.querySelector('.bklog');
+  if (bl && U.bkLog && U.bkLog.running) bl.scrollTop = bl.scrollHeight; // log kopii: zawsze ostatnie linie, dopóki trwa
 }
 
+const bkWarnN = () => { const w = S.bkWarn || {}; return (w.pve || 0) + (w.pbs || 0); };
 function side() {
   const t = totals(), j = busy();
   const mini = store.get('baldur-menu') === 'zwiniete';
@@ -553,9 +611,10 @@ function side() {
     ${nav('monitoring', 'pulse', 'Monitoring', t.reboot ? `<span class="badge sec" title="czeka na restart">${t.reboot}</span>` : '')}
     ${nav('pakiety', 'box', 'Pakiety', t.pk ? `<span class="badge">${t.pk}</span>` : '')}
     ${nav('siec', 'gauge', 'Sieć')}
+    ${nav('kopie', 'save', 'Kopie', bkWarnN() ? `<span class="badge sec" title="wymagają uwagi">${bkWarnN()}</span>` : '')}
     ${isView() ? '' : nav('narzedzia', 'tool', 'Narzędzia') + nav('logi', 'file', 'Logi')}
     <div class="grow"></div>
-    <div class="seg" role="group" aria-label="Motyw"><button class="${th === 'ciemny' ? 'on' : ''}" data-act="theme" data-v="ciemny">${I('moon', 's')}Ciemny</button><button class="${th === 'jasny' ? 'on' : ''}" data-act="theme" data-v="jasny">${I('sun', 's')}Jasny</button></div><button class="nav minitheme" data-act="themeTog" title="${th === 'jasny' ? 'Przełącz na ciemny' : 'Przełącz na jasny'}" aria-label="Motyw">${I(th === 'jasny' ? 'moon' : 'sun')}</button>
+    <div class="seg" role="group" aria-label="Motyw"><button class="${th === 'jasny' ? 'on' : ''}" data-act="theme" data-v="jasny">${I('sun', 's')}Jasny</button><button class="${th === 'ciemny' ? 'on' : ''}" data-act="theme" data-v="ciemny">${I('moon', 's')}Ciemny</button></div><button class="nav minitheme" data-act="themeTog" title="${th === 'jasny' ? 'Przełącz na ciemny' : 'Przełącz na jasny'}" aria-label="Motyw">${I(th === 'jasny' ? 'moon' : 'sun')}</button>
     ${nav('ustawienia', 'cog', 'Ustawienia', cfgDiff() ? '<span class="badge sec" title="niezapisane zmiany">●</span>' : '')}
     ${nav('o', 'info', 'O programie')}
     ${isWeb() ? `<button class="nav" data-act="logout" title="Wyloguj">${I('out')}<span class="txt">Wyloguj</span></button>` : ''}
@@ -572,13 +631,13 @@ function bnav() {
   const mon = ['maszyna', 'terminal', 'dysk', 'nowy'].includes(U.view) ? 'monitoring' : U.view; // te ekrany otwiera się z Monitoringu
   const b = (v, ic, txt, extra = '') => `<button class="${mon === v && !U.more ? 'on' : ''}" data-act="view" data-v="${v}">${I(ic)}${txt}${extra}</button>`;
   return `<nav class="bnav" aria-label="Menu">${b('pulpit', 'grid', 'Pulpit', t.n ? `<span class="badge ${t.sec ? 'sec' : ''}">${t.n}</span>` : '')}${b('monitoring', 'pulse', 'Monitoring', t.reboot ? `<span class="badge sec" title="czeka na restart">${t.reboot}</span>` : '')}${b('pakiety', 'box', 'Pakiety')}
-    <button class="${U.more || ['logi', 'ustawienia', 'o', 'narzedzia', 'siec'].includes(U.view) ? 'on' : ''}" data-act="more">${I('menu')}Więcej</button></nav>`;
+    <button class="${U.more || ['logi', 'ustawienia', 'o', 'narzedzia', 'siec', 'kopie'].includes(U.view) ? 'on' : ''}" data-act="more">${I('menu')}Więcej</button></nav>`;
 }
 function moreSheet() {
   const th = theme();
   const nav = (v, ic, txt) => `<button class="nav ${U.view === v ? 'on' : ''}" data-act="view" data-v="${v}">${I(ic)}<span class="txt">${txt}</span></button>`;
-  return `<div class="more" data-act="more"><div>${nav('siec', 'gauge', 'Sieć')}${isView() ? '' : nav('narzedzia', 'tool', 'Narzędzia') + nav('logi', 'file', 'Logi')}${nav('ustawienia', 'cog', 'Ustawienia')}${nav('o', 'info', 'O programie')}
-    <div class="seg"><button class="${th === 'ciemny' ? 'on' : ''}" data-act="theme" data-v="ciemny">${I('moon', 's')}Ciemny</button><button class="${th === 'jasny' ? 'on' : ''}" data-act="theme" data-v="jasny">${I('sun', 's')}Jasny</button></div><button class="nav minitheme" data-act="themeTog" title="${th === 'jasny' ? 'Przełącz na ciemny' : 'Przełącz na jasny'}" aria-label="Motyw">${I(th === 'jasny' ? 'moon' : 'sun')}</button>
+  return `<div class="more" data-act="more"><div>${nav('siec', 'gauge', 'Sieć')}${nav('kopie', 'save', 'Kopie')}${isView() ? '' : nav('narzedzia', 'tool', 'Narzędzia') + nav('logi', 'file', 'Logi')}${nav('ustawienia', 'cog', 'Ustawienia')}${nav('o', 'info', 'O programie')}
+    <div class="seg"><button class="${th === 'jasny' ? 'on' : ''}" data-act="theme" data-v="jasny">${I('sun', 's')}Jasny</button><button class="${th === 'ciemny' ? 'on' : ''}" data-act="theme" data-v="ciemny">${I('moon', 's')}Ciemny</button></div><button class="nav minitheme" data-act="themeTog" title="${th === 'jasny' ? 'Przełącz na ciemny' : 'Przełącz na jasny'}" aria-label="Motyw">${I(th === 'jasny' ? 'moon' : 'sun')}</button>
     ${isWeb() ? `<button class="nav" data-act="logout">${I('out')}<span class="txt">Wyloguj</span></button>` : ''}
     <div class="foot"><img src="${IMG.ps}" alt=""><div><b>Baldur ${esc(S.version.replace(/\.0$/, ''))}</b>${isView() ? 'tylko podgląd' : isWeb() ? esc(S.selfHost) : 'zarządzanie serwerami'}</div></div></div></div>`;
 }
@@ -587,7 +646,7 @@ function headerB() {
   const t = totals(), b = busy();
   const bt = (v, txt) => `<button class="btn ${U.view === v ? 'on' : ''}" data-act="view" data-v="${v}">${txt}</button>`;
   return `<header class="col" style="gap:6px"><div class="row"><div class="brand" style="padding:0 10px 0 0">${word()}</div><div class="grow"></div>
-    ${bt('pulpit', 'Pulpit')}<button class="btn" data-act="check" ${b ? 'disabled' : ''}>${I('sync')}Sprawdź</button>${bt('monitoring', 'Monitoring' + (t.reboot ? ` (${t.reboot})` : ''))}${bt('pakiety', 'Pakiety')}${bt('siec', 'Sieć')}${isView() ? '' : bt('narzedzia', 'Narzędzia') + bt('logi', 'Logi')}${bt('ustawienia', 'Ustawienia')}
+    ${bt('pulpit', 'Pulpit')}<button class="btn" data-act="check" ${b ? 'disabled' : ''}>${I('sync')}Sprawdź</button>${bt('monitoring', 'Monitoring' + (t.reboot ? ` (${t.reboot})` : ''))}${bt('pakiety', 'Pakiety')}${bt('siec', 'Sieć')}${bt('kopie', 'Kopie')}${isView() ? '' : bt('narzedzia', 'Narzędzia') + bt('logi', 'Logi')}${bt('ustawienia', 'Ustawienia')}
     <button class="btn ico ${U.view === 'o' ? 'on' : ''}" data-act="view" data-v="o" aria-label="O programie" title="O programie">${I('info')}</button>
     <button class="btn ico" data-act="theme" data-v="${theme() === 'jasny' ? 'ciemny' : 'jasny'}" aria-label="Zmień motyw" title="Zmień motyw">${I(theme() === 'jasny' ? 'moon' : 'sun')}</button>
     ${isWeb() ? `<button class="btn ico" data-act="logout" aria-label="Wyloguj" title="Wyloguj">${I('out')}</button>` : ''}
@@ -607,6 +666,7 @@ function mainView(phone) {
     case 'dysk': return viewDisk();
     case 'nowy': return viewNowy();
     case 'siec': return viewSiec();
+    case 'kopie': return viewKopie();
     case 'ustawienia': return viewSettings();
     case 'o': return viewAbout();
   }
@@ -637,7 +697,7 @@ function svcCard() {
   return `<section class="card col" style="gap:10px" data-key="svc"><div class="row"><div class="lab">Adresy usług</div>
       ${v.at ? `<span class="pill ${down ? 'bad' : 'ok'}">${down ? `nie odpowiada: ${down}` : 'odpowiadają wszystkie'}</span><span class="mut" style="font-size:12.5px">sprawdzone ${hhmm(v.at)}</span>` : ''}<div class="grow"></div>
       <button class="btn sm start" data-act="svcCheck" ${v.busy ? 'disabled' : ''}>${v.busy ? spin : I('play', 's')}Sprawdź adresy</button></div>
-    <div class="chips">${l.map(s => `<a class="svc ${!s.at ? '' : s.ok ? 'ok' : 'down'}" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" data-key="${esc(s.url)}" title="${esc(s.machine || 'bez przypisanej maszyny')}"><i></i><b data-nt>${esc(s.name)}</b><span class="mut">${!s.at ? '' : s.ok ? s.ms + ' ms' : esc(s.err)}</span></a>`).join('')}</div>
+    <div class="chips">${l.map(s => { const hid = /^#/.test(s.url), tag = hid ? 'span' : 'a'; return `<${tag} class="svc ${!s.at ? '' : s.ok ? 'ok' : 'down'}" ${hid ? '' : `href="${esc(s.url)}" target="_blank" rel="noopener noreferrer"`} data-key="${esc(s.url)}" title="${esc(s.machine || 'bez przypisanej maszyny')}"><i></i>${hid ? `<b><span>usługa</span> <span data-nt>${esc(s.name)}</span></b>` : `<b data-nt>${esc(s.name)}</b>`}<span class="mut">${!s.at ? '' : s.ok ? s.ms + ' ms' : esc(s.err || '')}</span></${tag}>`; }).join('')}</div>
     ${(v.certs || []).length ? `<div class="mut" style="font-size:12.5px">${v.certs.map(c => `<div class="${c.days < 0 ? 'bad' : c.days <= v.warnDays ? 'sec' : ''}">${c.days <= v.warnDays ? esc(certTxt(c)) : `certyfikat ${esc(c.name)} ważny do ${new Date(c.end * 1000).toLocaleDateString('pl-PL')} · adresów: ${c.n}`}</div>`).join('')}</div>` : ''}</section>`;
 }
 function jobStrip() {
@@ -693,8 +753,9 @@ function rowDetail(m, onCard) {
   const pk2 = m.packages || [];
   const hist = (U.hist || []).filter(e => e.name === m.name && e.mkind === m.kind).slice(0, 4);
   const t = m.kind === 'CT' ? 'ct:' + m.id : 'host:' + m.target;
+  const mi = m.kind === 'CT' && U.mon && U.mon.items.find(i => i.type === 'lxc' && String(i.id) === String(m.id));
   return `<div class="rdet">
-    <div class="col" style="gap:4px"><div class="lab">Stan</div><div class="facts">${facts.map(([k, v]) => `<span class="mut">${esc(k)}</span><span>${esc(String(v))}</span>`).join('')}</div></div>
+    <div class="col" style="gap:4px"><div class="lab">Stan</div><div class="facts">${facts.map(([k, v]) => `<span class="mut">${esc(k)}</span><span>${esc(String(v))}</span>`).join('')}</div>${onCard ? '' : tagPills(mi && mi.tags)}</div>
     <div class="col" style="gap:4px"><div class="lab">Do aktualizacji${pk2.length ? ' · ' + pk2.length : ''}</div>${pk2.length ? `<div class="col" style="gap:2px;font-size:12.5px">${pk2.slice(0, 10).map(p => `<div><span class="mono">${esc(p.name)}</span> <span class="mut mono">${esc(p.old || '(nowy)')} →</span> <span class="mono nv">${esc(p.new)}</span>${/security/i.test(p.src || '') ? ` <span class="pill sec">${I('shield')}</span>` : ''}</div>`).join('')}${pk2.length > 10 ? `<button class="linkbtn" data-act="pkgGo" data-k="${esc(m.key)}">i ${pk2.length - 10} więcej – w Pakietach</button>` : ''}</div>` : `<span class="pill ok" style="align-self:flex-start">${I('check')}aktualna</span>`}
       ${(m.removes || []).length ? `<div style="white-space:normal">${removesLine(m)}</div>` : ''}
       ${(m.errors || []).map(e => `<div class="bad" style="font-size:12.5px;white-space:normal">✗ ${esc(e)}</div>`).join('')}</div>
@@ -731,7 +792,7 @@ function viewA() {
     ${checkBanner()}${tiles(t)}
     ${machines().length ? `<section class="card" style="padding:6px 8px 14px" aria-label="Maszyny">
       <div class="scroll"><table><thead><tr><th style="width:34px"><input type="checkbox" data-act="selAll" ${n && n === upgradable().length ? 'checked' : ''} ${b || !upgradable().length ? 'disabled' : ''} aria-label="Zaznacz wszystkie"></th>
-        <th style="width:70px"></th><th>Maszyna</th><th>System</th><th>Aktualizacje</th><th>Restart</th><th style="text-align:right"><span style="display:inline-flex;align-items:center;gap:10px">Ostatnio apt<button class="btn sm" data-act="tbl" data-v="${open ? '0' : '1'}" title="${open ? 'Zwiń: zostają tylko maszyny, które czegoś wymagają' : 'Pokaż wszystkie maszyny'}">${I('chev', 's').replace('class="i s"', `class="i s" style="transform:rotate(${open ? 180 : 0}deg)"`)}${open ? 'Zwiń' : 'Rozwiń'}</button></span></th></tr></thead><tbody>${rows}</tbody></table></div>
+        <th style="width:70px"></th><th>Maszyna</th><th>System</th><th>Aktualizacje</th><th>Restart</th><th><span style="display:flex;align-items:center;gap:10px">Ostatnio apt<span class="grow"></span><button class="btn sm" data-act="tbl" data-v="${open ? '0' : '1'}" title="${open ? 'Zwiń: zostają tylko maszyny, które czegoś wymagają' : 'Pokaż wszystkie maszyny'}">${I('chev', 's').replace('class="i s"', `class="i s" style="transform:rotate(${open ? 180 : 0}deg)"`)}${open ? 'Zwiń' : 'Rozwiń'}</button></span></th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="row" style="padding:14px 10px 0"><span class="mut" style="font-size:12.5px">${picked.length ? 'Zaznaczone: ' + esc(picked.join(', ')) + ' · ' : ''}${isView() ? '' : 'kolejność: kontenery → inne hosty → PBS → host PVE' + (S.cfg.Snapshot === '1' ? ' · snapshot przed każdym kontenerem' : '')}${vms ? (isView() ? '' : ' · ') + 'maszyny wirtualne pomijane: ' + vms : ''}</span><div class="grow"></div>
         <button class="btn" data-act="view" data-v="pakiety" ${t.pk ? '' : 'disabled'}>Pokaż pakiety</button>
         <button class="btn go" data-act="upgradeSel" ${b || !n ? 'disabled' : ''}>${I('up')}Aktualizuj zaznaczone (${n})</button></div>
@@ -892,7 +953,10 @@ function viewC() {
 // ---------------------------------------------------------------- linie logu w kolorze
 function lineClass(t) {
   const s = t.trim();
-  if (/^──/.test(s)) return 'c-head';
+  if (/^──|^INFO: starting new backup job/.test(s)) return 'c-head';
+  if (/^INFO: Starting Backup of/.test(s)) return 'c-step';
+  if (/^INFO: Finished Backup of|^INFO: Backup job finished successfully|^TASK OK/.test(s)) return 'c-ok';
+  if (/^WARN/.test(s)) return 'c-warn';
   if (/^▸|^•/.test(s)) return 'c-step';
   if (/✗|^E: |^E:|\berror\b|failed|nie powiódł|nie udało/i.test(s)) return 'c-bad';
   if (/^!|^W: |warning|ostrzeż|Possible missing firmware/i.test(s)) return 'c-warn';
@@ -917,8 +981,11 @@ function lineHTML(l, i) {
 const legend = `<div class="legend">${[['unp', 'rozpakowanie'], ['set', 'instalacja'], ['new', 'nowy pakiet'], ['rm', 'usuwanie / błąd'], ['warn', 'ostrzeżenie'], ['trig', 'skrypty i triggery']].map(([c, t]) => `<span><i class="c-${c}"></i>${t}</span>`).join('')}</div>`;
 
 // ---------------------------------------------------------------- zadanie na żywo
-function viewJob(j, dock) {
-  const n = j.queue.length, done = j.queue.filter(q => q.state !== 'wait' && q.state !== 'run').length;
+function viewJob(j, dock, other) {
+  const bk = j.kind === 'backup';
+  // sprawdzanie poznaje maszyny po kolei – żeby pasek nie skakał do 100% i z powrotem, liczy się do liczby maszyn z poprzedniego razu
+  const done = j.queue.filter(q => q.state !== 'wait' && q.state !== 'run').length;
+  const n = j.kind === 'check' && j.running ? Math.max(j.queue.length + (done === j.queue.length ? 1 : 0), U.jobN && U.jobN.id === j.id ? U.jobN.n : 0) : j.queue.length;
   const cur = j.queue.find(q => q.state === 'run') || [...j.queue].reverse().find(q => q.state !== 'wait') || j.queue[0];
   const el = j.running ? Math.floor(Date.now() / 1000 - j.started) : (j.finished - j.started), vo = isView(); // podgląd widzi kolejkę, nie przebieg
   const pick = (U.jobPick && j.queue.find(x => x.key === U.jobPick)) || cur;
@@ -930,29 +997,33 @@ function viewJob(j, dock) {
   const all = U.allLines || !pick;
   let lines = all ? j.lines : pick.log;
   if (U.onlyWarn) lines = lines.filter(l => /c-bad|c-warn|c-step|c-head/.test(lineClass(splitTime(l)[1])));
-  const termTitle = all ? `<b>Przebieg całego zadania</b>` : `${kindPillQ(pick)}<b>${esc(pick.name)}</b><span class="mut">${pick.state === 'run' ? 'apt-get · na żywo' : pick.state === 'wait' ? 'czeka w kolejce' : pick.state === 'skip' ? 'pominięta' : 'zakończone'}</span>`;
+  const termTitle = all ? `<b>Przebieg całego zadania</b>` : `${kindPillQ(pick)}<b>${esc(pick.name)}</b><span class="mut">${pick.state === 'run' ? (bk ? 'vzdump · na żywo' : 'apt-get · na żywo') : pick.state === 'wait' ? 'czeka w kolejce' : pick.state === 'skip' ? 'pominięta' : 'zakończone'}</span>`;
   const empty = !lines.length ? `<div class="ln c-dim"><span class="t"></span>${pick && pick.state === 'wait' ? 'czeka w kolejce…' : pick && pick.state === 'skip' ? 'pominięta – ' + esc(pick.note || 'nic do zrobienia') : pick && pick.state !== 'run' ? esc(pick.note || 'bez przebiegu') : 'łączę…'}</div>` : '';
   if (dock) {
     const min = U.dockMin;
     const now = pick && j.running ? `<span class="mut" style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(pick.name)}${pick.steps.length ? ' · ' + esc(pick.steps[pick.steps.length - 1].text) : ''}</span>` : '';
-    return `<section class="jobdock ${min ? 'min' : ''}" data-key="dock" aria-label="Przebieg zadania">
-      <div class="dockhead"><b>${esc(j.title)}</b>
+    const full = bk && U.bkFull;
+    return `<section class="jobdock ${min && !full ? 'min' : ''} ${full ? 'full' : ''}" data-key="dock${bk ? 'bk' : ''}" aria-label="Przebieg zadania">
+      <div class="dockhead"><b>${bk ? j.titleHTML : esc(j.title)}</b>
         ${j.running ? `<span class="pill acc">${spin}${dur(el)}</span>` : `<span class="pill ${j.ok ? 'ok' : 'bad'}${(j.result || '').length > 70 ? ' long' : ''}">${I(j.ok ? 'check' : 'x')}${esc(j.result)}</span>`}
-        ${n ? `<span class="pill ghost">${done} z ${mach(n)}</span>` : ''}${min ? now : ''}
+        ${n ? `<span class="pill ghost">${done} z ${mach(n)}</span>` : ''}${min && !full ? now : ''}
         <div class="grow"></div>
+        ${other ? `<button class="btn sm" data-act="dockSwap" data-v="${bk ? 'job' : 'bk'}" title="Pokaż drugie zadanie">${I('rot', 's')}<span>${esc(other)}</span></button>` : ''}
         ${n ? `<div class="progress" style="width:140px" aria-hidden="true"><i style="width:${Math.round(done / n * 100)}%"></i></div>` : ''}
         ${j.running && (j.kind === 'upgrade' || j.kind === 'install' || j.kind === 'tool') ? `<button class="btn sm" data-act="stop" ${j.stop ? 'disabled' : ''}>${I('stop', 's')}${j.stop ? 'zatrzymam…' : 'Zatrzymaj po tej'}</button>` : ''}
-        ${!j.running && needReboot().length ? '<button class="btn sm" data-act="view" data-v="monitoring">Restarty</button>' : ''}
-        ${!j.running && !j.ok ? `<button class="btn sm" data-act="repOpen">${I('bug', 's')}Zgłoś błąd</button>` : ''}
-        <button class="btn sm" data-act="dockMin" title="${min ? 'Rozwiń' : 'Zwiń'}">${I(min ? 'up' : 'down', 's')}${min ? 'Rozwiń' : 'Zwiń'}</button>
-        ${vo ? '' : `<button class="btn sm" data-act="jobFull" title="Pełny ekran">${I('expand', 's')}Pełny ekran</button>`}
-        ${!j.running ? `<button class="btn sm" data-act="hideJob" title="Zamknij">${I('x', 's')}</button>` : ''}</div>
-      ${min ? '' : vo ? (n ? `<div class="queue">${queue}</div>` : '') : `${n > 1 ? `<div class="queue">${queue}</div>` : ''}
+        ${bk && j.running && !vo ? `<button class="btn sm danger" data-act="bkStop" ${j.stop ? 'disabled' : ''}>${I('stop', 's')}${j.stop ? 'zatrzymuję…' : 'Zatrzymaj'}</button>` : ''}
+        ${!bk && !j.running && needReboot().length ? '<button class="btn sm" data-act="view" data-v="monitoring">Restarty</button>' : ''}
+        ${!bk && !vo && !j.running && j.recipe && !(U.view === 'nowy' && U.nc && U.nc.run) ? `<button class="btn sm" data-act="ncResult">Pokaż wynik</button>` : ''}
+        ${!bk && !j.running && !j.ok ? `<button class="btn sm" data-act="repOpen">${I('bug', 's')}Zgłoś błąd</button>` : ''}
+        ${full ? '' : `<button class="btn sm" data-act="dockMin" title="${min ? 'Rozwiń' : 'Zwiń'}">${I(min ? 'up' : 'down', 's')}${min ? 'Rozwiń' : 'Zwiń'}</button>`}
+        ${bk ? `<button class="btn sm" data-act="bkFull" title="${full ? 'Do okienka' : 'Pełny ekran'}">${I(full ? 'down' : 'expand', 's')}${full ? 'Do okienka' : 'Pełny ekran'}</button>` : vo ? '' : `<button class="btn sm" data-act="jobFull" title="Pełny ekran">${I('expand', 's')}Pełny ekran</button>`}
+        ${!j.running ? `<button class="btn sm" data-act="${bk ? 'bkHide' : 'hideJob'}" title="Zamknij">${I('x', 's')}</button>` : ''}</div>
+      ${min && !full ? '' : vo ? (n ? `<div class="queue">${queue}</div>` : '') : `${n > 1 ? `<div class="queue">${queue}</div>` : ''}
       <div class="termbar dockbar">${termTitle}<div class="grow"></div>
         ${n ? `<button class="btn sm ${U.allLines ? 'on' : ''}" data-act="allLines">Cały przebieg</button>` : ''}
         <button class="btn sm ${U.onlyWarn ? 'on' : ''}" data-act="onlyWarn">Tylko błędy</button>
         <button class="btn sm ${U.follow ? 'on' : ''}" data-act="follow">Na bieżąco</button></div>
-      <div class="term follow" data-key="${all ? 'all' : esc(pick.key)}">${empty}${lines.map(lineHTML).join('')}${j.running && pick && pick.state === 'run' && !all ? '<div class="ln" data-key="cur"><span class="t"></span><span class="cursor"></span></div>' : ''}</div>`}
+      <div class="term follow ${bk ? 'notime' : ''}" data-key="${all ? 'all' : esc(pick.key)}">${empty}${lines.map(lineHTML).join('')}${j.running && pick && pick.state === 'run' && !all ? '<div class="ln" data-key="cur"><span class="t"></span><span class="cursor"></span></div>' : ''}</div>`}
     </section>`;
   }
   return `<div class="job">
@@ -965,8 +1036,8 @@ function viewJob(j, dock) {
       <button class="btn" data-act="jobDock">${I('down')}Do okienka</button>
       ${!j.running ? `<button class="btn" data-act="hideJob">${I('back')}Wróć do pulpitu</button>` : ''}</div>
     ${!j.running ? `<div class="banner ${j.ok ? 'okb' : 'badb'}"><span>${esc(j.result)}</span>${j.ok ? '' : `<div class="grow"></div><button class="btn sm" data-act="repOpen">${I('bug', 's')}Zgłoś błąd</button>`}${needReboot().length ? '<div class="grow"></div><button class="btn sm" data-act="view" data-v="monitoring">Restarty</button>' : ''}</div>` : ''}
+    ${steps || rb || (j.running && n) ? `<div class="steps keep">${steps}${rb}</div>` : ''}
     ${n ? `<div class="queue" aria-label="Kolejka">${queue}</div>` : ''}
-    ${steps || rb ? `<div class="steps">${steps}${rb}</div>` : ''}
     ${vo ? '' : `<section class="termcard" aria-label="Przebieg">
       <div class="termbar">${termTitle}<div class="grow"></div>
         ${n ? `<button class="btn sm ${U.allLines ? 'on' : ''}" data-act="allLines">Cały przebieg</button>` : ''}
@@ -1082,7 +1153,7 @@ function planPanel(ms) {
   const n = pickCount();
   const kernels = ms.filter(m => m.packages.some(p => isKernel(p.name))).map(m => m.name);
   const kernNote = kernels.length ? `<div class="banner" style="font-size:12.5px">Jądro (${esc(kernels.join(', '))}) zostaje na później – nowe jądro zawsze z całą aktualizacją, nie pojedynczo.</div>` : '';
-  if (!n) return `<aside class="card plan"><div class="row"><b>Zainstaluj wybrane</b></div><div class="mut" style="font-size:13px">Zaznacz pakiety po lewej. Baldur najpierw sprawdzi na sucho (<span class="mono">apt-get -s install --only-upgrade</span>), co jeszcze trzeba dociągnąć jako zależności – i dopiero wtedy zapyta.</div>${kernNote}</aside>`;
+  if (!n) return `<aside class="card plan"><div class="row"><b>Zainstaluj wybrane</b></div><div class="mut" style="font-size:13px" data-hint>Zaznacz pakiety po lewej. Baldur najpierw sprawdzi na sucho (<span class="mono">apt-get -s install --only-upgrade</span>), co jeszcze trzeba dociągnąć jako zależności – i dopiero wtedy zapyta.</div>${kernNote}</aside>`;
   const p = U.plan || {};
   let inner = '';
   if (p.err) inner = `<div class="bad" style="font-size:13px">${esc(p.err)}</div>`;
@@ -1101,7 +1172,7 @@ function planPanel(ms) {
   const bad = p.err || (p.items && p.items.some(it => it.error));
   const machinesN = p.items ? p.items.length : U.pick.size;
   return `<aside class="card plan"><div class="row"><b>Zainstaluj wybrane</b><span class="pill acc">${n} ${plural(n, 'zaznaczony', 'zaznaczone', 'zaznaczonych')}</span><div class="grow"></div>${p.loading ? `<span class="mut" style="font-size:12.5px">${spin} sprawdzam zależności…</span>` : ''}</div>
-    <div class="mut" style="font-size:12.5px">Plan na sucho z list z ostatniego sprawdzenia – nic jeszcze nie zmienia.</div>
+    <div class="mut" style="font-size:12.5px" data-hint>Plan na sucho z list z ostatniego sprawdzenia – nic jeszcze nie zmienia.</div>
     <div>${inner}</div>${kernNote}
     ${p.items ? `<div class="mut" style="font-size:12px">Razem: ${pk(totalInst)} na ${mach(machinesN)}${S.cfg.Snapshot === '1' && p.items.some(it => it.kind === 'CT') ? ' · snapshot przed kontenerem' : ''}</div>` : ''}
     <div class="row" style="justify-content:flex-end"><button class="btn" data-act="pickClear">Wyczyść</button><button class="btn go" data-act="install" ${p.loading || bad || !p.items || !totalInst || busy() ? 'disabled' : ''}>${I('dl')}Zainstaluj ${p.items ? pk(totalInst) : ''}</button></div></aside>`;
@@ -1249,15 +1320,16 @@ function lcd(ms) {
 }
 // słup z linią WAN i szafa ze switchem: dioda = maszyna (zielona działa, miga przy ruchu, ciemna wyłączona)
 function cabinet(n, all) {
-  const W1 = 'M-6 34Q5 44 18 37Q34 62 52 76', W2 = 'M-6 41Q5 51 18 44Q32 69 52 81', busyNet = m => m.now && (m.now.netIn || 0) + (m.now.netOut || 0) > 2048;
-  const wan = (c, cls, p, rev) => { let h = ''; const d = 2.6 / (1 + c * .15); for (let k = 0; k < c; k++) h += `<circle r="2.6" class="${cls}"><animateMotion dur="${d.toFixed(2)}s" begin="-${(k * d / c).toFixed(2)}s" repeatCount="indefinite" path="${p}"${rev ? ' keyPoints="1;0" keyTimes="0;1" calcMode="linear"' : ''}/></circle>`; return h; };
+  const PX = [-632, -502, -372, -242, -112], span = (y, sag) => `M${PX[0]} ${y}` + [...PX.slice(1), 18].map((x, i) => `Q${x - 65} ${y + sag} ${x} ${y + (i === PX.length - 1 ? 3 : 0)}`).join('');
+  const W1 = span(34, 13) + 'Q34 62 52 76', W2 = span(41, 13) + 'Q32 69 52 81', busyNet = m => m.now && (m.now.netIn || 0) + (m.now.netOut || 0) > 2048;
+  const wan = (c, cls, p, rev) => { let h = ''; const d = 19 / (1 + c * .15); c *= 7; for (let k = 0; k < c; k++) h += `<circle r="2.6" class="${cls}"><animateMotion dur="${d.toFixed(2)}s" begin="-${(k * d / c).toFixed(2)}s" repeatCount="indefinite" path="${p}"${rev ? ' keyPoints="1;0" keyTimes="0;1" calcMode="linear"' : ''}/></circle>`; return h; };
   const led = all.slice(0, 16), per = led.length > 8 ? 8 : Math.max(led.length, 6), two = led.length > 8;
   let l = '';
   for (let k = 0; k < (two ? 16 : per); k++) {
     const m = led[k], on = m && m.status === 'running', x = 39 + k % per * (48 / per), y = two ? 92.500 + Math.floor(k / 8) * 11 : 98, w = 48 / per - 1.4;
     l += `<rect x="${x.toFixed(1)}" y="${y + 4.2}" width="${w.toFixed(1)}" height="5" rx=".8" fill="#26343d"/><rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="3" rx=".8" fill="${on ? '#5fe39a' : '#33424c'}"${on && busyNet(m) ? ` class="led" style="animation-duration:${(.6 + k * 37 % 11 / 10).toFixed(1)}s;animation-delay:-${(k * 53 % 17 / 10).toFixed(1)}s"` : ''}/>`;
   }
-  return `<svg viewBox="0 0 100 150" aria-hidden="true"><path d="M18 150V28M9 35h18M9 42h18" stroke="#5a4030" stroke-width="3.2" fill="none"/><path d="${W1}${W2}" stroke="#93a8b4" stroke-width="1" fill="none"/>
+  return `<svg viewBox="0 0 100 150" aria-hidden="true" style="overflow:visible"><path d="${PX.map(x => `M${x} 150V28M${x - 9} 35h18M${x - 9} 42h18`).join('')}M18 150V28M9 35h18M9 42h18" stroke="#5a4030" stroke-width="3.2" fill="none"/><path d="${W1}${W2}" stroke="#93a8b4" stroke-width="1" fill="none"/>
     <path d="M52 74v13" stroke="#93a8b4" stroke-width="2.6"/><rect x="32" y="84" width="61" height="5" rx="1.5" fill="#12343a"/><rect x="34" y="88" width="57" height="58" rx="1.5" fill="#5b707d"/><rect x="36.500" y="91" width="52" height="23.500" rx="1.5" fill="#0c1418"/>${l}
     ${lcd(U.mon && U.mon.wan)}<path d="M40 139.500h45M40 142.500h45" stroke="#3b4d58" stroke-width="1.4"/><rect x="31" y="146" width="63" height="4" fill="#8b959b"/>${netOn() && n ? wan(netDots(n.now.netIn || 0), 'win', W1) + wan(netDots(n.now.netOut || 0), 'wout', W2, true) : ''}</svg>`;
 }
@@ -1410,6 +1482,16 @@ function quay(node, guests) {
     }).join('')}</div>
     <div class="qkey">${netOn() ? '<span><i class="kdot in"></i>do maszyny</span><span><i class="kdot out"></i>z maszyny</span>' : ''}${n && all.some(m => m.backup || (pendingFor({ kind: m.type, id: m.id }) || {}).label === ACT_LABEL.backup) ? '<span><i class="kdot bak"></i>trwa backup</span>' : ''}<span>okna: zajęty RAM</span><span>dym: CPU</span>${vault ? '<span>fioletowe okienka: zajęte miejsce na kopie</span>' : ''}</div></section>`;
 }
+// znaczniki w tych samych kolorach co w Proxmoxie (jego domyślny wzór: skrót nazwy rozjaśniony do 70%)
+function tagRGB(t) {
+  let h = 0;
+  for (const ch of [...(t + 'prox')]) h = (ch.charCodeAt(0) + ((h << 5) - h)) | 0;
+  return [0, 8, 16].map(k => Math.round((h >> k & 255) * .7 + 76.5));
+}
+function tagPills(s) {
+  const l = String(s || '').split(/[;, ]+/).filter(Boolean);
+  return l.length ? `<div class="tags" aria-label="Znaczniki" data-nt>${l.map(t => { const c = tagRGB(t); return `<span class="tag" style="background:rgb(${c});color:${c[0] * .299 + c[1] * .587 + c[2] * .114 > 140 ? '#14181d' : '#fff'}">${esc(t)}</span>`; }).join('')}</div>` : '';
+}
 function monCard(it) {
   const run = it.status === 'running' || it.status === 'online';
   const kind = it.type === 'node' ? 'PVE' : it.type === 'lxc' ? 'CT ' + it.id : 'VM ' + it.id;
@@ -1419,7 +1501,7 @@ function monCard(it) {
   const wide = monLay() === 'wiersze';
   const row = wide ? (lab, val, sp) => `<div class="mcell"><span class="mut">${lab}</span><span class="mono">${val}</span>${sp}</div>`
     : (lab, val, sp) => `<div class="mrow"><span class="mut">${lab}</span><span class="mono">${val}</span>${sp}</div>`;
-  const none = wide ? '<div class="mcell"></div>' : '';
+  const none = '';
   // w wierszach kliknięcie rozwija szczegóły na miejscu (stamtąd przycisk do karty maszyny); w kaflach otwiera kartę
   const open = wide && U.monOpen && U.monOpen[it.type + it.id];
   const cardBtn = U.mon && U.mon.api ? `<button class="btn sm" data-act="openGuest" data-kind="${it.type}" data-id="${esc(it.type === 'node' ? 0 : it.id)}" data-name="${esc(it.name)}">${I('pulse', 's')}Karta maszyny</button>` : '';
@@ -1428,18 +1510,20 @@ function monCard(it) {
   let det = '';
   if (open) {
     const m = machines().find(x => it.type === 'node' ? x.kind === 'PVE' : it.type === 'lxc' && x.kind === 'CT' && String(x.id) === String(it.id));
-    det = `<div class="mdet" data-act="noop">${m ? rowDetail(m) : `<div class="row" style="gap:10px"><span class="mut" style="font-size:12.5px">${it.type === 'qemu' ? 'Maszyna wirtualna – Baldur jej nie aktualizuje.' : 'Stan pakietów będzie widać po sprawdzeniu aktualizacji.'}</span><div class="grow"></div>${cardBtn}</div>`}</div>`;
+    det = `<div class="mdet" data-act="noop">${m ? rowDetail(m, true) : `<div class="row" style="gap:10px"><span class="mut" style="font-size:12.5px">${it.type === 'qemu' ? 'Maszyna wirtualna – Baldur jej nie aktualizuje.' : 'Stan pakietów będzie widać po sprawdzeniu aktualizacji.'}</span><div class="grow"></div>${cardBtn}</div>`}</div>`;
   }
   const head = wide ? `<div class="mhead"><span class="kind ${it.type === 'node' ? 'k-PVE' : it.type === 'qemu' ? 'k-VM' : ''}">${esc(kind)}</span><div class="col" style="gap:1px;min-width:0"><b>${esc(it.name)}</b><span class="mut" style="font-size:11.5px">${run ? 'działa ' + dur(it.uptime) : esc(it.status)}</span></div><div class="grow"></div><span class="mchev">${I(open ? 'up' : 'down', 's')}</span></div>`
     : `<div class="row" style="gap:8px"><span class="kind ${it.type === 'node' ? 'k-PVE' : it.type === 'qemu' ? 'k-VM' : ''}">${esc(kind)}</span><b>${esc(it.name)}</b><div class="grow"></div><span class="mut" style="font-size:12px">${run ? 'działa ' + dur(it.uptime) : esc(it.status)}</span></div>`;
-  return `<div class="card mcardm ${wide ? 'wide' : ''} ${click ? 'click' : ''}" data-key="m${esc(it.id)}"${click}>
-    ${head}
+  // w wierszach brakujący wykres (np. dysk maszyny wirtualnej) nie zostawia pustego miejsca – pozostałe dzielą szerokość
+  const hasDisk = it.type !== 'qemu' && it.maxDisk, hasNet = it.type !== 'node' || h.some(p => p.netIn || p.netOut), hasIO = it.type !== 'node', mc = 2 + !!hasDisk + !!hasNet + !!hasIO;
+  return `<div class="card mcardm ${wide ? 'wide' : ''} ${click ? 'click' : ''}" data-key="m${esc(it.id)}"${wide && mc < 5 ? ` style="--mc:${mc}"` : ''}${click}>
+    ${head}${wide ? '' : tagPills(it.tags)}
     ${row('CPU', `<span class="${lvl(cpu)}">${(cpu * 100).toFixed(cpu < 0.1 ? 1 : 0)}%</span> <span class="dim">z ${it.maxCpu}${wide ? ' ' + plural(it.maxCpu, 'rdzenia', 'rdzeni', 'rdzeni') : ''}</span>`, spark(h.map(p => p.cpu), 0.05, 'cpu'))}
     ${row('RAM', `<span class="${lvl(mem)}">${gb(n.mem)}</span> <span class="dim">/ ${gb(it.maxMem)} GB</span>`, spark(h.map(p => p.mem), it.maxMem * 0.25, 'mem'))}
     ${it.type !== 'qemu' && it.maxDisk ? row('dysk', `<span class="${lvl(dsk)}">${gb(it.disk)}</span> <span class="dim">/ ${gb(it.maxDisk)} GB</span>`, bar(dsk)) : none}
     ${it.type !== 'node' || h.some(p => p.netIn || p.netOut) ? row('<span title="pobieranie / wysyłanie">sieć ↓↑</span>', rate2(n.netIn, n.netOut), spark(h.slice(1).map(p => p.netIn + p.netOut), 2048, 'net')) : none}
     ${it.type !== 'node' ? row('<span title="odczyt / zapis">dysk o/z</span>', rate2(n.diskR, n.diskW), spark(h.slice(1).map(p => p.diskR + p.diskW), 4096, 'io')) : none}
-    ${det}
+    ${wide ? tagPills(it.tags) : ''}${det}
   </div>`;
 }
 function viewMonitor() {
@@ -1456,7 +1540,7 @@ function viewMonitor() {
   return `<div class="top"><h1>Monitoring</h1>${m ? `<span class="pill ${U.monErr ? 'bad' : 'ok'}">${U.monBusy ? spin : '●'} ${U.monErr ? 'brak danych' : 'na żywo · co 10 s'}</span><span class="mut" style="font-size:12.5px">${hhmm(m.at)}${pts > 1 ? ' · wykresy z ostatnich ' + Math.max(1, Math.round(pts * 10 / 60)) + ' min' : ' · wykresy zbierają się od otwarcia karty'}</span>` : ''}<div class="grow"></div>
       <button class="btn go" data-act="ncOpen" ${busy() ? 'disabled' : ''} title="Kreator nowego kontenera LXC">${I('box')}Nowy kontener</button>
       <div class="seg" style="margin:0">${sb('id', 'numer')}${sb('cpu', 'CPU')}${sb('mem', 'RAM')}${sb('net', 'sieć')}</div>
-      <div class="seg hideph" style="margin:0" role="group" aria-label="Układ">${[['kafle', 'grid', 'Kafle'], ['siatka2', 'col2', '2×'], ['siatka3', 'col3', '3×'], ['siatka', 'col4', '4×'], ['wiersze', 'menu', 'Wiersze']].map(([v, ic, t]) => `<button class="${monLay() === v ? 'on' : ''}" data-act="monLay" data-v="${v}" title="${v === 'siatka2' ? 'Dwie maszyny w wierszu' : v === 'siatka3' ? 'Trzy maszyny w wierszu' : v === 'siatka' ? 'Cztery maszyny w wierszu' : t}">${I(ic, 's')}${t}</button>`).join('')}</div></div>
+      <div class="seg hideph" style="margin:0" role="group" aria-label="Układ">${[['kafle', 'grid', 'Kafle'], ['siatka', 'col4', '4×'], ['siatka3', 'col3', '3×'], ['siatka2', 'col2', '2×'], ['wiersze', 'menu', 'Wiersze']].map(([v, ic, t]) => `<button class="${monLay() === v ? 'on' : ''}" data-act="monLay" data-v="${v}" title="${v === 'siatka2' ? 'Dwie maszyny w wierszu' : v === 'siatka3' ? 'Trzy maszyny w wierszu' : v === 'siatka' ? 'Cztery maszyny w wierszu' : t}">${I(ic, 's')}${t}</button>`).join('')}</div></div>
     ${rbTop ? rebootsCard() : ''}
     ${U.monErr ? `<div class="banner badb">${esc(U.monErr)}</div>` : ''}
     ${!m ? `<div class="card empty">${spin} pobieram stan z ${esc(S.cfg.Pve)}…</div>` : ''}
@@ -1466,7 +1550,7 @@ function viewMonitor() {
     ${S.targets.filter(t => t !== S.cfg.Pve).length ? `<section class="card col" style="gap:8px" data-key="hosts"><div class="lab">Hosty poza Proxmoxem</div><div class="ktiles">${S.targets.filter(t => t !== S.cfg.Pve).map(t => { const s = statusOf(t), ok = s && !s.err, kind = t === S.cfg.Pbs ? 'PBS' : 'HOST'; return `<button class="ktile" data-key="h${esc(t)}" data-act="openGuest" data-kind="host" data-id="0" data-t="${esc(t)}" data-name="${esc(hostName(t))}" title="Karta hosta: stan, terminal, dysk, restart"><span class="kico">${I('pulse')}</span><span class="col" style="gap:2px;min-width:0;align-items:flex-start"><span class="row" style="gap:7px;flex-wrap:nowrap"><span class="kind k-${kind}">${kind}</span><b>${esc(hostName(t))}</b></span><small>${ok ? 'działa ' + dur(s.kv.uptime) + ' · obciążenie ' + esc((s.kv.load || '').split(' ')[0]) : s ? '<span class="bad">brak połączenia</span>' : '–'}</small></span></button>`; }).join('')}</div></section>` : ''}
     ${off.length ? `<section class="card col" style="gap:8px"><div class="lab">Zatrzymane</div><div class="chips">${off.map(x => `<span class="pill ghost big"><span class="mono" style="font-size:11px">${x.type === 'lxc' ? 'CT' : 'VM'} ${esc(x.id)}</span>${esc(x.name)}</span>`).join('')}</div></section>` : ''}
     ${m && !m.api && !isView() ? `<div class="banner info"><span>Wpisz token API Proxmoxa w Ustawieniach, a kliknięcie w maszynę pokaże historię z Proxmoxa (doba, tydzień, rok), zasilanie, migawki i backupy.</span><div class="grow"></div><button class="btn sm" data-act="view" data-v="ustawienia">Ustawienia</button></div>` : ''}
-    <div class="mut" style="font-size:12px">CPU – część przydzielonych rdzeni (jak w Proxmoxie). Sieć i dysk – średnio z ostatnich 10 s. Dane zbierane tylko przy otwartej karcie – jedno zapytanie do Proxmoxa na odczyt, przez to samo połączenie SSH.</div>
+    <div class="mut" style="font-size:12px" data-hint>CPU – część przydzielonych rdzeni (jak w Proxmoxie). Sieć i dysk – średnio z ostatnich 10 s. Dane zbierane tylko przy otwartej karcie – jedno zapytanie do Proxmoxa na odczyt, przez to samo połączenie SSH.</div>
     ${rbTop ? '' : rebootsCard()}`;
 }
 
@@ -1508,9 +1592,9 @@ function fmtT(t, range) {
     : d.toLocaleDateString('pl-PL', { day: 'numeric', month: range === 'year' ? 'short' : 'numeric' });
 }
 // wykres liniowy: serie [{name, cls, vals:[t,v][]}], fmt – etykiety osi Y, max – stała góra skali
-function lineChart(series, fmt, max, range) {
+function lineChart(series, fmt, max, range, o = {}) { // o.wide – karta na całą szerokość; o.bad – odcinki [od, do] na czerwono
   // wymiary ~ rzeczywista szerokość karty (dwa wykresy w wierszu, na wąskim ekranie jeden) – podpisy osi zostają wtedy ~11 px
-  const W = innerWidth <= 900 ? 480 : Math.round(Math.max(480, Math.min(1100, (innerWidth - 300) / 2 - 30))), H = Math.round(W * 0.28), B = 22, T = 8, R = 8;
+  const big = o.wide && innerWidth > 900, W = big ? Math.max(700, innerWidth - 150 - (document.querySelector('.side') || { offsetWidth: 0 }).offsetWidth) : innerWidth <= 900 ? 480 : Math.round(Math.max(480, Math.min(1100, (innerWidth - 300) / 2 - 30))), H = big ? 210 : Math.round(W * 0.28), B = 22, T = 8, R = 8;
   // przerwy (maszyna zatrzymana) – Proxmox nie podaje wtedy wartości; skala tylko z tego, co jest
   const pts = series.flatMap(s => s.vals).filter(p => p[1] != null && isFinite(p[1]));
   if (pts.length < 2) return `<div class="mut" style="font-size:12.5px;padding:30px 0;text-align:center">brak danych w tym zakresie</div>`;
@@ -1538,7 +1622,7 @@ function lineChart(series, fmt, max, range) {
   const legend = series.length > 1 ? `<div class="legend2">${series.map(s => `<span><i class="${s.cls}"></i>${esc(s.name)}</span>`).join('')}</div>` : '';
   // dane do dymka pod kursorem (rejestr odbudowywany przy każdym rysowaniu)
   const ci = (U.chartReg = U.chartReg || []).push({ series, fmt, t0, t1, W, L, R, range }) - 1;
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" data-ci="${ci}">${grid}${xl}${fills.join('')}${paths}</svg>${legend}`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" data-ci="${ci}">${grid}${(o.bad || []).map(([p, q]) => `<rect class="bad" x="${x(Math.max(p, t0)).toFixed(1)}" y="${T}" width="${Math.max(2, x(Math.min(q, t1)) - x(Math.max(p, t0))).toFixed(1)}" height="${H - T - B}"/>`).join('')}${xl}${fills.join('')}${paths}</svg>${legend}`;
 }
 const pctFmt = v => Math.round(v * 100) + '%', gbFmt = v => (v / 1073741824).toFixed(v < 10737418240 ? 1 : 0) + ' GB', bpsFmt = v => v >= 1048576 ? (v / 1048576).toFixed(1) + ' MB/s' : v >= 10240 ? Math.round(v / 1024) + ' KB/s' : v >= 1024 ? (v / 1024).toFixed(1) + ' KB/s' : Math.round(v) + ' B/s';
 function guestCharts(d, kind, range) {
@@ -1593,7 +1677,7 @@ function nodeExtras(d) {
     const nb = d.notbacked || [];
     out.push(`<section class="card col" style="gap:6px"><div class="lab">Zadania backupu</div>
       ${d.jobs.length ? `<div class="tblw"><table class="tbl"><thead><tr><th></th><th>Harmonogram</th><th>Następny</th><th>Magazyn</th><th>Maszyny</th><th>Przechowywanie</th></tr></thead><tbody>
-      ${d.jobs.map(j => `<tr data-key="j${esc(j.id)}"><td>${j.enabled === 0 || j.enabled === '0' ? '<span class="pill ghost">wył.</span>' : `<span class="ok">${I('check', 's')}</span>`}</td><td class="mono">${esc(j.schedule || '')}</td><td>${j['next-run'] ? new Date(j['next-run'] * 1000).toLocaleString('pl-PL', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '<span class="dim">–</span>'}</td><td>${esc(j.storage || '')}</td><td class="mono">${j.all == 1 ? 'wszystkie' + (j.exclude ? ' oprócz ' + esc(j.exclude) : '') : esc(j.vmid || j.pool || '')}</td><td class="mono mut" style="font-size:12px">${esc(j['prune-backups'] || '')}</td></tr>`).join('')}</tbody></table></div>` : '<div class="mut">brak zadań backupu</div>'}
+      ${d.jobs.map(j => `<tr data-key="j${esc(j.id)}"><td>${j.enabled === 0 || j.enabled === '0' ? '<span class="pill ghost">wył.</span>' : `<span class="ok">${I('check', 's')}</span>`}</td><td><b>${j.schedule ? schedHTML(j.schedule) : ''}</b></td><td>${+j['next-run'] ? whenHTML(+j['next-run']) : '<span class="dim">–</span>'}</td><td><span class="pill ghost" data-nt>${esc(j.storage || '')}</span></td><td style="white-space:normal">${j.all == 1 ? '<span>wszystkie</span>' + (j.exclude ? ` <span class="mut">· <span>poza</span> <span data-nt>${esc(vmNames(j.exclude))}</span></span>` : '') : `<span data-nt>${esc(j.vmid ? vmNames(j.vmid) : j.pool || '')}</span>`}</td><td class="mut" style="font-size:12.5px">${bkKeepHTML(j['prune-backups'])}</td></tr>`).join('')}</tbody></table></div>` : '<div class="mut">brak zadań backupu</div>'}
       ${nb.length ? `<div class="banner warnb" style="margin:4px 0 0">Bez żadnego zadania backupu: ${nb.map(x => `<b>${x.type === 'qemu' ? 'VM' : 'CT'} ${esc(x.vmid)}</b> ${esc(x.name || '')}`).join(', ')}</div>` : d.jobs.length ? `<div class="ok" style="font-size:12.5px">${I('check', 's')} każda maszyna ma zadanie backupu</div>` : ''}</section>`);
   }
   return out.join('');
@@ -1631,19 +1715,21 @@ function viewGuest() {
   const backups = ((d.backups) || []).sort((a, b) => b.ctime - a.ctime);
   const soft = d.errors || {};
   const now = new Date(), pad = n => String(n).padStart(2, '0');
+  const sf = d.snapFeature, noSnap = !!sf && 'hasFeature' in sf && !(sf.hasFeature === true || +sf.hasFeature > 0);
   const defSnap = `reczna${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}`;
   const pend = pendingFor(g);
   return `<div class="top"><button class="btn sm" data-act="view" data-v="monitoring">${I('back', 's')}Monitoring</button><span class="kind ${g.kind === 'node' ? 'k-PVE' : g.kind === 'qemu' ? 'k-VM' : ''}">${esc(kind)}</span><h1>${esc(g.name)}</h1>
-      <span class="pill ${run ? 'ok' : 'ghost'}">${run ? '● działa' + (live ? ' ' + dur(live.uptime) : '') : esc(st)}</span>${pend ? `<span class="pill acc">${spin}${esc(pend.label)}…</span>` : ''}<div class="grow"></div>${actions}</div>
+      <span class="pill ${run ? 'ok' : 'ghost'}">${run ? '● działa' + (live ? ' ' + dur(live.uptime) : '') : esc(st)}</span>${pend ? `<span class="pill acc">${spin}${esc(pend.label)}…</span>` : ''}${live ? tagPills(live.tags) : ''}<div class="grow"></div>${actions}</div>
     ${g.err ? `<div class="banner badb">${esc(g.err)}</div>` : ''}
     <div class="row"><div class="seg" style="margin:0">${RANGES.map(([v, t]) => `<button class="${g.range === v ? 'on' : ''}" data-act="grange" data-v="${v}">${t}</button>`).join('')}</div>${guestBusy(g) ? spin : ''}<span class="mut" style="font-size:12px">historia z Proxmoxa (RRD)${g.at ? ' · ' + new Date(g.at).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''}</span></div>
     ${shown ? `<div class="gch${shown !== g.range ? ' old' : ''}">${guestCharts(d, g.kind, shown)}</div>` : g.err ? '' : `<div class="card empty">${spin} pobieram…</div>`}
     ${g.kind !== 'node' ? `<div class="gcols">
-      <section class="card col"><div class="row"><div class="lab">Migawki</div><div class="grow"></div><input class="inp mono" data-act="snapName" value="${esc(U.snapName || defSnap)}" style="width:190px;min-height:32px" aria-label="Nazwa migawki"><button class="btn sm" data-act="gact" data-a="snapshot" ${pend ? 'disabled' : ''}>${I('cam', 's')}Zrób migawkę</button></div>
-        ${soft.snapshots ? `<div class="sec" style="font-size:12.5px">${esc(soft.snapshots)}</div>` : snaps.length ? snaps.map(s => `<div class="row" style="gap:8px;font-size:13px" data-key="s${esc(s.name)}"><b class="mono">${esc(s.name)}</b><span class="mut">${s.snaptime ? new Date(s.snaptime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</span><span class="mut" style="white-space:normal">${esc((s.description || '').trim())}</span><div class="grow"></div><button class="btn sm" data-act="gact" data-a="rollback" data-s="${esc(s.name)}" ${pend ? 'disabled' : ''}>Cofnij do…</button><button class="btn sm" data-act="gact" data-a="delsnapshot" data-s="${esc(s.name)}" ${pend ? 'disabled' : ''}>Usuń</button></div>`).join('') : d.snapshots ? '<div class="mut" style="font-size:13px">brak migawek</div>' : `<div class="mut">${spin}</div>`}
+      <section class="card col"><div class="row"><div class="lab">Migawki</div>${noSnap ? '<span data-hint="here">Tak zgłasza Proxmox. Zwykle dysk albo punkt montowania leży na magazynie, który nie robi migawek.</span>' : ''}<div class="grow"></div>${noSnap ? '' : `<input class="inp mono" data-act="snapName" value="${esc(U.snapName || defSnap)}" style="width:190px;min-height:32px" aria-label="Nazwa migawki"><button class="btn sm" data-act="gact" data-a="snapshot" ${pend ? 'disabled' : ''}>${I('cam', 's')}Zrób migawkę</button>`}</div>
+        ${noSnap ? '<div class="mut" style="font-size:13px">Ta maszyna nie obsługuje migawek.</div>' : ''}
+        ${soft.snapshots ? `<div class="sec" style="font-size:12.5px">${esc(soft.snapshots)}</div>` : snaps.length ? snaps.map(s => `<div class="row" style="gap:8px;font-size:13px" data-key="s${esc(s.name)}"><b class="mono">${esc(s.name)}</b><span class="mut">${s.snaptime ? new Date(s.snaptime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</span><span class="mut" style="white-space:normal">${esc((s.description || '').trim())}</span><div class="grow"></div><button class="btn sm" data-act="gact" data-a="rollback" data-s="${esc(s.name)}" ${pend ? 'disabled' : ''}>Cofnij do…</button><button class="btn sm ico danger" title="Usuń" aria-label="Usuń" data-act="gact" data-a="delsnapshot" data-s="${esc(s.name)}" ${pend ? 'disabled' : ''}>${I('trash', 's')}</button></div>`).join('') : d.snapshots ? (noSnap ? '' : '<div class="mut" style="font-size:13px">brak migawek</div>') : `<div class="mut">${spin}</div>`}
       </section>
       <section class="card col"><div class="row"><div class="lab">Backupy (${esc(S.cfg.BackupSto || 'pbs')})</div><div class="grow"></div><button class="btn sm" data-act="gact" data-a="backup" ${pend ? 'disabled' : ''}>${I('save', 's')}Zrób backup</button></div>
-        ${soft.backups ? `<div class="sec" style="font-size:12.5px">${esc(soft.backups)}</div>` : backups.length ? `<div class="lgrid" style="grid-template-columns:auto auto auto minmax(0,1fr)">${backups.slice(0, 10).map(x => `<div class="lrow" data-key="b${esc(x.volid)}"><span>${new Date(x.ctime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}</span><span class="mono mut" style="text-align:right">${gbFmt(x.size || 0)}</span><span class="row" style="gap:6px">${x.verification ? `<span class="pill ${x.verification.state === 'ok' ? 'ok' : 'sec'}">${x.verification.state === 'ok' ? 'zweryfikowany' : esc(x.verification.state)}</span>` : ''}${x.protected ? '<span class="pill acc">chroniony</span>' : ''}</span><span class="mut" style="white-space:normal">${esc(x.notes || '')}</span></div>`).join('')}</div>` + (backups.length > 10 ? `<div class="mut" style="font-size:12px">i ${backups.length - 10} starszych</div>` : '') : d.backups ? '<div class="mut" style="font-size:13px">brak backupów</div>' : `<div class="mut">${spin}</div>`}
+        ${soft.backups ? `<div class="sec" style="font-size:12.5px">${esc(soft.backups)}</div>` : backups.length ? bkCopyRows(backups.slice(0, 10).map(x => Object.assign({ verified: (x.verification || {}).state }, x)), g.id, g.name) + (backups.length > 10 ? `<div class="mut" style="font-size:12px">i ${backups.length - 10} starszych</div>` : '') : d.backups ? '<div class="mut" style="font-size:13px">brak backupów</div>' : `<div class="mut">${spin}</div>`}
       </section>
       <section class="card col"><div class="lab">Ostatnie zadania</div>${d.tasks || d.errors.tasks ? tasksList(d.tasks) : `<div class="mut">${spin}</div>`}</section></div>` : ''}
     ${g.kind === 'node' && d.tasks ? `<section class="card col"><div class="lab">Ostatnie zadania na ${esc(g.name)}</div>${tasksList(d.tasks)}</section>` : ''}
@@ -1693,21 +1779,25 @@ function taskPanel() {
 }
 // ---------------------------------------------------------------- opcje kontenera LXC (pct set przez hosta PVE)
 const CTK = ['hostname', 'cores', 'memory', 'swap', 'onboot', 'order', 'up', 'protection', 'description', 'tags', 'diskGB', 'ip', 'gw', 'bridge', 'nameserver', 'searchdomain', 'nesting', 'keyctl', 'fuse'];
-const ctDirty = () => !!(U.ct && U.ct.cur && U.ct.f && CTK.some(k => String(U.ct.f[k]) !== String(U.ct.cur[k])));
+// karty net1 i dalsze leżą w polach ip1, gw1, bridge1…, żeby podświetlanie zmian i „Cofnij” działały jak dla reszty
+const ctNetK = o => (o.nets || []).flatMap(n => ['ip' + n.n, 'gw' + n.n, 'bridge' + n.n]);
+const ctFlat = o => { (o.nets || []).forEach(n => { o['ip' + n.n] = n.ip || ''; o['gw' + n.n] = n.gw || ''; o['bridge' + n.n] = n.bridge; }); return o; };
+const ctSend = f => Object.assign({}, f, { nets: (f.nets || []).map(n => ({ n: n.n, ip: f['ip' + n.n], gw: f['gw' + n.n], bridge: f['bridge' + n.n] })) });
+const ctDirty = () => !!(U.ct && U.ct.cur && U.ct.f && CTK.concat(ctNetK(U.ct.cur)).some(k => String(U.ct.f[k]) !== String(U.ct.cur[k])));
 function ctOpen() {
   const g = U.guest; if (!g || g.kind !== 'lxc') return;
   const c = U.ct = { id: +g.id, busy: true }; render();
-  call('ctOptions', { id: +g.id }).then(o => { if (U.ct === c) { c.cur = o; c.f = Object.assign({}, o); } }).catch(e => { if (U.ct === c) c.err0 = e.message || String(e); }).finally(() => { c.busy = false; render(); });
+  call('ctOptions', { id: +g.id }).then(o => { if (U.ct === c) { c.cur = ctFlat(o); c.f = Object.assign({}, o); } }).catch(e => { if (U.ct === c) c.err0 = e.message || String(e); }).finally(() => { c.busy = false; render(); });
 }
 function ctPlan() {
   const c = U.ct; if (!c || !c.f || c.busy) return;
   c.busy = true; c.err = ''; render();
-  call('ctPlan', { opts: c.f }).then(ch => { U.modal = { type: 'ctopts', changes: ch || [], name: c.cur.hostname, id: c.id }; }).catch(e => { c.err = e.message || String(e); }).finally(() => { c.busy = false; render(); });
+  call('ctPlan', { opts: ctSend(c.f) }).then(ch => { U.modal = { type: 'ctopts', changes: ch || [], name: c.cur.hostname, id: c.id }; }).catch(e => { c.err = e.message || String(e); }).finally(() => { c.busy = false; render(); });
 }
 function ctApply() {
   const c = U.ct, m = U.modal; if (!c || !m || m.busy) return;
   m.busy = true; render();
-  call('ctApply', { opts: c.f }).then(r => {
+  call('ctApply', { opts: ctSend(c.f) }).then(r => {
     U.modal = null; toast(`CT ${c.id}: zapisano ${r.changes.length} ${plural(r.changes.length, 'zmianę', 'zmiany', 'zmian')}${r.changes.some(x => x.restart) ? ' – część zadziała po restarcie kontenera' : ''} ✓`, true);
     U.ct = null; U.monAt = 0; monPoll(true); guestLoad(null, true);
   }).catch(e => { U.modal = null; c.err = e.message || String(e); render(); });
@@ -1731,16 +1821,19 @@ function ctCard() {
   const f = c.f, cur = c.cur, ch = k => String(f[k]) !== String(cur[k]) ? ' chg' : '';
   const inp = (k, lab, hint, o = {}) => `<div class="field${ch(k)}"><label for="ct-${k}">${lab}</label><input id="ct-${k}" class="inp ${o.mono ? 'mono' : ''}" ${o.num ? 'type="number" min="' + (o.min || 0) + '"' : 'type="text"'} data-act="ctf" data-k="${k}" value="${esc(String(f[k] == null ? '' : f[k]))}" placeholder="${esc(o.ph || '')}" ${o.dis ? 'disabled' : ''} autocomplete="off" spellcheck="false">${hint ? `<small>${hint}</small>` : ''}</div>`;
   const chk = (k, lab, hint) => `<label class="switch${ch(k)}" title="${esc(hint || '')}"><input type="checkbox" data-act="ctc" data-k="${k}" ${f[k] ? 'checked' : ''}> ${lab}</label>`;
-  const grp = (ic, col, title, note, body) => `<div class="ctgrp"><div class="row" style="gap:8px"><span class="tico sm" style="--tc:${col}">${I(ic, 's')}</span><b>${title}</b>${note ? `<span class="mut" style="font-size:12px">${note}</span>` : ''}</div>${body}</div>`;
-  const dhcp = f.ip === 'dhcp';
+  const grp = (ic, col, title, note, body) => `<div class="ctgrp"><div class="row" style="gap:8px"><span class="tico sm" style="--tc:${col}">${I(ic, 's')}</span><b>${title}</b>${note ? `<span data-hint="here">${note}</span>` : ''}</div>${body}</div>`;
+  const dhcp = f.ip === 'dhcp', nets = cur.nets || [];
+  const gwN = (f.gw && !dhcp ? 1 : 0) + nets.filter(n => f['gw' + n.n] && /\//.test(f['ip' + n.n] || '')).length;
+  const netLab = (id, name) => `<div class="mono mut" style="font-size:12px" data-nt>${esc(id)}${name ? ' · ' + esc(name) : ''}</div>`;
+  const brSel = k => `<div class="field${ch(k)}"><label for="ct-${k}">Bridge</label><select id="ct-${k}" class="inp" data-act="ctf" data-k="${k}">${(cur.bridges || []).map(b => `<option ${b === f[k] ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></div>`;
   return optsBox(ttl, `${cur.unprivileged ? 'nieuprzywilejowany' : 'uprzywilejowany'} · ${cur.running ? 'działa' : 'zatrzymany'} · zmiany przez pct set na ${esc((S.cfg.Pve || '').split('@')[1] || 'hoście')}`, 'ctClose', `
     <div class="ctgrid">
       ${grp('pulse', '#6FA8E8', 'Zasoby', 'od razu, bez restartu', `<div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">${inp('cores', 'Rdzenie', `0 = bez limitu · host ma ${cur.hostCpus}`, { num: 1 })}${inp('memory', 'RAM (MB)', (f.memory / 1024).toFixed(1) + ' GB', { num: 1, min: 16 })}${inp('swap', 'Swap (MB)', '', { num: 1 })}</div>`)}
       ${grp('pie', '#D4A54A', 'Dysk', 'tylko powiększanie', cur.diskGB ? `<div class="form" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr)">${inp('diskGB', 'rootfs (GB)', `teraz ${cur.diskGB} GB`, { num: 1, min: cur.diskGB })}<div class="mut" style="font-size:12.5px;align-self:center">Powiększenia nie da się cofnąć – mniejszy dysk to tylko backup i odtworzenie.</div></div>` : `<div class="mut" style="font-size:12.5px">Rozmiar ${esc(cur.diskOther || '?')} nie jest w pełnych GB – zmień w Proxmoxie.</div>`)}
       ${grp('play', '#5FB98A', 'Start', '', `<div class="row" style="gap:8px 18px">${chk('onboot', 'Uruchamiaj razem z hostem')}${chk('protection', 'Ochrona przed usunięciem', 'Proxmox odmówi usunięcia kontenera i jego dysku')}</div><div class="form" style="grid-template-columns:repeat(2,minmax(0,1fr))">${inp('order', 'Kolejność startu', 'niższa = wcześniej; puste = dowolnie', { ph: 'np. 2' })}${inp('up', 'Przerwa po starcie (s)', 'ile czekać przed następną maszyną', { ph: 'np. 30' })}</div>`)}
       ${grp('file', '#B58CE0', 'Opis', '', `<div class="form" style="grid-template-columns:repeat(2,minmax(0,1fr))">${inp('hostname', 'Nazwa hosta', cur.running ? 'zadziała po restarcie kontenera' : '', { mono: 1 })}${inp('tags', 'Tagi', 'rozdzielone spacją', { ph: 'np. prod web' })}</div><div class="field${ch('description')}"><label for="ct-description">Notatka</label><textarea id="ct-description" class="inp" rows="2" data-act="ctf" data-k="description">${esc(f.description || '')}</textarea></div>`)}
-      ${grp('net', '#E08B5E', 'Sieć (net0)', 'działa od razu – pomyłka odcina kontener', cur.bridge ? `<div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">${inp('ip', 'Adres IP', 'z maską, np. 192.168.50.50/24, albo dhcp', { mono: 1 })}${inp('gw', 'Brama', dhcp ? 'z DHCP' : '', { mono: 1, dis: dhcp })}<div class="field${ch('bridge')}"><label for="ct-bridge">Bridge</label><select id="ct-bridge" class="inp" data-act="ctf" data-k="bridge">${(cur.bridges || []).map(b => `<option ${b === f.bridge ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></div>${inp('nameserver', 'Serwery DNS', 'puste = jak host', { mono: 1, ph: 'np. 192.168.50.1' })}${inp('searchdomain', 'Domena wyszukiwania', 'puste = jak host', { mono: 1 })}</div>${cur.hostname === S.selfHost ? '<div class="banner">To kontener, w którym działa Baldur – po zmianie adresu strona będzie pod nowym, a NPM trzeba przestawić ręcznie.</div>' : ''}` : '<div class="mut" style="font-size:12.5px">Kontener nie ma karty net0 – sieć ustaw w Proxmoxie.</div>')}
-      ${grp('cog', '#8D97A4', 'Funkcje', cur.running ? 'po restarcie kontenera' : '', `<div class="row" style="gap:8px 18px">${chk('nesting', 'nesting', 'Docker i systemd w nowszych systemach')}${chk('keyctl', 'keyctl', 'potrzebne Dockerowi w nieuprzywilejowanym kontenerze')}${chk('fuse', 'FUSE', 'systemy plików w przestrzeni użytkownika')}</div><div class="mut" style="font-size:12px">Typ kontenera, punkty montowania i wpisy lxc.* – w Proxmoxie.</div>`)}
+      ${grp('net', '#E08B5E', nets.length ? 'Sieć' : 'Sieć (net0)', 'działa od razu – pomyłka odcina kontener', cur.bridge ? `${nets.length ? netLab('net0', 'eth0') : ''}<div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">${inp('ip', 'Adres IP', 'z maską, np. 192.168.50.50/24, albo dhcp', { mono: 1 })}${inp('gw', 'Brama', dhcp ? 'z DHCP' : '', { mono: 1, dis: dhcp })}${brSel('bridge')}</div>${nets.map(n => { const nd = !/\//.test(f['ip' + n.n] || ''); return `${netLab('net' + n.n, n.name)}<div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">${inp('ip' + n.n, 'Adres IP', '', { mono: 1 })}${inp('gw' + n.n, 'Brama', '', { mono: 1, dis: nd })}${brSel('bridge' + n.n)}</div>`; }).join('')}${gwN > 1 ? '<div class="banner">Bramę ma więcej niż jedna karta. System ma jedną trasę domyślną, więc start kontenera może czekać na sieć – zostaw bramę tylko na jednej.</div>' : ''}<div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">${inp('nameserver', 'Serwery DNS', 'puste = jak host', { mono: 1, ph: 'np. 192.168.50.1' })}${inp('searchdomain', 'Domena wyszukiwania', 'puste = jak host', { mono: 1 })}</div>${cur.hostname === S.selfHost ? '<div class="banner">To kontener, w którym działa Baldur – po zmianie adresu strona będzie pod nowym, a NPM trzeba przestawić ręcznie.</div>' : ''}` : '<div class="mut" style="font-size:12.5px">Kontener nie ma karty net0 – sieć ustaw w Proxmoxie.</div>')}
+      ${grp('cog', '#8D97A4', 'Funkcje', cur.running ? 'po restarcie kontenera' : '', `<div class="row" style="gap:8px 18px">${chk('nesting', 'nesting', 'Docker i systemd w nowszych systemach')}${chk('keyctl', 'keyctl', 'potrzebne Dockerowi w nieuprzywilejowanym kontenerze')}${chk('fuse', 'FUSE', 'systemy plików w przestrzeni użytkownika')}</div><div class="mut" style="font-size:12px" data-hint>Typ kontenera, punkty montowania i wpisy lxc.* – w Proxmoxie.</div>`)}
     </div>
 `, `${c.err ? `<div class="banner badb">${esc(c.err)}</div>` : ''}
     <div class="row owfoot"><span class="mut" style="font-size:12.5px">${ctDirty() ? 'Zmienione pola są podświetlone. Przed zapisem zobaczysz, co dokładnie się zmieni.' : 'Bez zmian.'}</span><div class="grow"></div><button class="btn" data-act="ctReset" ${ctDirty() ? '' : 'disabled'}>Cofnij zmiany</button><button class="btn go" data-act="ctPlan" ${ctDirty() && !c.busy ? '' : 'disabled'}>${c.busy ? spin : I('check')}Zapisz zmiany…</button></div>`);
@@ -1771,12 +1864,12 @@ function noCard() {
   if (c.err0) return optsBox(ttl, '', 'noClose', `<div class="banner badb">${esc(c.err0)}</div>`);
   const f = c.f, cur = c.cur, ch = k => String(f[k] || '') !== String(cur[k] || '') ? ' chg' : '';
   const inp = (k, lab, hint, ph) => `<div class="field${ch(k)}"><label for="no-${k}">${lab}</label><input id="no-${k}" class="inp mono" type="text" data-act="nof" data-k="${k}" value="${esc(f[k] || '')}" placeholder="${esc(ph || '')}" autocomplete="off" spellcheck="false">${hint ? `<small>${hint}</small>` : ''}</div>`;
-  const grp = (ic, col, title, note, body) => `<div class="ctgrp"><div class="row" style="gap:8px"><span class="tico sm" style="--tc:${col}">${I(ic, 's')}</span><b>${title}</b>${note ? `<span class="mut" style="font-size:12px">${note}</span>` : ''}</div>${body}</div>`;
+  const grp = (ic, col, title, note, body) => `<div class="ctgrp"><div class="row" style="gap:8px"><span class="tico sm" style="--tc:${col}">${I(ic, 's')}</span><b>${title}</b>${note ? `<span data-hint="here">${note}</span>` : ''}</div>${body}</div>`;
   return optsBox(ttl, 'to, co w Proxmoxie: Węzeł → System → DNS, Czas, Opcje', 'noClose', `
     <div class="ctgrid">
       ${grp('net', '#E08B5E', 'DNS', 'z tego korzysta host i kontenery bez własnego DNS', `<div class="form" style="grid-template-columns:repeat(2,minmax(0,1fr))">${inp('dns1', 'Serwer 1', '', 'np. 192.168.50.1')}${inp('dns2', 'Serwer 2', 'opcjonalny')}${inp('dns3', 'Serwer 3', 'opcjonalny')}${inp('search', 'Domena wyszukiwania', '', 'np. example.com')}</div>`)}
       ${grp('rot', '#6FA8E8', 'Czas i start', '', `<div class="form" style="grid-template-columns:repeat(2,minmax(0,1fr))">${inp('timezone', 'Strefa czasowa', 'jak w /usr/share/zoneinfo', 'Europe/Berlin')}${inp('bootDelay', 'Opóźnienie startu maszyn (s)', 'po uruchomieniu hosta, 0–300; puste = od razu', '0')}${inp('wakeonlan', 'MAC do Wake-on-LAN', 'do budzenia tego hosta z innego węzła; puste = brak', 'AA:BB:CC:DD:EE:FF')}</div>`)}
-      ${grp('file', '#B58CE0', 'Notatka', 'widać ją w Proxmoxie w podsumowaniu węzła', `<div class="field${ch('description')}"><textarea id="no-description" class="inp" rows="3" data-act="nof" data-k="description" aria-label="Notatka">${esc(f.description || '')}</textarea></div><div class="mut" style="font-size:12px">Sieć hosta (bridge, adresy), repozytoria i certyfikaty – w Proxmoxie; pomyłka tam odcina wszystko naraz.</div>`)}
+      ${grp('file', '#B58CE0', 'Notatka', 'widać ją w Proxmoxie w podsumowaniu węzła', `<div class="field${ch('description')}"><textarea id="no-description" class="inp" rows="3" data-act="nof" data-k="description" aria-label="Notatka">${esc(f.description || '')}</textarea></div><div class="mut" style="font-size:12px" data-hint>Sieć hosta (bridge, adresy), repozytoria i certyfikaty – w Proxmoxie; pomyłka tam odcina wszystko naraz.</div>`)}
     </div>
 `, `${c.err ? `<div class="banner badb">${esc(c.err)}</div>` : ''}
     <div class="row owfoot"><span class="mut" style="font-size:12.5px">${noDirty() ? 'Zmienione pola są podświetlone. Przed zapisem zobaczysz, co dokładnie się zmieni.' : 'Bez zmian.'}</span><div class="grow"></div><button class="btn go" data-act="noPlan" ${noDirty() && !c.busy ? '' : 'disabled'}>${c.busy ? spin : I('check')}Zapisz zmiany…</button></div>`);
@@ -1849,13 +1942,13 @@ function viewTools() {
   if (!ms.length) return `<div class="top"><h1>Narzędzia</h1></div><div class="card empty">Najpierw sprawdź aktualizacje – narzędzia działają na maszynach z ostatniego sprawdzenia.</div>`;
   const p = U.toolPlan && U.toolPlan.tool === U.tool ? U.toolPlan : null;
   const todo = p && p.items ? p.items.filter(m => toolNeeds(m, U.tool)) : [];
-  return `<div class="top"><h1>Narzędzia</h1><span class="pill ghost">${I('search')}najpierw na sucho</span><span class="pill ghost">${I('play')}potem wykonanie</span></div>
+  return `<div class="top"><h1>Narzędzia</h1></div>
     <section class="tools" aria-label="Narzędzie">${TOOLS.map(t => `<button class="toolc ${U.tool === t.id ? 'on' : ''}" data-act="toolPick" data-v="${t.id}" title="${esc(t.desc)}" style="--tc:${t.col}"><span class="tico">${I(t.ico)}</span><span class="col" style="gap:1px;min-width:0"><b>${esc(t.name)}</b><small>${esc(t.short)}</small></span></button>`).join('')}</section>
     <div class="tooldesc"><span class="tico sm" style="--tc:${tl.col}">${I(tl.ico, 's')}</span><span>${esc(tl.desc)}</span><span class="mono">${esc(tl.cmd)}</span></div>
-    <section class="card col"><div class="row"><span class="lab">Maszyny</span><div class="grow"></div><button class="btn sm" data-act="toolAll" data-v="1">Wszystkie</button><button class="btn sm" data-act="toolAll" data-v="0">Żadna</button></div>
-      <div class="chips">${ms.map(m => `<button class="pill ${sel.has(m.key) ? 'acc' : 'ghost'} big" data-act="toolM" data-k="${esc(m.key)}">${sel.has(m.key) ? I('check') : ''}${sameName(m) ? '' : `<span class="mono" style="font-size:10.5px;opacity:.8">${esc(label(m))}</span>`}${esc(m.name)}</button>`).join('')}</div>
-      <div class="row"><div class="grow"></div>${!U.toolPlan || U.toolPlan.tool !== U.tool ? '<span class="mut" style="font-size:12.5px">wykonanie odblokuje się po sprawdzeniu na sucho</span>' : ''}<button class="btn" data-act="toolPlan" ${!sel.size || (p && p.loading) ? 'disabled' : ''}>${p && p.loading ? spin + `Sprawdzam ${p.done} z ${p.items.length}…` : I('search') + `Sprawdź na sucho (${sel.size})`}</button>
-        <button class="btn go" data-act="toolRun" ${!todo.length || b || (p && p.loading) ? 'disabled' : ''} title="${p ? '' : 'najpierw sprawdź na sucho'}">${I('tool')}${esc(tl.name)}: wykonaj${todo.length ? ' na ' + mach(todo.length) : ''}</button></div></section>
+    <section class="card col"><div class="row"><span class="lab">Maszyny</span><button class="btn sm" data-act="toolAll" data-v="1">Wszystkie</button><button class="btn sm" data-act="toolAll" data-v="0">Żadna</button><div class="grow"></div>
+        ${p ? '' : '<span data-hint="here">Wykonanie odblokuje się po sprawdzeniu na sucho.</span>'}<button class="btn" data-act="toolPlan" ${!sel.size || (p && p.loading) ? 'disabled' : ''}>${p && p.loading ? spin + `Sprawdzam ${p.done} z ${p.items.length}…` : I('search') + `Sprawdź na sucho (${sel.size})`}</button>
+        <button class="btn go" data-act="toolRun" ${!todo.length || b || (p && p.loading) ? 'disabled' : ''} title="${p ? '' : 'Wykonanie odblokuje się po sprawdzeniu na sucho.'}">${I('tool')}${esc(tl.name)}: wykonaj${todo.length ? ' na ' + mach(todo.length) : ''}</button></div>
+      <div class="chips">${ms.map(m => `<button class="pill ${sel.has(m.key) ? 'acc' : 'ghost'} big" data-act="toolM" data-k="${esc(m.key)}">${sel.has(m.key) ? I('check') : ''}${sameName(m) ? '' : `<span class="mono" style="font-size:10.5px;opacity:.8">${esc(label(m))}</span>`}${esc(m.name)}</button>`).join('')}</div></section>
     ${p && p.err ? `<div class="banner badb">${esc(p.err)}</div>` : ''}
     ${p && p.items ? `<section class="card" style="padding:6px 8px" aria-label="Plan"><table><thead><tr><th style="width:70px"></th><th>Maszyna</th><th>Plan: ${esc(tl.name.toLowerCase())}</th></tr></thead><tbody>
       ${p.items.map(m => `<tr class="${toolNeeds(m, U.tool) ? '' : 'off'}" data-key="${esc(m.key)}"><td>${kindPillQ(m)}</td><td><b>${esc(m.name)}</b></td><td style="white-space:normal">${toolResult(m, U.tool)}</td></tr>`).join('')}</tbody></table>
@@ -1873,11 +1966,11 @@ function rebootsCard() {
   return `<section class="card col" style="gap:8px" data-key="reboots"><div class="row"><div class="lab">Restarty</div><span class="mut" style="font-size:12.5px">${need.length ? '' : S.lastTime ? 'żadna maszyna nie zgłasza potrzeby restartu ✓' : 'potrzebę restartu widać po sprawdzeniu aktualizacji'}</span></div>
     ${need.length ? `<div class="rbrow">${need.map(m => `<div class="rbchip need" data-key="${esc(m.key)}">${kindPill(m)}<b>${esc(m.name)}</b><span class="sec" style="font-size:12px">${esc(m.reboot)}</span><button class="btn sm" data-act="reboot" data-k="${esc(m.key)}" ${b ? 'disabled' : ''}>${I('rot', 's')}Restart…</button></div>`).join('')}</div>` : ''}
     ${hosts.length ? `<div class="rbrow">${hosts.map(h => `<div class="rbchip" data-key="h${esc(h.t)}"><span class="kind k-${h.kind}">${h.kind}</span><b>${esc((h.s && h.s.kv.hostname) || h.t)}</b><span class="mut" style="font-size:12px">${h.s && !h.s.err ? 'działa ' + dur(h.s.kv.uptime) : ''}</span><button class="btn sm" data-act="rebootHost" data-t="${esc(h.t)}" ${b || !h.s || h.s.err ? 'disabled' : ''}>Restart…</button></div>`).join('')}</div>
-    <div class="mut" style="font-size:12px">Restart hosta bez zgłoszonej potrzeby – zawsze z potwierdzeniem.</div>` : ''}</section>`;
+    <div class="mut" style="font-size:12px" data-hint>Restart hosta bez zgłoszonej potrzeby – zawsze z potwierdzeniem.</div>` : ''}</section>`;
 }
 
 // ---------------------------------------------------------------- logi
-const logKinds = { check: ['sprawdzenie', 'ghost'], upgrade: ['aktualizacja', 'up'], install: ['instalacja', 'vio'], reboot: ['restart', 'sec'], key: ['klucz', 'sec'], prepare: ['przygotuj', 'vio'] };
+const logKinds = { check: ['sprawdzenie', 'ghost'], upgrade: ['aktualizacja', 'up'], install: ['instalacja', 'vio'], reboot: ['restart', 'sec'], key: ['klucz', 'sec'], prepare: ['przygotuj', 'vio'], tool: ['narzędzie', 'acc'], create: ['nowy kontener', 'ok'] };
 function logKind(name) { const k = (/-([a-z]+)\.log$/.exec(name) || [])[1] || ''; return logKinds[k] || [k || 'log', 'ghost']; }
 function parseLog(text) {
   // linie z przypisaną maszyną: „▸ CT 101 media” zaczyna sekcję maszyny, „── cel (…)” – sekcję hosta
@@ -1892,7 +1985,14 @@ function parseLog(text) {
 }
 function viewLogs() {
   if (!U.logsLoaded) { U.logsLoaded = true; call('logs').then(l => { U.logs = l || []; if (!U.logName && U.logs.length) openLog(U.logs[0].name); render(); }).catch(e => toast(e.message)); }
-  const items = U.logs.map(l => { const [k, c] = logKind(l.name); return `<button class="${l.name === U.logName ? 'on' : ''}" data-act="log" data-v="${esc(l.name)}" data-key="${esc(l.name)}"><div class="row" style="gap:8px"><span class="pill ${c}">${esc(k)}</span><span style="font-size:13px">${esc(new Date(l.mod * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</span><div class="grow"></div><small class="mut">${Math.max(1, Math.round(l.size / 1024))} KB</small></div></button>`; }).join('');
+  // lista z nagłówkami dni: w wierszu zostaje sama godzina
+  const dayOf = d => { const n = new Date(), y = new Date(n - 864e5), same = (p, q) => p.toDateString() === q.toDateString(); return same(d, n) ? 'dziś' : same(d, y) ? 'wczoraj' : d.toLocaleDateString('pl-PL', { weekday: 'short', day: '2-digit', month: '2-digit' }); };
+  let day = '', nth = 0;
+  const items = U.logs.map(l => {
+    const [k, c] = logKind(l.name), d = new Date(l.mod * 1000), dn = dayOf(d), head = dn !== day ? `<div class="logday" data-key="d${esc(dn)}">${esc(dn)}</div>` : '';
+    if (head) { day = dn; nth = 0; }
+    return `${head}<button class="${l.name === U.logName ? 'on' : ''}${nth++ % 2 ? ' alt' : ''}" data-act="log" data-v="${esc(l.name)}" data-key="${esc(l.name)}"><span class="mono">${d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}</span><span class="pill ${c}">${esc(k)}</span><span class="grow"></span><small class="mut">${Math.max(1, Math.round(l.size / 1024))} KB</small></button>`;
+  }).join('');
   const lines = parseLog(U.logText || '');
   const names = [...new Set(lines.map(x => x.m).filter(Boolean))];
   let shown = lines;
@@ -1950,7 +2050,7 @@ function viewSettings() {
     ${[['ui', 'Motyw', 0], ['out', 'Kolory przebiegu i logów', 1], ['term', 'Kolory terminala', 1]].slice(0, isView() ? 1 : 3).map(([kind, lab, def]) => foldSub(lab, def, palNow(kind), ['ciemny', 'jasny'].map(m => `<div class="mut">${m === 'jasny' ? 'tryb jasny' : 'tryb ciemny'}</div>${palPick(kind, m)}`).join(''))).join('')}
     ${foldSub('Czcionka', 1, FONTS.find(x => x[0] === font())[1], `<div class="fonts">${FONTS.map(([k, n, d]) => `<button class="lay fontopt ${font() === k ? 'on' : ''}" data-act="font" data-v="${k}" data-font="${k}"><b>${n}</b><span class="sample">Aktualizacja · zażółć gęślą jaźń · 0123456789</span><small>${d}</small></button>`).join('')}</div>`)}
     ${foldSub('Wykresy i gęstość', 0, '', `<div class="row"><div class="seg" style="margin:0;align-self:flex-start">${[['1', 'z cieniowaniem'], ['0', 'same linie']].map(([v, t]) => `<button class="${shade() === v ? 'on' : ''}" data-act="shade" data-v="${v}">${t}</button>`).join('')}</div><div class="seg" style="margin:0;align-self:flex-start">${[['zwarta', 'Zwarta – więcej na ekranie'], ['normalna', 'Normalna – większe odstępy']].map(([v, t]) => `<button class="${dense() === v ? 'on' : ''}" data-act="dense" data-v="${v}">${t}</button>`).join('')}</div></div>`)}
-    <div class="mut" style="font-size:12.5px">Wszystko tutaj zmienia się od razu, bez zapisywania. ${isWindow() ? 'Zapamiętane w tym oknie.' : 'Każde urządzenie pamięta swoje.'}</div></section>`;
+    <div class="mut" style="font-size:12.5px" data-hint>Wszystko tutaj zmienia się od razu, bez zapisywania. ${isWindow() ? 'Zapamiętane w tym oknie.' : 'Każde urządzenie pamięta swoje.'}</div></section>`;
   if (isView()) return `<div class="top"><h1>Ustawienia</h1></div><div class="setgrid"><div class="setcol">${foldCards(looks)}</div><div class="setcol">${foldCards(viewAccess())}</div></div>`;
   const dirty = cfgDiff();
   return `<div class="top"><h1>Ustawienia</h1><span class="mut" style="font-size:12.5px">${esc(S.cfgFile)}</span></div>
@@ -1975,7 +2075,7 @@ function viewSettings() {
       ${S.targets.map(t => { const k = S.keyOk[t], fp = (S.hostKeys || {})[t]; return `<div class="row" data-key="${esc(t)}"><span class="mono">${esc(t)}</span>${fp ? `<span class="mut mono" style="font-size:11.5px" title="odcisk klucza serwera – porównaj na serwerze: ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub">${esc(fp)}</span>` : ''}<div class="grow"></div>${k === 'ok' ? `<span class="pill ok">${I('check')}klucz działa</span>` : k ? `<span class="pill sec" style="white-space:normal;height:auto;padding:4px 9px">${esc(k)}</span>` : '<span class="pill ghost">nie sprawdzano</span>'}
         ${k !== 'ok' ? `<button class="btn sm" data-act="keyDlg" data-t="${esc(t)}" ${b ? 'disabled' : ''}>Skonfiguruj…</button>` : ''}
         ${!/^root@/.test(t) ? `<button class="btn sm" data-act="prepDlg" data-t="${esc(t)}" ${b ? 'disabled' : ''}>Przygotuj host…</button>` : ''}</div>`; }).join('')}
-      <div class="mut" style="font-size:13px">Klucz bierze z ${esc(S.sshDir)} (id_ed25519, id_ecdsa, id_rsa)${isWindow() ? ' albo z usługi ssh-agent' : ''}. „Skonfiguruj” loguje się raz hasłem i dopisuje klucz na hoście. „Przygotuj host” – dla zwykłego użytkownika dopisuje regułę sudo bez hasła tylko dla apt-get.</div>
+      <div class="mut" style="font-size:13px" data-hint>Klucz bierze z ${esc(S.sshDir)} (id_ed25519, id_ecdsa, id_rsa)${isWindow() ? ' albo z usługi ssh-agent' : ''}. „Skonfiguruj” loguje się raz hasłem i dopisuje klucz na hoście. „Przygotuj host” – dla zwykłego użytkownika dopisuje regułę sudo bez hasła tylko dla apt-get.</div>
       ${S.pubKey ? `<div class="field"><label for="pubkey">Klucz publiczny Baldura${isWeb() ? ' (na ' + esc(S.selfHost) + ')' : ''} – do ręcznego dopisania w ~/.ssh/authorized_keys</label><div class="row"><input id="pubkey" class="inp mono grow" readonly value="${esc(S.pubKey)}" style="font-size:12px"><button class="btn sm" data-act="copyKey">${I('copy', 's')}Kopiuj</button></div></div>` : ''}
       ${kj ? `<div class="banner ${kj.running ? 'info' : kj.ok ? 'okb' : 'badb'}"><span>${kj.running ? spin + ' ' : ''}${esc(kj.title)}${kj.result ? ': ' + esc(kj.result) : ''}</span></div>${kj.lines.length ? `<div class="term box">${kj.lines.map(lineHTML).join('')}</div>` : ''}` : ''}
     </section>
@@ -1988,7 +2088,7 @@ function viewSvcSet(f) {
   const l = (S.svc || {}).list || [], free = l.filter(s => !s.machine), ms = machines().filter(m => m.name);
   const dirty = cfgDiff(GROUPS.s);
   return `<section class="card col" style="gap:14px"><div class="lab">Adresy usług</div>
-    <div class="mut" style="font-size:13px">Baldur otwiera adresy przed aktualizacją maszyny i po niej, i mówi, co przestało odpowiadać. Codzienne sprawdzenie pilnuje też końca certyfikatów (ostrzega od 21 dni).</div>
+    <div class="mut" style="font-size:13px" data-hint>Baldur otwiera adresy przed aktualizacją maszyny i po niej, i mówi, co przestało odpowiadać. Codzienne sprawdzenie pilnuje też końca certyfikatów (ostrzega od 21 dni).</div>
     <div class="field"><label for="f-Services">Adresy, po jednym w linii: adres i maszyna</label><textarea id="f-Services" class="inp mono" rows="8" data-act="form" data-k="Services" spellcheck="false" autocapitalize="off" style="padding:10px;font-size:12.5px;line-height:1.55;resize:vertical" placeholder="films.example.com media&#10;git.example.com http://git.example.com:3000">${esc(f.Services || '')}</textarea>
       <small>maszyna: nazwa, IP albo cały cel z reverse proxy – Baldur dopasuje ją sam</small></div>
     <div class="field" style="max-width:420px"><label for="f-ProxyOn">Reverse proxy działa na</label><select id="f-ProxyOn" class="inp" data-act="form" data-k="ProxyOn"><option value="">– nie podano –</option>${ms.map(m => `<option value="${esc(m.name)}" data-nt ${f.ProxyOn === m.name ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}${f.ProxyOn && !ms.some(m => m.name === f.ProxyOn) ? `<option value="${esc(f.ProxyOn)}" data-nt selected>${esc(f.ProxyOn)}</option>` : ''}</select>
@@ -2002,7 +2102,7 @@ function viewAPI(f) {
   // token widać podczas wpisywania; zapisany wraca z serwera jako kropki
   const inp = (k, lbl, hint, ph) => `<div class="field"><label for="f-${k}">${lbl}</label><input id="f-${k}" class="inp mono" type="text" data-act="form" data-k="${k}" value="${esc(f[k] || '')}" placeholder="${esc(ph || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true">${hint ? `<small>${hint}</small>` : ''}</div>`;
   const t = U.apiTest;
-  return `<section class="card col" style="gap:16px"><div class="row"><div class="lab">Proxmox API</div><span class="mut" style="font-size:12.5px">historia z Proxmoxa, zasilanie, migawki i backupy maszyn – aktualizacje dalej przez SSH</span></div>
+  return `<section class="card col" style="gap:16px"><div class="row"><div class="lab">Proxmox API</div><span class="mut" style="font-size:12.5px" data-hint="here">historia z Proxmoxa, zasilanie, migawki i backupy maszyn – aktualizacje dalej przez SSH</span></div>
     <div class="form">
       ${inp('PveAPI', 'Adres API', 'puste = ' + esc(S.apiURL || 'host PVE z pola wyżej, port 8006'), 'puste = ' + (S.apiURL || 'https://…:8006'))}
       ${inp('PveToken', 'Token API', 'Centrum danych → Uprawnienia → Tokeny API; format uzytkownik@pve!nazwa=sekret. Zapisany pokazuje się jako kropki.', 'np. baldur@pve!baldur=sekret')}
@@ -2036,7 +2136,7 @@ function viewNotify(f) {
     <div class="row" style="gap:18px;align-items:flex-end">
       <label class="switch"><input type="checkbox" data-act="formChk" data-k="SchedOn" ${f.SchedOn === '1' ? 'checked' : ''}> Sprawdzaj codziennie o</label>
       <input class="inp mono" type="text" inputmode="numeric" maxlength="5" placeholder="04:00" data-act="form" data-k="SchedAt" value="${esc(f.SchedAt || '04:00')}" style="width:84px;text-align:center" aria-label="Godzina sprawdzania (GG:MM)">
-      <span class="mut" style="font-size:12.5px">czas serwera: ${esc(S.serverTime || '')} (${esc(S.serverTZ || '')}) · samo sprawdzenie, niczego nie aktualizuje · po restarcie Baldura nadrabia dzisiejsze, jeśli przegapił</span>
+      <span class="mut" style="font-size:12.5px">czas serwera: ${esc(S.serverTime || '')} (${esc(S.serverTZ || '')})</span><span data-hint="here">Samo sprawdzenie, niczego nie aktualizuje. Po restarcie Baldura nadrabia dzisiejsze, jeśli przegapił.</span>
     </div>
     <div class="form"><div class="field"><label for="f-TimeZone">Strefa czasowa Baldura</label><input id="f-TimeZone" class="inp" list="tzlist" data-act="form" data-k="TimeZone" value="${esc(f.TimeZone || '')}" placeholder="${isWindow() ? 'jak w systemie' : 'np. Europe/Berlin'}" autocomplete="off" spellcheck="false"><datalist id="tzlist">${tzNames()}</datalist><small>godziny w logach, historii i harmonogramie</small></div>${isWindow() ? '' : `<div class="field"><label>Język powiadomień</label>${flagSeg('nlang', S.cfg.Lang || LANG, LANGS, 'Język powiadomień')}<small>ntfy, Pushover i Home Assistant</small></div>`}</div>
     <div class="form">
@@ -2052,6 +2152,7 @@ function viewNotify(f) {
       <div class="seg" style="margin:0">${seg('NotifyMode', 'zmiany', 'gdy jest coś do zrobienia')}${seg('NotifyMode', 'zawsze', 'zawsze')}</div>
       <label class="switch"><input type="checkbox" data-act="formChk" data-k="NotifyJobs" ${f.NotifyJobs === '1' ? 'checked' : ''}> też po aktualizacji, instalacji, narzędziu i restarcie</label>
       ${isWeb() ? `<label class="switch"><input type="checkbox" data-act="termNote" ${f.NotifyTerm !== '0' ? 'checked' : ''}> przy otwarciu terminala (z adresem IP)</label>` : ''}
+      <label class="switch"><input type="checkbox" data-act="bkNote" ${f.NotifyBk !== '0' ? 'checked' : ''}> gdy kopia albo zadanie serwera kopii się nie uda</label>
     </div>
     ${U.haHelp ? `<div class="term box" style="max-height:none;font-size:12px">${esc(`# Home Assistant → Ustawienia → Automatyzacje → Nowa → Edytuj w YAML
 alias: Baldur – powiadomienie
@@ -2084,7 +2185,7 @@ function viewAccess() {
       <div class="field"><label for="pw-new">Nowe hasło</label><input id="pw-new" class="inp" type="password" data-act="pw" data-k="nw" autocomplete="new-password"><small>co najmniej 8 znaków</small></div>
       <div class="field"><label for="pw-new2">Powtórz nowe</label><input id="pw-new2" class="inp" type="password" data-act="pw" data-k="nw2" autocomplete="new-password"></div>
     </div>
-    <div class="row"><span class="mut" style="font-size:13px">Po zmianie hasła inne urządzenia zostaną wylogowane.</span><div class="grow"></div><button class="btn" data-act="changePw" ${okPw ? '' : 'disabled'}>Zmień hasło</button></div>
+    <div class="row"><span class="mut" style="font-size:13px" data-hint>Po zmianie hasła inne urządzenia zostaną wylogowane.</span><div class="grow"></div><button class="btn" data-act="changePw" ${okPw ? '' : 'disabled'}>Zmień hasło</button></div>
     <div class="lab" style="margin-top:6px">Zalogowane urządzenia</div>
     ${(U.sessions || []).map(x => `<div class="row" style="font-size:13px" data-key="${esc(x.id)}">${x.host ? `<b>${esc(x.host.split('.')[0])}</b>` : ''}<span class="mono${x.host ? ' mut' : ''}" title="${esc(x.host || '')}">${esc(x.ip)}</span><span class="mut" title="${esc(x.agent)}">${esc(uaShort(x.agent))}</span>${x.user && !isView() ? `<span class="pill ghost" data-nt>${esc(x.user)}</span>` : ''}<div class="grow"></div>${x.current ? '<span class="pill ok">to urządzenie</span>' : `<span class="mut">ostatnio ${ago(x.lastSeen)}</span><button class="btn sm" data-act="revoke" data-v="${esc(x.id)}">Wyloguj</button>`}</div>`).join('') || '<div class="mut">–</div>'}
     ${(U.sessions || []).length > 1 ? '<div class="row"><div class="grow"></div><button class="btn sm" data-act="revoke" data-v="*">Wyloguj wszystkie inne</button></div>' : ''}
@@ -2104,7 +2205,7 @@ function viewAccounts() {
       <div class="field"><label for="ac-pass2">Powtórz hasło</label><input id="ac-pass2" class="inp" type="password" autocomplete="new-password"></div></div>
       ${e.err ? `<div class="bad" style="font-size:13px">${esc(e.err)}</div>` : ''}
       <div class="row"><div class="grow"></div><button class="btn" data-act="acCancel">Anuluj</button><button class="btn go" data-act="acSave" ${e.busy ? 'disabled' : ''}>${e.busy ? spin : ''}${e.user ? 'Zmień hasło' : 'Dodaj konto'}</button></div>`
-    : `<div class="row"><span class="mut" style="font-size:13px">Widzą stan, wykresy, pakiety i historię. Niczego nie uruchomią ani nie zmienią.</span><div class="grow"></div><button class="btn" data-act="acNew">Dodaj konto…</button></div>`}</section>`;
+    : `<div class="row"><span class="mut" style="font-size:13px" data-hint>Widzą stan, wykresy, pakiety i historię. Niczego nie uruchomią ani nie zmienią.</span><div class="grow"></div><button class="btn" data-act="acNew">Dodaj konto…</button></div>`}</section>`;
 }
 function acSave() {
   const e = U.acEd, v = id => (document.getElementById(id) || {}).value || '';
@@ -2160,7 +2261,7 @@ async function tfAct(kind) {
 function relRow() {
   const r = U.rel, can = isWeb() && S.self && S.self.can;
   return `<div class="col" style="gap:8px"><div class="row"><button class="btn" data-act="relCheck" ${U.relBusy ? 'disabled' : ''}>${U.relBusy ? spin : I('sync')}Sprawdź, czy jest nowa wersja</button>
-      ${r && r.err ? `<span class="pill bad">${esc(r.err)}</span>` : r && !r.newer ? `<span class="pill ok">${I('check')}masz najnowszą wersję</span>` : !r ? '<span class="mut" style="font-size:12.5px">pyta GitHuba tylko po kliknięciu</span>' : ''}</div>
+      ${r && r.err ? `<span class="pill bad">${esc(r.err)}</span>` : r && !r.newer ? `<span class="pill ok">${I('check')}masz najnowszą wersję</span>` : !r ? '<span class="mut" style="font-size:12.5px" data-hint="here">pyta GitHuba tylko po kliknięciu</span>' : ''}</div>
     ${r && r.newer ? `<div class="banner okb" style="align-items:flex-start"><div class="col" style="gap:4px;flex:1 1 320px"><b>Jest nowa wersja ${esc(r.version)}</b><span class="mut" style="font-size:12.5px">${esc(r.date)}</span>${r.items.length ? `<ul style="margin:4px 0 0;padding-left:18px;color:var(--tx2);font-size:13px" data-nt>${r.items.slice(0, 8).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>
       ${can ? `<button class="btn go" data-act="relGet" ${busy() ? 'disabled' : ''}>${I('dl')}Pobierz i zainstaluj…</button>` : `<button class="btn" data-act="relPage">Otwórz stronę wydania</button>`}</div>` : ''}</div>`;
 }
@@ -2172,17 +2273,17 @@ function relGet() {
 }
 function viewAbout() {
   const self = S.self || {};
-  return `<section class="card" style="padding:34px"><div class="about"><img src="${IMG.logo}" alt="Baldur">
+  return `<section class="card abcard" style="padding:34px"><div class="about"><img src="${IMG.logo}" alt="Baldur">
     <div class="col" style="gap:16px"><div class="brand" style="padding:0">${word().replace(/class="word/g, 'style="height:44px" class="word')}</div>
       <div class="row"><span class="pill acc big">wersja ${esc(S.version)}</span>${isView() ? '<span class="pill ghost big">tylko podgląd</span>' : isWeb() ? `<span class="pill ghost big">${esc(S.selfHost)} · Linux</span>` : isWindow() ? '<span class="pill ghost big">Windows · okno</span>' : '<span class="pill ghost big">podgląd</span>'}</div>
       <div style="color:var(--tx2);max-width:600px;line-height:1.6">Aktualizacje po SSH: host Proxmox VE, Proxmox Backup Server, kontenery LXC i inne maszyny z Debianem lub Ubuntu. Najjaśniejszy z bogów, którego nic nie mogło zranić – pilnuje, żeby serwery były zdrowe.</div>
-      ${isWeb() && !isView() ? `<div class="col" style="gap:8px"><div class="row"><button class="btn" data-act="pickFile" ${self.can ? '' : 'disabled'}>${I('ul')}Wgraj nową wersję…</button><span class="mut" style="font-size:12.5px">${self.can ? 'albo upuść paczkę baldur-server-*.tar.gz w dowolnym miejscu okna' : esc(self.why || '')}</span></div>
+      ${isWeb() && !isView() ? `<div class="col" style="gap:8px"><div class="row"><button class="btn" data-act="pickFile" ${self.can ? '' : 'disabled'}>${I('ul')}Wgraj nową wersję…</button><span class="mut" style="font-size:12.5px" ${self.can ? 'data-hint="here"' : ''}>${self.can ? 'albo upuść paczkę baldur-server-*.tar.gz w dowolnym miejscu okna' : esc(self.why || '')}</span></div>
         <input id="upfile" type="file" accept=".gz,.tgz,application/gzip" hidden data-act="upfile"></div>` : ''}
       ${isView() ? '' : `${relRow()}
-      <div class="row"><button class="btn" data-act="repOpen">${I('bug')}Zgłoś błąd…</button><span class="mut" style="font-size:12.5px">przygotuje raport z ukrytymi nazwami, adresami i hasłami; Baldur sam niczego nie wysyła</span></div>`}
+      <div class="row"><button class="btn" data-act="repOpen">${I('bug')}Zgłoś błąd…</button><span class="mut" style="font-size:12.5px" data-hint="here">przygotuje raport z ukrytymi nazwami, adresami i hasłami; Baldur sam niczego nie wysyła</span></div>`}
       <div class="col mut" style="font-size:12.5px;gap:3px"><span>Ultima Tytus Łukaszewicz (Blåøyne) · licencja MIT</span><span><a href="${esc(S.repo)}" target="_blank" rel="noopener" data-act="repo">${esc(S.repo.replace('https://', ''))}</a></span>${isView() ? '' : `<span>ustawienia: ${esc(S.cfgFile)}</span><span>logi: ${esc(S.logDir)}</span>`}</div>
     </div></div></section>
-    <section class="card col" style="gap:4px;max-width:960px" aria-label="Dziennik zmian"><h2 style="margin:0 0 6px;font-size:19px">Dziennik zmian</h2>${changelog()}</section>`;
+    <section class="card col abcard" style="gap:4px" aria-label="Dziennik zmian"><h2 style="margin:0 0 6px;font-size:19px">Dziennik zmian</h2>${changelog()}</section>`;
 }
 
 // dziennik zmian (CHANGELOG.pl.md po polsku, CHANGELOG.md w pozostałych językach): „## wersja · data” i „- punkt”
@@ -2284,6 +2385,24 @@ function modal() {
   const m = U.modal;
   if (m.type === 'report') return reportModal(m);
   if (m.type === 'gact') return gactModal(m);
+  if (m.type === 'ncsteps') return `<div class="modal-bg"><section class="modal optwin" role="dialog" aria-modal="true" aria-label="Polecenia przepisu" style="width:min(900px,100%)"><div class="row owhead"><h2><span>Polecenia przepisu</span> <span class="mut" style="font-weight:400;font-size:14px" data-nt>· ${esc(m.r.name)}</span></h2><div class="grow"></div><button class="btn sm ico" data-act="close" aria-label="Zamknij" title="Zamknij">${I('x', 's')}</button></div>
+    <div class="owbody"><div class="mut" style="font-size:12.5px">Te polecenia wykonają się w nowym kontenerze, jako root.</div>${m.r.steps.map((s, i) => `<b style="font-size:13.5px">${i + 1}. <span>${esc(s.name)}</span></b><pre class="rcpsh" data-nt>${esc(s.script.trim())}</pre>`).join('')}</div></section></div>`;
+  if (m.type === 'bkrm') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Usunąć tę kopię?" style="max-width:520px"><h2>Usunąć tę kopię?</h2>
+      <div style="font-size:13.5px"><b data-nt>${esc(m.name || '')}</b> · <span data-nt>${new Date(m.t * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${gbFmt(m.size)}</span></div>
+      <div class="mut" style="font-size:12.5px">Tego nie da się cofnąć. Miejsce w magazynie zwolni się po najbliższym zwalnianiu miejsca na serwerze kopii.</div>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn danger" data-act="bkRmOk">${I('trash')}Usuń kopię</button></div></section></div>`;
+  if (m.type === 'pbsreload') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Przeładować usługę kopii?" style="max-width:540px"><h2>Przeładować usługę kopii?</h2>
+      <div style="font-size:13.5px">Serwer kopii uruchomi nowy proces usługi i otworzy magazyny od zera. Zadania, które właśnie trwają, dokończą się w starym.</div>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn go" data-act="pbsReloadOk">${I('rot')}Przeładuj</button></div></section></div>`;
+  if (m.type === 'bkstop') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Przerwać kopię?" style="max-width:520px"><h2>Przerwać kopię?</h2>
+      <div style="font-size:13.5px">Proxmox przerwie ją od razu, w połowie maszyny. Kopie maszyn, które już się skończyły, zostają.</div>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn danger" data-act="bkStopOk">${I('stop')}Zatrzymaj</button></div></section></div>`;
+  if (m.type === 'bkdel') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Usunąć zadanie kopii?" style="max-width:520px"><h2>Usunąć zadanie kopii?</h2>
+      <div style="font-size:13.5px">Kopie, które to zadanie już zrobiło, zostają w magazynie. Nowych nie będzie.</div>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn danger" data-act="bkDelOk">${I('trash')}Usuń zadanie</button></div></section></div>`;
+  if (m.type === 'bksave') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="${m.isNew ? 'Utworzyć zadanie kopii?' : 'Zapisać zmiany w zadaniu kopii?'}" style="max-width:560px"><h2>${m.isNew ? 'Utworzyć zadanie kopii?' : 'Zapisać zmiany w zadaniu kopii?'}</h2>
+      <div class="col" style="gap:6px;font-size:13.5px">${m.lines.map(l => `<div>${l}</div>`).join('')}</div>${m.isNew ? '' : '<div class="mut" style="font-size:12.5px">Proxmox zastosuje je od najbliższego przebiegu.</div>'}
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn go" data-act="bkSaveOk">${I('check')}${m.isNew ? 'Utwórz' : 'Zapisz'}</button></div></section></div>`;
   if (m.type === 'acdel') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Usuń konto" style="max-width:440px"><h2>Usunąć konto ${esc(m.user)}?</h2><div class="mut" style="font-size:13px">Jego urządzenia zostaną od razu wylogowane.</div>
       <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn danger" data-act="acDelOk">Usuń</button></div></section></div>`;
   if (m.type === 'elevate') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Potwierdź hasło" style="max-width:440px"><h2>${I('term')} Terminal – potwierdź hasło</h2>
@@ -2297,7 +2416,7 @@ function modal() {
     const risks = m.changes.filter(c => c.risk), rs = m.changes.some(c => c.restart);
     return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Opcje"><h2>${m.node ? `Zapisać opcje hosta ${esc(m.name)}?` : `Zapisać opcje CT ${esc(m.id)} ${esc(m.name)}?`}</h2>
       ${m.changes.length ? `<div class="lgrid" style="grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)">${m.changes.map(c => `<div class="lrow" data-key="${esc(c.name)}"><b>${esc(c.name)}</b><span class="mut" style="white-space:normal">${esc(c.old)}</span><span class="mut">→</span><span style="white-space:normal">${esc(c.new)}${c.restart ? ' <span class="pill sec">po restarcie</span>' : ''}</span></div>`).join('')}</div>` : '<div class="mut">Nic się nie zmienia.</div>'}
-      ${risks.map(c => `<div class="banner"><span><b>${esc(c.name)}:</b> ${esc(c.risk)}</span></div>`).join('')}
+      ${risks.map(c => `<div class="banner"><span><b>${esc(c.name)}</b> – <span>${esc(c.risk)}</span></span></div>`).join('')}
       ${rs ? '<div class="mut" style="font-size:12.5px">Pozycje „po restarcie” Proxmox zapisze od razu, ale kontener zobaczy je dopiero po restarcie – Baldur sam go nie restartuje.</div>' : ''}
       <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close" ${m.busy ? 'disabled' : ''}>Anuluj</button><button class="btn go" data-act="${m.node ? 'noApply' : 'ctApply'}" ${m.busy || !m.changes.length ? 'disabled' : ''}>${m.busy ? spin : I('check')}Zapisz</button></div></section></div>`;
   }
@@ -2396,6 +2515,7 @@ document.addEventListener('click', e => {
     case 'termResume': termResume(el.dataset.id); break;
     case 'termTab': TM.act = el.dataset.id; TM.s[TM.act].focused = false; render(); break;
     case 'termClose': termClose(el.dataset.id); break;
+    case 'termCopy': if (TM.s[TM.act]) termCopy(TM.s[TM.act]); break;
     case 'diskOpen': diskOpen(el.dataset.t, el.dataset.n); break;
     case 'diskPath': U.disk.path = el.dataset.p; U.disk.err = ''; render(); diskLoad(); break;
     case 'diskScan': diskScan(); break;
@@ -2449,11 +2569,18 @@ document.addEventListener('click', e => {
     case 'spRun': call('speedRun', { target: U.spT }).catch(e => toast(e.message)); break;
     case 'lanRun': lanRun(); break;
     case 'ncc': U.nc.f[el.dataset.k] = el.checked; render(); break;
+    case 'ncRcp': ncPick(el.dataset.v); break;
+    case 'ncSteps': U.modal = { type: 'ncsteps', r: ncRcp() }; render(); break;
+    case 'ncShow': U.nc.show = !U.nc.show; render(); break;
+    case 'ncCopy': clipWrite(U.nc.res.pass).then(() => toast('Skopiowane ✓', true)).catch(() => { U.nc.show = true; toast('Nie udało się skopiować – zaznacz hasło i skopiuj ręcznie'); }); break;
+    case 'ncAgain': call('recipeForget').catch(() => {}); U.openJob = false; ncOpen(); break;
+    case 'ncResult': if (U.view !== 'nowy') setBack(); U.view = 'nowy'; U.nc = { run: true }; render(); break;
     case 'ncStatic': U.nc.f.static = el.dataset.v === '1'; render(); break;
     case 'ncIP': ncCheckIP(); break;
     case 'ncCreate': ncCreate(); break;
     case 'ncBaldurKey': { const f = U.nc.f; if (!f.keys.includes(S.pubKey.trim())) f.keys = (f.keys.trim() + '\n' + S.pubKey.trim()).trim(); render(); break; }
     case 'termNote': F().NotifyTerm = el.checked ? '' : '0'; render(); break;
+    case 'bkNote': F().NotifyBk = el.checked ? '' : '0'; render(); break;
     case 'pkgHost': U.pkgHost = el.dataset.v; render(); break;
     case 'pkgSec': U.pkgSec = !U.pkgSec; render(); break;
     case 'pkgGroup': U.pkgGroup = !U.pkgGroup; render(); break;
@@ -2504,6 +2631,51 @@ document.addEventListener('click', e => {
     case 'repSave': repSave(); break;
     case 'copyKey': { const i = document.getElementById('pubkey'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => toast('Skopiowane ✓', true)).catch(() => { document.execCommand('copy'); toast('Skopiowane ✓', true); }); break; }
     case 'changePw': act('changePassword', { old: U.pw.old, new: U.pw.nw }, 'Hasło zmienione ✓').then(() => { U.pw = null; for (const id of ['pw-old', 'pw-new', 'pw-new2']) { const x = document.getElementById(id); if (x) x.value = ''; } U.sessLoaded = false; render(); }); break;
+    case 'bkReload': if (U.bkTab === 'pbs') pbsLoad(); else bkLoad(); break;
+    case 'bkTab': U.bkTab = el.dataset.v; render(); break;
+    case 'bkHide': U.bkJob = null; U.bkFull = false; U.dockSel = ''; render(); break;
+    case 'bkFull': U.bkFull = !U.bkFull; render(); break;
+    case 'dockSwap': U.dockSel = el.dataset.v; U.jobPick = null; render(); break;
+    case 'bkRow': U.bkRow = U.bkRow || {}; U.bkRow[el.dataset.id] = !U.bkRow[el.dataset.id]; render(); break;
+    case 'bkVer': U.bkRmBusy = true; render();
+      rawCall('backupVerify', { id: +el.dataset.id, key: el.dataset.v }).then(r => { if (r && r.upid && ['kopie', 'maszyna'].includes(U.view)) bkLogOpen(r.upid, 'Weryfikacja', true); })
+        .catch(e => toast(e.message || String(e))).finally(() => { U.bkRmBusy = false; render(); }); break;
+    case 'bkSeen': rawCall('backupSeen', { key: el.dataset.k }).catch(e => toast(e.message || String(e))); break;
+    case 'bkRm': U.modal = { type: 'bkrm', id: +el.dataset.id, name: el.dataset.name, volid: el.dataset.v, t: +el.dataset.t, size: +el.dataset.s }; render(); break;
+    case 'bkRmOk': { const m = U.modal; U.modal = null; U.bkRmBusy = true; render();
+      rawCall('backupRemove', { id: m.id, key: m.volid }).then(() => { toast('Kopia usunięta ✓', true);
+        const g = U.guest, c = ((U.bk && U.bk.copies && U.bk.copies.copies) || {})[m.id], keep = x => x.volid !== m.volid; // od razu znika z obu list, pełny odczyt chwilę później
+        if (g && +g.id === m.id && g.data) g.data.backups = (g.data.backups || []).filter(keep);
+        if (c && c.list) { c.list = c.list.filter(keep); c.count = c.list.length; } })
+        .catch(e => toast(e.message || String(e))).finally(() => { U.bkRmBusy = false; render(); setTimeout(() => { if (U.view === 'kopie') bkLoad(true); else if (U.guest && +U.guest.id === m.id) guestLoad(['backups'], true); }, 1500); }); break; }
+    case 'bkStop': U.modal = { type: 'bkstop' }; render(); break;
+    case 'bkStopOk': { const l = U.bkJob; U.modal = null; if (l && l.j) { l.j.stop = true; render(); rawCall('backupStop', { upid: l.upid }).then(() => toast('Kopia przerwana', true)).catch(e => { l.j.stop = false; toast(e.message || String(e)); }); } break; }
+    case 'bkNew': bkOpen(''); break;
+    case 'bkDel': U.modal = { type: 'bkdel' }; render(); break;
+    case 'bkDelOk': { const e = U.bkEd; U.modal = null; if (!e) break; e.busy = true; render(); rawCall('backupDelete', { key: e.id }).then(() => { U.bkEd = null; toast('Zadanie usunięte ✓', true); bkLoad(true); }).catch(x => { e.busy = false; e.err = x.message || String(x); render(); }); break; }
+    case 'pbsLog': bkLogOpen(el.dataset.upid, el.dataset.t, true); break;
+    case 'pbsReload': U.modal = { type: 'pbsreload' }; render(); break;
+    case 'pbsReloadOk': { const b = U.pbs = U.pbs || {}; U.modal = null; b.busy = true; render();
+      rawCall('pbsReload', {}).then(() => toast('Usługa kopii przeładowana ✓', true)).catch(e => toast(e.message || String(e))).finally(() => { b.busy = false; pbsLoad(true); }); break; }
+    case 'pbsRun': { const b = U.pbs = U.pbs || {}, t = el.dataset.t; if (b.busy) break; b.busy = true; render();
+      rawCall('pbsRun', { kind: el.dataset.kind, key: el.dataset.k }).then(r => { toast('Zadanie uruchomione ✓', true); if (r && r.upid) bkLogOpen(r.upid, t, true); })
+        .catch(e => toast(e.message || String(e))).finally(() => { b.busy = false; pbsLoad(true); }); break; }
+    case 'bkLog': bkLogOpen(el.dataset.upid, el.dataset.t); break;
+    case 'bkLogClose': U.bkLog = null; render(); if (U.view === 'maszyna' && U.guest) guestLoad(['backups'], true); else if (U.view === 'kopie' && U.bkTab !== 'pbs') bkLoad(true); break;
+    case 'bkEdit': bkOpen(el.dataset.k); break;
+    case 'bkAdd': { const id = +el.dataset.id, js = U.bk.plan.jobs, j = js.find(x => +x.enabled && bkSel(x) === 'pick') || js.find(x => bkSel(x) !== 'pool') || js[0]; if (j) bkOpen(j.id, id); break; }
+    case 'bkClose': U.bkEd = null; render(); break;
+    case 'bkReset': U.bkEd.f = JSON.parse(JSON.stringify(U.bkEd.orig)); U.bkEd.err = ''; render(); break;
+    case 'bkSeg': { const f = U.bkEd.f; if (el.dataset.k === 'mode') { f.p.mode = el.dataset.v; if (f.p.mode === 'raw') f.p.raw = schedBuild(Object.assign({}, f.p, { mode: U.bkEd.lastMode || 'daily' })); else U.bkEd.lastMode = f.p.mode; } else { if (f.sel !== el.dataset.v && (f.sel === 'except' || el.dataset.v === 'except')) f.ids = []; f.sel = el.dataset.v; } render(); break; }
+    case 'bkWeek': { const p = U.bkEd.f.p, i = +el.dataset.v; p.weeks = p.weeks.includes(i) ? p.weeks.filter(x => x !== i) : p.weeks.concat(i).sort(); render(); break; }
+    case 'bkDay': { const d = U.bkEd.f.p.days, i = +el.dataset.v; U.bkEd.f.p.days = d.includes(i) ? d.filter(x => x !== i) : d.concat(i).sort(); render(); break; }
+    case 'bkM': { const f = U.bkEd.f, i = +el.dataset.id; f.ids = f.ids.includes(i) ? f.ids.filter(x => x !== i) : f.ids.concat(i); render(); break; }
+    case 'bkOn': U.bkEd.f.on = el.checked; render(); break;
+    case 'bkSave': { const d = bkDiff(); if (d.lines.length && !d.bad) { U.modal = { type: 'bksave', lines: d.lines, isNew: !U.bkEd.id }; render(); } break; }
+    case 'bkSaveOk': bkSaveNow(); break;
+    case 'bkToggle': bkQuick('backupSave', { job: { id: el.dataset.k, enabled: el.checked } }, el.checked ? 'Zadanie włączone ✓' : 'Zadanie wyłączone ✓'); break;
+    case 'bkRun': bkQuick('backupRun', { key: el.dataset.k }, 'Kopia uruchomiona ✓').then(r => { const j = U.bk.plan.jobs.find(x => x.id === el.dataset.k); if (r && r.upid) bkLive(r.upid, j ? (j.comment ? esc(j.comment) : schedHTML(j.schedule)) : ''); }); break;
+    case 'bkOne': bkQuick('guestAction', { kind: el.dataset.kind, id: +el.dataset.id, act: 'backup', snap: '', start: false }, 'Kopia uruchomiona ✓').then(r => { if (r && r.upid) bkLive(r.upid, `<span data-nt>${esc(el.dataset.name || el.dataset.id)}</span>`); }); break;
     case 'acNew': U.acEd = {}; render(); break;
     case 'acPass': U.acEd = { user: el.dataset.v }; render(); break;
     case 'acCancel': U.acEd = null; render(); break;
@@ -2544,6 +2716,7 @@ document.addEventListener('click', e => {
     }
     case 'monSort': U.monSort = el.dataset.v; render(); break;
     case 'openGuest': U.guest = { kind: el.dataset.kind, id: el.dataset.id, name: el.dataset.name, t: el.dataset.t || '', range: (U.guest && U.guest.range) || 'hour' }; U.view = 'maszyna'; U.snapName = ''; render(); document.querySelector('.main') && (document.querySelector('.main').scrollTop = 0); break;
+    case 'wanRange': U.wan.r = el.dataset.v; wanLoad(true); render(); break;
     case 'grange': U.guest.range = el.dataset.v; U.guest.err = ''; guestLoad(['rrd']); render(); break;
     case 'gact': {
       const g = U.guest, a = el.dataset.a;
@@ -2574,6 +2747,7 @@ document.addEventListener('input', e => {
   const el = e.target, a = el.dataset && el.dataset.act;
   if (a === 'pkgQ') { U.pkgQ = el.value; render(); }
   if (a === 'snapName') U.snapName = el.value;
+  if (a === 'bkf' && U.bkEd) { const f = U.bkEd.f, k = el.dataset.k; if (k === 'time' || k === 'raw') f.p[k] = el.value; else if (k === 'dom') { f.p.domTxt = el.value; f.p.doms = [...new Set((el.value.match(/\d+/g) || []).map(Number).filter(n => n >= 1 && n <= 31))].sort((x, y) => x - y); } else if (k.startsWith('keep-')) f.prune[k] = el.value.replace(/\D/g, '').slice(0, 4); else f[k] = el.value; U.bkEd.err = ''; render(); }
   if (a === 'form') { F()[el.dataset.k] = el.value; render(); }
   if (a === 'spPick') { U.spT = el.value; U.spH = null; render(); }
   if (a === 'palSel') setPal(el.dataset.kind, el.value);
@@ -2654,6 +2828,8 @@ document.addEventListener('scroll', chartHide, true);
 // upuszczanie paczki z nową wersją
 let dragN = 0;
 const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+document.addEventListener('keydown', e => { if (e.key === 'Tab') document.documentElement.dataset.kbd = '1'; }, true);
+document.addEventListener('pointerdown', () => { delete document.documentElement.dataset.kbd; }, true);
 document.addEventListener('dragenter', e => { if (!hasFiles(e) || isView()) return; e.preventDefault(); dragN++; if (!U.drop) { U.drop = true; render(); } });
 document.addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = isWeb() && S.self && S.self.can ? 'copy' : 'none'; });
 document.addEventListener('dragleave', e => { if (!hasFiles(e)) return; dragN = Math.max(0, dragN - 1); if (!dragN && U.drop) { U.drop = false; render(); } });
@@ -2664,6 +2840,7 @@ setInterval(() => {
   if (S && S.job && S.job.running) render();
   if (U.view === 'monitoring' || U.view === 'maszyna' || (U.view === 'pulpit' && S && S.cfg.Layout === 'nabrzeze')) monPoll(false);
   if ((U.view === 'siec' || U.spWin) && S && S.speed && S.speed.running && S.speed.running === U.spT && !U.spLoading) spLoad(); // pomiar na żywo
+  if (U.view === 'kopie' && U.bk && U.bk.plan && !U.bkEd && !U.bkLog && document.visibilityState !== 'hidden' && Date.now() - (U.bk.at || 0) > (bkRunning() ? 5000 : 120000)) bkLoad(true); // trwająca kopia: stan co 5 s
   guestTick();
   if (U.view === 'dysk' && U.disk && U.disk.d && U.disk.d.running && Date.now() - (U.disk.at || 0) > 2500) { U.disk.at = Date.now(); diskLoad(); }
   if (U.modal && U.modal.type === 'update' && U.modal.phase === 'apply' && !U.modal.slow && Date.now() - U.modal.at > 60000) { U.modal.slow = true; render(); }
@@ -2744,8 +2921,35 @@ function termAttach(id, title, target) {
   term.open(el);
   const s = TM.s[id] = { id, title, target, term, fit, el, from: 0, alive: true, q: '', cols: 0, rows: 0 };
   term.onData(d => { if (!s.alive) return; s.q += d; if (!s.qt) s.qt = setTimeout(() => termFlush(s), 8); });
+  // zaznaczenie od razu trafia do schowka; prawy przycisk na zaznaczeniu kopiuje je i odznacza, a bez zaznaczenia wkleja (jak Windows Terminal)
+  term.onSelectionChange(() => { clearTimeout(s.ct); s.ct = setTimeout(() => { const t = term.getSelection(); if (t) clipWrite(t).catch(() => {}); }, 200); });
+  // capture: przed xterm, który przy prawym przycisku sam zaznacza słowo pod kursorem
+  el.addEventListener('contextmenu', e => {
+    e.preventDefault(); e.stopPropagation();
+    const t = term.getSelection();
+    if (t) { clearTimeout(s.ct); clipWrite(t).catch(() => {}); term.clearSelection(); term.focus(); return; }
+    termPaste(s);
+  }, true);
   term.onResize(({ cols, rows }) => { clearTimeout(s.rt); s.rt = setTimeout(() => { if (s.alive) call('termResize', { tid: id, cols, rows }).catch(() => {}); }, 150); });
   termLoop(s);
+}
+// schowek: nowe API w bezpiecznym kontekście, starsze execCommand poza nim
+function clipWrite(t) {
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t);
+  return new Promise((ok, no) => { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(a); const f = document.activeElement; a.select(); let r = false; try { r = document.execCommand('copy'); } catch (_) {} a.remove(); if (f && f.focus) f.focus(); r ? ok() : no(new Error('copy')); });
+}
+function termPaste(s) {
+  if (!s.alive) return;
+  if (!(navigator.clipboard && navigator.clipboard.readText)) { toast('Ta przeglądarka nie pozwala stronie czytać schowka – wklej przez Ctrl+Shift+V'); return; }
+  navigator.clipboard.readText().then(t => { if (t) s.term.paste(t); s.term.focus(); }).catch(() => toast('Przeglądarka nie dała dostępu do schowka – wklej przez Ctrl+Shift+V'));
+}
+// przycisk w nagłówku: zaznaczenie, a gdy nic nie jest zaznaczone – wszystko, co jest w terminalu
+function termCopy(s) {
+  let t = s.term.getSelection(), all = false;
+  if (!t) { s.term.selectAll(); t = s.term.getSelection().replace(/\s+$/, ''); s.term.clearSelection(); all = true; }
+  if (!t) return;
+  clipWrite(t).then(() => toast(all ? 'Skopiowano cały terminal ✓' : 'Skopiowano zaznaczenie ✓', true)).catch(() => toast('Zaznacz i skopiuj ręcznie'));
+  s.term.focus();
 }
 function termFlush(s) {
   s.qt = 0; const d = s.q; s.q = '';
@@ -2803,7 +3007,7 @@ function viewTerminal() {
   const s = TM.s[TM.act];
   if (!s) { U.view = 'monitoring'; return viewMonitor(); }
   const tabs = Object.values(TM.s).map(x => `<button class="${x.id === TM.act ? 'on' : ''}" data-act="termTab" data-id="${esc(x.id)}">${x.alive ? '' : '✕ '}${esc(x.title)}</button>`).join('');
-  return `<div class="top">${backBtn()}<div class="seg" style="margin:0">${tabs}</div><div class="grow"></div>${palSelect('term')}
+  return `<div class="top">${backBtn()}<div class="seg" style="margin:0">${tabs}</div><div class="grow"></div><button class="btn sm" data-act="termCopy" title="Kopiuj zaznaczenie, a gdy nic nie jest zaznaczone – cały terminal. Zaznaczenie myszą kopiuje się samo; prawy przycisk kopiuje zaznaczenie, a bez zaznaczenia wkleja.">${I('copy', 's')}Kopiuj</button>${palSelect('term')}
       ${s.alive ? '' : `<button class="btn sm" data-act="termOpen" data-t="${esc(s.target)}">${I('rot', 's')}Połącz ponownie</button>`}
       <button class="btn sm" data-act="termClose" data-id="${esc(s.id)}">${I('x', 's')}Zamknij</button></div>
     <div class="termslot"></div>`;
@@ -2919,6 +3123,35 @@ function ncCheckIP() {
   nc.ipState = { ip, busy: true }; render();
   call('ipCheck', { ip }).then(r => { if (U.nc === nc) { nc.ipState = { ip, taken: r.busy }; render(); } }).catch(e => { if (U.nc === nc) { nc.ipState = { ip, err: e.message }; render(); } });
 }
+// przepisy: kafel wypełnia nazwę i zasoby, reszta formularza zostaje
+const ncRcp = () => { const nc = U.nc; return nc && nc.info && nc.f && nc.f.recipe ? (nc.info.recipes || []).find(r => r.id === nc.f.recipe) : null; };
+function ncPick(id) {
+  const nc = U.nc, f = nc.f, old = ncRcp(), r = (nc.info.recipes || []).find(x => x.id === id);
+  f.recipe = r ? r.id : '';
+  if (!f.hostname || (old && f.hostname === old.id)) f.hostname = r ? r.id : '';
+  Object.assign(f, r ? { cores: r.cores, memory: r.memory, swap: r.swap, disk: r.disk, port: r.port, admin: r.admin, pub: '', start: true, notify: !nc.info.hasNtfy, addSvc: true } : { cores: 2, memory: 1024, swap: 512, disk: 8 });
+  if (r && r.docker) f.nesting = true;
+  if (r && !/debian-1[23]-/.test(f.template)) { const t = nc.info.templates.find(x => /debian-13-/.test(x.volid)) || nc.info.templates.find(x => /debian-12-/.test(x.volid)); if (t) f.template = t.volid; }
+  render();
+}
+// po „Utwórz”: ekran zostaje, przebieg leci w okienku na dole, a na końcu pojawia się wynik
+function ncRunView() {
+  const nc = U.nc, j = S.job && S.job.kind === 'create' ? S.job : null;
+  const head = `<div class="top">${backBtn()}<h1>Nowy kontener</h1><div class="grow"></div>${j && j.running ? '' : `<button class="btn" data-act="ncAgain">${I('plus', 's')}Następny kontener</button>`}</div>`;
+  if (j && !j.running && j.recipe && !nc.res && !nc.resBusy) { nc.resBusy = true; call('recipeResult').then(r => { if (U.nc === nc) { nc.res = r || { none: 1 }; render(); } }).catch(e => { if (U.nc === nc) { nc.res = { err: e.message }; render(); } }); }
+  const r = nc.res && nc.res.url ? nc.res : null;
+  if (!j || j.running || !r) return head + `<section class="card row" style="gap:12px">${!j || j.running ? spin : `<span class="pill ${j.ok ? 'ok' : 'bad'}">${I(j.ok ? 'check' : 'x')}</span>`}<b>${esc(j ? (j.running ? j.title : j.result) : 'Nowy kontener')}</b></section>`;
+  const line = (l, v) => `<div class="lrow"><b>${l}</b><span class="row" style="gap:8px">${v}</span></div>`;
+  return head + `<section class="card col" style="gap:14px"><div class="row" style="gap:12px"><span class="tico" style="--tc:var(--${j.ok ? 'ok' : 'bad'})">${I(j.ok ? 'check' : 'info')}</span><div class="col" style="gap:2px"><b style="font-size:16px" data-nt>${esc(r.name)} · CT ${r.ct} ${esc(r.host)}</b><span class="mut" style="font-size:13px">${j.ok ? 'gotowe' : esc(j.result)}</span></div><div class="grow"></div>
+      <a class="btn go" href="${esc(r.url)}" target="_blank" rel="noopener">${I('out')}Otwórz</a><button class="btn" data-act="openGuest" data-kind="lxc" data-id="${r.ct}" data-name="${esc(r.host)}">${I('box')}Karta maszyny</button></div>
+    <div class="lgrid" style="grid-template-columns:auto minmax(0,1fr)">${line('Adres', `<span class="mono" data-nt>${esc(r.url)}</span>`)}
+      ${r.public ? line('Adres publiczny', `<span class="mono" data-nt>${esc(r.public)}</span><span class="mut" style="font-size:12.5px">reverse proxy kieruj na adres powyżej</span>`) : ''}
+      ${r.admin ? line('Konto administratora', `<span class="mono" data-nt>${esc(r.admin)}</span>`) : ''}
+      ${r.pass ? line('Hasło', `<span class="mono" data-nt>${nc.show ? esc(r.pass) : '••••••••••••'}</span><button class="btn sm" data-act="ncShow">${nc.show ? 'Ukryj' : 'Pokaż'}</button><button class="btn sm" data-act="ncCopy">${I('copy', 's')}Kopiuj</button><span class="sec" style="font-size:12.5px">Zapisz je teraz – Baldur go nie przechowuje.</span>`) : ''}
+      ${r.notify ? line('Powiadomienia Baldura', r.notify === 'ok' ? '<span class="pill ok">wysłano próbne</span>' : `<span class="bad">${esc(r.notify)}</span>`) : ''}
+      ${r.service ? line('Adresy usług', '<span>dodano</span>') : ''}
+      ${r.docs ? line('Dokumentacja', `<a class="linkbtn" href="${esc(r.docs)}" target="_blank" rel="noopener" data-nt>${esc(r.docs)}</a>`) : ''}</div></section>`;
+}
 function ncProblems(f, info) {
   const p = [];
   if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(f.hostname)) p.push('nazwa: małe litery, cyfry, myślniki');
@@ -2926,12 +3159,22 @@ function ncProblems(f, info) {
   if (f.static && !/^(\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/.test(f.ip)) p.push('adres w postaci 192.168.50.180/24');
   if (f.static && info.usedIPs.includes(f.ip.split('/')[0])) p.push('ten adres ma już inny kontener');
   if (!f.template) p.push('brak szablonu – pobierz go w Proxmoxie (local → CT Templates)');
+  const r = ncRcp();
+  if (r) {
+    if (f.template && !/debian-1[23]-/.test(f.template)) p.push('przepis wymaga szablonu Debian 12 albo 13');
+    if (r.port && !(+f.port > 0 && +f.port < 65536 && ![22, 2222].includes(+f.port))) p.push('port usługi: 1–65535, poza 22 i 2222');
+    if (f.pub && !/^https?:\/\/[A-Za-z0-9.-]+(:\d+)?\/?$/.test(f.pub.trim())) p.push('adres publiczny ma wyglądać tak: https://app.example.com');
+    if (r.admin && r.mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.admin)) p.push('konto administratora: adres e-mail');
+    if (r.admin && !r.mail && !/^[a-z][a-z0-9_-]{1,31}$/.test(f.admin)) p.push('konto administratora: małe litery, cyfry, myślniki');
+    if (r.bad && f.admin === r.bad) p.push('tej nazwy konta usługa nie przyjmie – wybierz inną niż ' + r.bad);
+  }
   return p;
 }
 function viewNowy() {
   const nc = U.nc;
   if (!nc) { ncOpen(); return ''; }
-  const head = `<div class="top">${backBtn()}<h1>Nowy kontener</h1><span class="mut" style="font-size:12.5px">przez SSH na ${esc((S.cfg.Pve || '').split('@')[1] || 'hoście PVE')} (pct create) – token API nie jest potrzebny</span></div>`;
+  if (nc.run) return ncRunView();
+  const head = `<div class="top">${backBtn()}<h1>Nowy kontener</h1><span class="mut" style="font-size:12.5px" data-hint="here">przez SSH na ${esc((S.cfg.Pve || '').split('@')[1] || 'hoście PVE')} (pct create) – token API nie jest potrzebny</span></div>`;
   if (nc.loading) return head + `<div class="card empty">${spin} pobieram szablony, magazyny i mosty…</div>`;
   if (!nc.f) return head + `<div class="banner badb">${esc(nc.err || 'nie udało się')}</div>`;
   const f = nc.f, info = nc.info, b = busy();
@@ -2944,8 +3187,10 @@ function viewNowy() {
   const ipNote = !f.static ? '' : ips && ips.ip === f.ip.split('/')[0] ? (ips.busy ? spin + ' sprawdzam…' : ips.err ? `<span class="bad">${esc(ips.err)}</span>` : ips.taken ? '<span class="bad">zajęty – coś w sieci odpowiada na ten adres</span>' : '<span class="ok">wolny (nic nie odpowiada na ping ani ARP)</span>') : 'zajęte przez kontenery: ' + esc(info.usedIPs.join(', ') || 'brak');
   const prob = ncProblems(f, info);
   const job = info.jobs.find(j => j.id === f.job);
+  const rcp = ncRcp(), tile = (id, ic, col, name, desc) => `<button class="rcp ${(f.recipe || '') === id ? 'on' : ''}" data-act="ncRcp" data-v="${id}" data-key="r${id}" aria-pressed="${(f.recipe || '') === id}"><span class="tico sm" style="--tc:${col}">${I(ic, 's')}</span><span><b ${id ? 'data-nt' : ''}>${esc(name)}</b><small>${esc(desc)}</small></span></button>`;
   return head + `
     ${nc.err ? `<div class="banner badb">${esc(nc.err)}</div>` : ''}
+    <section class="card col"><div class="lab">Przepis</div><div class="rcps">${tile('', 'box', '#8D97A4', 'Pusty kontener', 'sam system')}${(info.recipes || []).map(r => tile(r.id, r.icon, r.color, r.name, r.desc)).join('')}</div></section>
     <div class="setgrid">
     <section class="card col"><div class="lab">Kontener</div><div class="form">
       ${num('id', 'Numer (VMID)', '', 100, 999999999)}
@@ -2959,7 +3204,7 @@ function viewNowy() {
     <section class="card col"><div class="lab">Sieć</div><div class="form">
       ${sel('bridge', 'Most', info.bridges.map(x => [x.iface, x.iface + (x.cidr ? ' · ' + x.cidr : '') + (x.comments ? ' · ' + x.comments.trim() : '')]))}
       <div class="field"><label>Adres</label><div class="seg" style="margin:0;align-self:flex-start"><button class="${f.static ? 'on' : ''}" data-act="ncStatic" data-v="1">statyczny</button><button class="${f.static ? '' : 'on'}" data-act="ncStatic" data-v="0">DHCP</button></div></div>
-      ${f.static ? `<div class="field"><label for="nc-ip">IP / maska</label><div class="row" style="gap:6px;flex-wrap:nowrap"><input id="nc-ip" class="inp mono" data-act="ncf" data-k="ip" value="${esc(f.ip)}" placeholder="192.168.50.180/24" style="width:100%"><button class="btn sm" data-act="ncIP" ${ips && ips.busy ? 'disabled' : ''}>Sprawdź</button></div><small>${ipNote}</small></div>
+      ${f.static ? `<div class="field"><label for="nc-ip">IP / maska</label><div class="row" style="gap:6px;flex-wrap:nowrap"><input id="nc-ip" class="inp mono" data-act="ncf" data-k="ip" value="${esc(f.ip)}" placeholder="192.168.50.180/24" style="width:100%"><button class="btn sm" data-act="ncIP" ${ips && ips.busy ? 'disabled' : ''}>Sprawdź</button></div><small data-keep>${ipNote}</small></div>
       ${txt('gateway', 'Brama', 'np. 192.168.50.100', info.gateway ? 'z mostu ' + esc(f.bridge) : '')}` : ''}
     </div></section>
     <section class="card col"><div class="lab">Opcje</div>
@@ -2970,19 +3215,25 @@ function viewNowy() {
     </section>
     <section class="card col"><div class="lab">Klucze SSH roota</div>
       <textarea class="inp mono" rows="4" data-act="ncf" data-k="keys" style="padding:8px 10px;font-size:11.5px;resize:vertical" placeholder="ssh-ed25519 AAAA… admin@laptop">${esc(f.keys)}</textarea>
-      <div class="mut" style="font-size:12px">Jeden klucz w linii (np. z ~/.ssh/id_ed25519.pub na Twoim komputerze); zapamiętane na następny kontener. Logowanie hasłem zostaje wyłączone – bez hasła roota; terminal w Baldurze działa przez pct enter.</div>
+      <div class="mut" style="font-size:12px" data-hint>Jeden klucz w linii (np. z ~/.ssh/id_ed25519.pub na Twoim komputerze); zapamiętane na następny kontener. Logowanie hasłem zostaje wyłączone – bez hasła roota; terminal w Baldurze działa przez pct enter.</div>
       ${S.pubKey ? `<button class="btn sm" style="align-self:flex-start" data-act="ncBaldurKey">${I('key', 's')}Dopisz też klucz Baldura</button>` : ''}
     </section>
+    ${rcp ? `<section class="card col"><div class="row"><div class="lab">Usługa</div><b data-nt>${esc(rcp.name)}</b><div class="grow"></div><button class="btn sm" data-act="ncSteps">${I('scroll', 's')}Pokaż polecenia</button></div>
+      ${rcp.port ? `<div class="form">${num('port', 'Port', '', 1, 65535)}${txt('pub', 'Adres publiczny', 'np. https://app.example.com', 'tylko gdy usługa stanie za reverse proxy')}${rcp.admin ? txt('admin', 'Konto administratora', '', 'hasło wylosuje Baldur i pokaże na końcu') : ''}</div>
+      <div class="row" style="gap:6px 22px">${rcp.id === 'ntfy' ? chk('notify', 'ustaw jako kanał powiadomień Baldura') : ''}${chk('addSvc', 'dodaj do adresów usług')}</div>` : ''}
+    </section>` : ''}
     </div>
     <section class="card row" style="gap:10px">${prob.length ? `<span class="sec" style="font-size:13px">${prob.map(esc).join(' · ')}</span>` : `<span class="mut" style="font-size:13px">CT ${esc(f.id)} <b>${esc(f.hostname)}</b> · ${f.cores} rdz. · ${f.memory} MB · ${f.disk} GB na ${esc(f.storage)} · ${f.static ? esc(f.ip) : 'DHCP'} na ${esc(f.bridge)}</span>`}<div class="grow"></div>
-      <button class="btn go" data-act="ncCreate" ${prob.length || b ? 'disabled' : ''}>${I('box')}Utwórz kontener</button></section>`;
+      <button class="btn go" data-act="ncCreate" ${prob.length || b ? 'disabled' : ''}>${I('box')}${rcp ? 'Utwórz i zainstaluj' : 'Utwórz kontener'}</button></section>`;
 }
 function ncCreate() {
   const f = U.nc.f;
   const ct = { id: +f.id, hostname: f.hostname, template: f.template, storage: f.storage, disk: +f.disk, cores: +f.cores, memory: +f.memory, swap: +f.swap,
     bridge: f.bridge, ip: f.static ? f.ip : 'dhcp', gateway: f.static ? f.gateway : '', unpriv: f.unpriv, nesting: f.nesting, onboot: f.onboot, start: f.start,
     update: f.start && f.update, ohmyzsh: f.start && f.ohmyzsh, job: f.job, keys: f.keys };
-  call('createCT', { ct }).then(() => { U.nc = null; U.openJob = true; U.view = 'pulpit'; render(); }).catch(e => { U.nc.err = e.message; render(); });
+  const r = ncRcp();
+  if (r) { ct.start = true; ct.update = f.update; ct.ohmyzsh = f.ohmyzsh; ct.recipe = { id: r.id, port: +f.port || 0, public: f.pub || '', admin: f.admin || '', notify: r.id === 'ntfy' && !!f.notify, addSvc: !!(r.port && f.addSvc) }; }
+  call('createCT', { ct }).then(() => { U.nc = { run: true }; U.openJob = true; U.dockMin = false; render(); }).catch(e => { U.nc.err = e.message; render(); });
 }
 
 // ---------------------------------------------------------------- sieć: testy przepustowości
@@ -3006,6 +3257,357 @@ function speedCard(o) {
     ${o.hist && o.hist.length > 1 ? `<details data-spk="${esc(o.key)}" ${U.spOpen && U.spOpen[o.key] ? 'open' : ''}><summary class="mut" style="font-size:12.5px;cursor:pointer">Poprzednie (${o.hist.length - 1})</summary><table class="tbl" style="margin-top:6px"><thead><tr><th>kiedy</th><th>${esc(o.dl)}</th><th>${esc(o.ul)}</th><th>RTT</th></tr></thead><tbody>${o.hist.slice(1).map(h => `<tr><td>${new Date(h.at * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td>${h.err ? `<td colspan="3" class="bad">${esc(h.err)}</td>` : `<td class="mono">${mbit(h.l / 1e6)} Mbit/s</td><td class="mono">${mbit(h.rr / 1e6)} Mbit/s</td><td class="mono">${h.rtt ? h.rtt.toFixed(1) + ' ms' : ''}</td>`}</tr>`).join('')}</tbody></table></details>` : ''}
   </section>`;
 }
+// ---------------------------------------------------------------- kopie zapasowe
+// zadania kopii z Proxmoxa (Centrum danych → Kopia zapasowa): podgląd, edycja istniejących i uruchomienie od ręki
+const BK_STALE = 36 * 3600;
+const DOW = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], DOWPL = ['pn', 'wt', 'śr', 'cz', 'pt', 'so', 'nd'], DOWFULL = ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'];
+const hm = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m && +m[1] < 24 && +m[2] < 60 ? m[1].padStart(2, '0') + ':' + m[2] : ''; };
+// Zapis Proxmoxa (jak w systemd) → coś, co da się przeczytać: codziennie, wybrane dni tygodnia, dni miesiąca
+// albo „1. i 3. wtorek miesiąca” (dzień tygodnia w wybranych tygodniach). Czego nie rozumie, zostaje jako własny zapis.
+const WEEKS = ['1..7', '8..14', '15..21', '22..28', '29..31'];
+function schedParse(s) {
+  s = (s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const raw = { mode: 'raw', time: '01:00', days: [], doms: [1], weeks: [0], raw: s }, tok = s.split(' ');
+  const tm = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(tok.pop() || '');
+  if (!tm || +tm[1] > 23 || +tm[2] > 59 || (tm[3] && tm[3] !== '00') || tok.length > 2) return raw;
+  const out = Object.assign({}, raw, { time: tm[1].padStart(2, '0') + ':' + tm[2] });
+  let wd = '', dt = '';
+  for (const x of tok) { if (/^[a-z.,]+$/.test(x) && !wd) wd = x; else if (/^\*(-\*)?-[\d.,]+$/.test(x) && !dt) dt = x; else return raw; }
+  const list = (spec, idx, max) => { // „a,b..c” → posortowane numery
+    const o = [];
+    for (const p of spec.split(',')) {
+      const q = p.split('..'), x = idx(q[0]), y = idx(q[q.length - 1]);
+      if (q.length > 2 || x < 0 || y < x || y > max) return null;
+      for (let i = x; i <= y; i++) if (!o.includes(i)) o.push(i);
+    }
+    return o.sort((p, q) => p - q);
+  };
+  const days = wd ? list(wd, n => DOW.indexOf(n.slice(0, 3)), 6) : [];
+  const doms = dt ? list(dt.replace(/^\*(-\*)?-/, ''), n => /^\d{1,2}$/.test(n) && +n >= 1 ? +n : -1, 31) : [];
+  if (!days || !doms) return raw;
+  if (!wd && !dt) return Object.assign(out, { mode: 'daily' });
+  if (wd && !dt) return Object.assign(out, { mode: 'days', days });
+  if (!wd) return doms.length <= 8 ? Object.assign(out, { mode: 'month', doms }) : raw;
+  // dzień tygodnia + dni miesiąca: tylko całe tygodnie (1–7, 8–14…) dają „n-ty wtorek”
+  const weeks = [];
+  for (let w = 0; w < 5; w++) {
+    const [x, y] = WEEKS[w].split('..').map(Number);
+    let n = 0;
+    for (let d = x; d <= y; d++) if (doms.includes(d)) n++;
+    if (n === y - x + 1) weeks.push(w); else if (n) return raw;
+  }
+  return Object.assign(out, { mode: 'nth', days, weeks });
+}
+const schedBuild = p => p.mode === 'daily' ? p.time : p.mode === 'days' ? p.days.map(i => DOW[i]).join(',') + ' ' + p.time
+  : p.mode === 'month' ? `*-*-${p.doms.join(',')} ${p.time}` : p.mode === 'nth' ? `${p.days.map(i => DOW[i]).join(',')} *-*-${p.weeks.map(w => WEEKS[w]).join(',')} ${p.time}` : p.raw.trim();
+// opis harmonogramu słowami; godziny i zapis własny nie idą do tłumaczenia
+function schedHTML(s) {
+  const p = schedParse(s), tm = `<span data-nt>${p.time}</span>`;
+  const wds = () => p.days.length === 1 ? `<span>${DOWFULL[p.days[0]]}</span>` : p.days.map(i => `<span>${DOWPL[i]}</span>`).join(', ');
+  if (p.mode === 'daily' || (p.mode === 'days' && p.days.length === 7)) return `<span>codziennie</span> ${tm}`;
+  if (p.mode === 'month') return `<span data-nt>${p.doms.map(d => d + '.').join(', ')}</span> <span>dnia miesiąca</span> ${tm}`;
+  if (p.mode === 'days' || (p.mode === 'nth' && p.weeks.length === 5)) return wds() + ' ' + tm;
+  if (p.mode === 'nth') return `<span data-nt>${p.weeks.map(w => (w + 1) + '.').join(', ')}</span> ${wds()} <span>miesiąca</span> ${tm}`;
+  const kw = { hourly: '<span>co godzinę</span>', daily: '<span>codziennie</span> <span data-nt>00:00</span>', weekly: `<span>${DOWFULL[0]}</span> <span data-nt>00:00</span>`, monthly: '<span data-nt>1.</span> <span>dnia miesiąca</span> <span data-nt>00:00</span>' }[p.raw];
+  if (kw) return kw;
+  const r = /^([a-z]{3}) \*(?:-\*)?-(\d+)\.\.(\d+) (\d{1,2}:\d{2})$/.exec(p.raw), di = r ? DOW.indexOf(r[1]) : -1; // „sobota, ale tylko 1.–20. dnia miesiąca”
+  if (di >= 0) return `<span>${DOWFULL[di]}</span> <span data-nt>${r[4]}</span> <span class="mut">(<span data-nt>${r[2]}.–${r[3]}.</span> <span>dnia miesiąca</span>)</span>`;
+  return `<span class="mono" data-nt>${esc(s)}</span>`;
+}
+function schedNext(p, n) {
+  if (p.mode === 'raw' || !hm(p.time) || ((p.mode === 'days' || p.mode === 'nth') && !p.days.length) || (p.mode === 'month' && !p.doms.length) || (p.mode === 'nth' && !p.weeks.length)) return [];
+  const [h, mi] = p.time.split(':').map(Number), out = [], now = new Date();
+  for (let d = 0; d < 800 && out.length < n; d++) {
+    const x = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, h, mi), wd = (x.getDay() + 6) % 7;
+    if (x <= now || ((p.mode === 'days' || p.mode === 'nth') && !p.days.includes(wd)) || (p.mode === 'month' && !p.doms.includes(x.getDate())) || (p.mode === 'nth' && !p.weeks.includes(Math.floor((x.getDate() - 1) / 7)))) continue;
+    out.push(x);
+  }
+  return out;
+}
+const dayWord = x => { const a = new Date(); a.setHours(0, 0, 0, 0); const d = Math.round((new Date(x.getFullYear(), x.getMonth(), x.getDate()) - a) / 864e5); return d === 0 ? '<span>dziś</span>' : d === 1 ? '<span>jutro</span>' : d === -1 ? '<span>wczoraj</span>' : `<span data-nt>${x.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' })}</span>`; };
+const whenHTML = ts => { const x = new Date(ts * 1000); return `${dayWord(x)} <span data-nt>${x.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}</span>`; };
+const bkIds = s => String(s || '').split(/[,; ]+/).filter(Boolean).map(Number).filter(n => n >= 100);
+const bkSel = j => j.pool ? 'pool' : +j.all ? (bkIds(j.exclude).length ? 'except' : 'all') : 'pick';
+// numery maszyn z zadania kopii jako nazwy (gdy Baldur je zna)
+const vmNames = ids => String(ids || '').split(',').map(x => x.trim()).filter(Boolean).map(id => { const m = ((U.mon && U.mon.items) || []).find(i => i.type !== 'node' && String(i.id) === id); return m ? m.name : id; }).join(', ');
+const bkPrune = s => { const o = {}; if (s && typeof s === 'object') { for (const k in s) o[k] = String(s[k]); return o; } for (const p of String(s || '').split(',')) { const [k, v] = p.split('='); if (k && v) o[k.trim()] = v.trim(); } return o; };
+const BK_KEEP = [['keep-last', 'ostatnie'], ['keep-hourly', 'godzinowe'], ['keep-daily', 'dzienne'], ['keep-weekly', 'tygodniowe'], ['keep-monthly', 'miesięczne'], ['keep-yearly', 'roczne']];
+const bkKeepHTML = s => { const p = bkPrune(s); if (p['keep-all']) return '<span>trzyma wszystkie</span>'; const l = BK_KEEP.filter(([k]) => p[k]).map(([k, n]) => `<span>${n}:</span> <span data-nt>${esc(p[k])}</span>`); return l.length ? l.join(' · ') : '<span>bez limitu</span>'; };
+const bkCovers = (j, id) => { const s = bkSel(j), ids = bkIds(s === 'pick' ? j.vmid : j.exclude); return s === 'pick' ? ids.includes(id) : s === 'pool' ? false : !ids.includes(id); };
+// po jakim czasie kopia jest spóźniona: doba z zapasem dla zadania codziennego, dłużej dla rzadszych
+function bkLimit(jobs) {
+  let best = 0;
+  for (const j of jobs) {
+    const p = schedParse(j.schedule);
+    let d = 32;
+    if (p.mode === 'daily') d = 1;
+    else if (p.mode === 'month') { d = 1; const s = p.doms; for (let i = 0; i < s.length; i++) d = Math.max(d, ((s[(i + 1) % s.length] - s[i] + 31) % 31) || 31); }
+    else if (p.mode === 'nth') d = p.weeks.length > 1 ? 22 : 36;
+    else if (p.mode === 'days') { d = 1; const s = p.days; for (let i = 0; i < s.length; i++) d = Math.max(d, ((s[(i + 1) % s.length] - s[i] + 7) % 7) || 7); }
+    const lim = d * 86400 + 12 * 3600;
+    if (!best || lim < best) best = lim;
+  }
+  return best || BK_STALE;
+}
+// kopie jednej maszyny (karta maszyny i rozwinięty wiersz na ekranie Kopie)
+function bkCopyRows(list, id, name) {
+  const at = `data-id="${esc(id)}" data-name="${esc(name || '')}"`, dis = U.bkRmBusy ? 'disabled' : '';
+  return `<div class="lgrid bkcopies">${list.map(x => `<div class="lrow" data-key="b${esc(x.volid)}"><span>${new Date(x.ctime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}</span><span class="mono mut" style="text-align:right">${gbFmt(x.size || 0)}</span><span class="row" style="gap:6px;flex-wrap:nowrap">${x.verified === 'ok' ? `<span class="pill ok" title="zweryfikowany" aria-label="zweryfikowany">${I('check')}</span>` : x.verified ? `<span class="pill bad" title="błąd weryfikacji" aria-label="błąd weryfikacji">${I('x')}</span>` : ''}${x.protected ? `<span class="pill acc" title="chroniony" aria-label="chroniony">${I('lock')}</span>` : ''}</span><span class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(x.notes || '')}">${esc(x.notes || '')}</span><span class="row" style="gap:6px;flex-wrap:nowrap;justify-content:flex-end">${S.cfg.Pbs && /T[\d:]+Z$/.test(x.volid) ? `<button class="btn sm ico" data-act="bkVer" ${at} data-v="${esc(x.volid)}" title="Zweryfikuj" aria-label="Zweryfikuj" ${dis}>${I('shield', 's')}</button>` : ''}${x.protected ? `<span class="btn sm ico" style="visibility:hidden" aria-hidden="true">${I('trash', 's')}</span>` : `<button class="btn sm ico danger" title="Usuń" aria-label="Usuń" data-act="bkRm" ${at} data-v="${esc(x.volid)}" data-t="${x.ctime}" data-s="${x.size || 0}" ${dis}>${I('trash', 's')}</button>`}</span></div>`).join('')}</div>`;
+}
+const bkMach = () => ((U.bk && U.bk.plan && U.bk.plan.res) || []).filter(x => !+x.template && +x.vmid).sort((a, b) => a.vmid - b.vmid);
+function bkLoad(quiet) {
+  const b = U.bk = U.bk || {};
+  if (b.loading) return;
+  b.loading = true; b.at = Date.now();
+  if (!quiet) render();
+  call('backupInfo', { act: 'plan' }).then(p => { b.plan = p; b.err = ''; const run = (p.tasks || []).find(t => !t.endtime), l = U.bkJob; if (run && !(l && (l.upid === (run.upid || '') || !l.j || l.j.running))) bkLive(run.upid || '', '', true); }).catch(e => { b.err = e.message || String(e); }).finally(() => { b.loading = false; render(); });
+  if (!b.cLoading) { b.cLoading = true; call('backupInfo', { act: 'copies' }).then(c => { b.copies = c; }).catch(() => { b.copies = b.copies || { copies: {}, failed: ['?'] }; }).finally(() => { b.cLoading = false; render(); }); }
+}
+// sprawy, z których bierze się licznik przy „Kopie”
+const bkWarnBox = src => { const l = ((S.bkWarn || {}).list || []).filter(x => x.src === src); return l.length ? `<section class="card col bkwarn"><div class="lab">Wymagają uwagi</div>${l.map((x, i) => `<div class="row" style="gap:10px" data-key="w${esc(x.key || i)}"><span style="white-space:normal">${esc(x.text)}</span>${x.at ? `<span class="mut" style="font-size:12.5px">${whenHTML(x.at)}</span>` : ''}<div class="grow"></div><button class="btn sm" data-act="bkSeen" data-k="${esc(x.key || '')}" title="Zdejmij z licznika; następne niepowodzenie pokaże się jako nowe">Widziałem</button></div>`).join('')}</section>` : ''; };
+const bkRunning = () => ((U.bk && U.bk.plan && U.bk.plan.tasks) || []).some(x => !x.endtime);
+function viewKopie() {
+  const b = U.bk || {}, hasPbs = !!S.cfg.Pbs, w = S.bkWarn || {};
+  const tabs = hasPbs && hasAPI() ? `<div class="seg bktabs"><button class="${U.bkTab === 'pbs' ? '' : 'on'}" data-act="bkTab" data-v="m">Maszyny</button><button class="${U.bkTab === 'pbs' ? 'on' : ''}" data-act="bkTab" data-v="pbs">Serwer kopii${w.pbs ? ` <span class="badge sec" data-nt>${w.pbs}</span>` : ''}</button></div>` : '';
+  if (hasPbs && (U.bkTab === 'pbs' || !hasAPI())) return viewPbs(tabs);
+  if (!hasAPI()) return `<div class="top"><h1>Kopie zapasowe</h1></div><div class="card empty">${isView() ? 'Ten ekran potrzebuje API Proxmoxa.' : 'Ten ekran potrzebuje API Proxmoxa – wpisz adres i token w Ustawieniach.'}</div>`;
+  if (!b.plan && !b.loading && !b.err) setTimeout(bkLoad, 0);
+  const top = more => `<div class="top"><h1>Kopie zapasowe</h1>${tabs}${more || ''}<div class="grow"></div><button class="btn" data-act="bkReload" ${b.loading ? 'disabled' : ''}>${b.loading ? spin : I('rot')}Odśwież</button></div>`;
+  if (!b.plan) return top() + (b.err ? `<div class="banner badb">${esc(b.err)}</div>` : `<div class="card empty">${spin} czytam zadania kopii z Proxmoxa…</div>`);
+  const p = b.plan, jobs = p.jobs || [], ms = bkMach(), cp = b.copies ? b.copies.copies || {} : null, now = Date.now() / 1000;
+  const nb = new Set((p.notbacked || []).map(x => +x.vmid));
+  const cover = id => jobs.filter(j => +j.enabled && bkCovers(j, id));
+  const state = m => { const c = cp && cp[m.vmid]; return !cp ? '' : !c ? 'none' : now - c.last > bkLimit(cover(+m.vmid)) ? 'stale' : 'ok'; };
+  const att = cp ? ms.filter(m => state(m) !== 'ok' || nb.has(+m.vmid)).length : 0;
+  const last = cp ? Math.max(0, ...Object.values(cp).map(c => c.last)) : 0;
+  const nx = jobs.filter(j => +j.enabled && +j['next-run']).map(j => +j['next-run']).sort((x, y) => x - y)[0];
+  const sto = (p.storage || []).find(s => s.storage === (S.cfg.BackupSto || 'pbs')) || (p.storage || [])[0];
+  const none = cp ? ms.filter(m => state(m) === 'none' || nb.has(+m.vmid)).length : 0;
+  const wait = `<span class="mut">${spin}</span>`;
+  const running = !!(U.bkJob && U.bkJob.j && U.bkJob.j.running) || (p.tasks || []).some(t => !t.endtime); // jedna kopia naraz: przyciski czekają
+  const jobName = j => `${schedHTML(j.schedule)}${j.comment ? ` <span class="mut" style="font-weight:400" data-nt>· ${esc(j.comment)}</span>` : ''}`;
+  const names = ids => ids.map(id => { const m = ms.find(x => +x.vmid === id); return m ? esc(m.name) : id; }).join(', ');
+  const what = j => { const s = bkSel(j), ids = bkIds(s === 'pick' ? j.vmid : j.exclude); return s === 'pool' ? `<span>pula</span> <span data-nt>${esc(j.pool)}</span>` : s === 'all' ? '<span>wszystkie maszyny</span>' : s === 'except' ? `<span>wszystkie maszyny</span> <span class="mut">· <span>poza</span> <span data-nt>${names(ids)}</span></span>` : `<span data-nt>${names(ids)}</span>`; };
+  const jobRow = j => { const on = !!+j.enabled; return `<div class="lrow bkjob${on ? '' : ' off'}" data-key="j${esc(j.id)}">
+      <span>${isView() ? '' : `<label class="switch" title="${on ? 'Wyłącz zadanie' : 'Włącz zadanie'}"><input type="checkbox" data-act="bkToggle" data-k="${esc(j.id)}" ${on ? 'checked' : ''} ${b.busy ? 'disabled' : ''}></label>`}</span>
+      <b>${jobName(j)}</b><span style="white-space:normal">${what(j)}</span><span class="pill ghost" data-nt>${esc(j.storage || '?')}</span><span class="mut" style="white-space:normal">${bkKeepHTML(j['prune-backups'])}</span>
+      <span class="mut">${on ? (+j['next-run'] ? whenHTML(+j['next-run']) : '') : '<span>wyłączone</span>'}</span>
+      <span class="row" style="gap:6px;flex-wrap:nowrap;justify-content:flex-end"><button class="btn sm" data-act="bkEdit" data-k="${esc(j.id)}">Edytuj…</button><button class="btn sm start" data-act="bkRun" data-k="${esc(j.id)}" ${on && !b.busy && !running ? '' : 'disabled'} ${running ? 'title="Trwa kopia – poczekaj, aż się skończy."' : ''}>${I('play', 's')}Uruchom teraz</button></span></div>`; };
+  const mrow = m => {
+    const id = +m.vmid, c = cp && cp[id], st = state(m), mine = cover(id), kind = m.type === 'qemu' ? 'VM' : 'CT';
+    const ver = !c ? '' : c.verified === 'ok' ? '<span class="pill ok">zweryfikowana</span>' : c.verified === 'failed' ? '<span class="pill bad">błąd weryfikacji</span>' : '';
+    const op = !!(c && c.list && (U.bkRow || {})[id]);
+    return `<tr data-key="m${id}" class="${c ? 'rowclick' : ''} ${op ? 'ropen' : ''}" ${c ? `data-act="bkRow" data-id="${id}" tabindex="0" aria-expanded="${op}" title="Kliknij, żeby zobaczyć kopie"` : ''}><td><span class="kind k-${kind}">${kind} ${id}</span></td><td><b data-nt>${esc(m.name || '')}</b>${c ? ` <span class="rchev">${I(op ? 'chevl' : 'chevr', 's')}</span>` : ''}</td>
+      <td style="white-space:normal">${!cp ? wait : !c ? '<span class="bad">brak kopii</span>' : `<span class="${st === 'stale' ? 'sec' : ''}" title="${esc(new Date(c.last * 1000).toLocaleString('pl-PL'))}">${whenHTML(c.last)}</span> ${st === 'stale' ? '<span class="pill sec" title="Od ostatniej kopii minęło więcej, niż wynika z harmonogramu tej maszyny.">spóźniona</span>' : ver}`}</td>
+      <td class="mono">${c ? fmtBytes(c.size) : '–'}</td><td class="mono">${c ? c.count : cp ? 0 : ''}</td>
+      <td style="white-space:normal">${nb.has(id) || !mine.length ? '<span class="pill bad">w żadnym zadaniu</span>' : schedHTML(mine[0].schedule) + (mine.length > 1 ? ` <span class="mut" data-nt>+${mine.length - 1}</span>` : '')}</td>
+      <td style="text-align:right">${nb.has(id) && jobs.length ? `<button class="btn sm" data-act="bkAdd" data-id="${id}">Dodaj do zadania…</button>` : `<button class="btn sm" data-act="bkOne" data-id="${id}" data-kind="${esc(m.type)}" data-name="${esc(m.name || '')}" ${b.busy || running ? 'disabled' : ''} ${running ? 'title="Trwa kopia – poczekaj, aż się skończy."' : ''}>Zrób kopię</button>`}</td></tr>${op ? `<tr class="rowdet bkdet" data-key="md${id}"><td colspan="7">${bkCopyRows(c.list, id, m.name)}</td></tr>` : ''}`; };
+  const trow = x => { const run = !x.endtime, ok = /^OK/.test(x.status || ''), m = ms.find(y => String(y.vmid) === String(x.id)), s = x.endtime - x.starttime;
+    return `<tr data-key="t${x.starttime}${esc(x.id || '')}"><td>${run ? `<span class="pill acc">${spin}trwa</span>` : ok ? `<span class="pill ok">${I('check')}OK</span>` : /interrupted/.test(x.status || '') ? '<span class="pill ghost">przerwana</span>' : '<span class="pill bad">błąd</span>'}</td><td><b>${x.id && !/,/.test(x.id) ? `<span data-nt>${esc(m ? m.name : x.id)}</span>${m ? '' : ' <span class="mut" style="font-weight:400">(usunięta)</span>'}` : '<span>zadanie kopii</span>'}</b></td><td>${whenHTML(+x.starttime)}</td><td class="mono" data-nt>${run ? '' : s < 90 ? Math.max(1, s) + ' s' : Math.round(s / 60) + ' min'}</td><td style="text-align:right">${x.upid ? `<button class="btn sm" data-act="bkLog" data-upid="${esc(x.upid)}" data-t="${esc(x.id && !/,/.test(x.id) ? (m ? m.name : x.id) : '')}">Log</button>` : ''}</td></tr>`; };
+  const attn = Math.max(att, w.pve || 0);
+  return top(cp ? (attn ? `<span class="pill sec"><span>wymagają uwagi:</span> <span data-nt>${attn}</span></span>` : `<span class="pill ok">${I('check')}wszystkie maszyny mają świeżą kopię</span>`) : '') + `
+    ${bkWarnBox('pve')}${b.err ? `<div class="banner badb">${esc(b.err)}</div>` : ''}${b.copies && (b.copies.failed || []).length ? `<div class="banner"><span><span>Nie udało się odczytać kopii z magazynu:</span> <span data-nt>${esc(b.copies.failed.join(', '))}</span></span></div>` : ''}
+    <section class="tiles" aria-label="Podsumowanie">
+      <div class="card tile"><div class="ti">${I('save')}</div><div><div class="lab">Ostatnia kopia</div><div class="v sm">${!cp ? wait : last ? whenHTML(last) : '–'}</div></div></div>
+      <div class="card tile"><div class="ti">${I('play')}</div><div><div class="lab">Następna</div><div class="v sm">${nx ? whenHTML(nx) : '–'}</div></div></div>
+      <div class="card tile ${none ? 'warn' : ''}"><div class="ti">${I('shield')}</div><div><div class="lab ${none ? 'sec' : ''}">Bez kopii</div><div class="v ${none ? 'sec' : cp ? 'ok' : ''}">${cp ? none : wait}</div></div></div>
+      <div class="card tile"><div class="ti">${I('archive')}</div><div><div class="lab"><span>Miejsce na</span> <span data-nt>${esc(sto ? sto.storage : '?')}</span></div><div class="v" data-nt>${sto && +sto.total ? `${Math.round(sto.used / sto.total * 100)}% <small>${tb(sto.used)} / ${tb(sto.total)}</small>` : '–'}</div></div></div>
+    </section>
+    <section class="card col"><div class="row"><div class="lab">Harmonogram</div>${isView() ? '' : '<span data-hint="here">Te same zadania co w Proxmoxie: Centrum danych → Kopia zapasowa.</span>'}<div class="grow"></div><button class="btn sm" data-act="bkNew" ${b.busy ? 'disabled' : ''}>${I('plus', 's')}Nowe zadanie…</button></div>
+      ${jobs.length ? `<div class="lgrid bkjobs">${jobs.map(jobRow).join('')}</div>` : '<div class="mut" style="font-size:13px">W Proxmoxie nie ma jeszcze żadnego zadania kopii.</div>'}</section>
+    <div class="grid2 bkgrid"><section class="card col"><div class="lab">Maszyny</div>
+      <table class="tbl"><thead><tr><th style="width:80px"></th><th>Maszyna</th><th>Ostatnia kopia</th><th>Rozmiar</th><th>Kopii</th><th>Zadanie</th><th></th></tr></thead><tbody>${ms.map(mrow).join('')}</tbody></table></section>
+      <section class="card col"><div class="lab">Ostatnie przebiegi</div>
+        ${(p.tasks || []).length ? `<table class="tbl"><thead><tr><th style="width:80px">Wynik</th><th>Co</th><th>Kiedy</th><th>Trwało</th><th></th></tr></thead><tbody>${p.tasks.slice(0, 12).map(trow).join('')}</tbody></table>` : '<div class="mut" style="font-size:13px">brak przebiegów</div>'}</section></div>`;
+}
+// kopia na żywo w okienku na dole (to samo co przy aktualizacji); found = wykryta na liście zadań, a nie uruchomiona stąd
+function bkLive(upid, titleHTML, found) {
+  const l = U.bkJob = { upid, titleHTML: titleHTML || '', j: null, fail: 0 };
+  if (!found) { U.dockSel = 'bk'; U.dockMin = false; }
+  const poll = () => { if (U.bkJob !== l) return; call('backupLive', { upid }).then(j => {
+    if (!j) { if (l.j) l.j.running = false; else U.bkJob = null; return; }
+    j.stop = !!(l.j && l.j.stop) && j.running; l.j = j; l.fail = 0;
+  }).catch(() => { l.fail++; }).finally(() => { if (U.bkJob !== l) return; render(); if (!l.j || l.j.running) { if (l.fail < 15) setTimeout(poll, 2000); } else { if (U.view === 'kopie') bkLoad(true); if (!l.j.ok && S.cfg.Pbs && !isView()) pbsLoad(true); } }); };
+  poll();
+}
+function bkJobVisible() {
+  const l = U.bkJob;
+  if (!l || !l.j) return null;
+  const j = l.j, ms = bkMach();
+  j.title = 'Kopia zapasowa'; j.titleHTML = `<span>Kopia</span>${l.titleHTML ? ': ' + l.titleHTML : ''}`;
+  for (const q of j.queue) { const m = ms.find(x => String(x.vmid) === q.id); q.name = m && m.name ? m.name : q.id; if (!q.kind) q.kind = m && m.type === 'qemu' ? 'VM' : 'CT'; }
+  return j;
+}
+// serwer kopii (PBS) – sam odczyt
+function pbsLoad(quiet) {
+  const b = U.pbs = U.pbs || {};
+  if (b.loading) return;
+  b.loading = true; if (!quiet) render();
+  call('pbsInfo', {}).then(r => { b.info = r; b.err = ''; }).catch(e => { b.err = e.message || String(e); }).finally(() => { b.loading = false; render(); });
+}
+const PBS_KIND = { sync: 'Synchronizacja', verify: 'Weryfikacja', prune: 'Usuwanie starych kopii', gc: 'Zwalnianie miejsca' };
+const PBS_TASK = { backup: 'Kopia', syncjob: 'Synchronizacja', sync: 'Synchronizacja', verificationjob: 'Weryfikacja', verify: 'Weryfikacja', verify_group: 'Weryfikacja', verify_snapshot: 'Weryfikacja', prunejob: 'Usuwanie starych kopii', prune: 'Usuwanie starych kopii',
+  garbage_collection: 'Zwalnianie miejsca', logrotate: 'Rotacja logów', aptupdate: 'Lista pakietów', reader: 'Odczyt kopii', termproxy: 'Konsola' };
+const pbsOK = s => /^(OK|WARN)/.test(s || '');
+// przyczyna błędu po ludzku; czego nie rozpozna, pokazuje w oryginale
+function pbsErr(s) {
+  if (s === 'error') return '<span>błąd</span>';
+  if (/ESTALE|stale file handle/i.test(s)) return '<span>magazyn stracił plik blokady</span>';
+  if (/certificate|fingerprint/i.test(s)) return '<span>certyfikat nie został przyjęty</span>';
+  if (/connect|timed out|unreachable|refused/i.test(s)) return '<span>brak połączenia</span>';
+  if (/permission|denied|forbidden/i.test(s)) return '<span>brak uprawnień</span>';
+  return `<span data-nt>${esc(s.length > 70 ? s.slice(0, 68) + '…' : s)}</span>`;
+}
+function viewPbs(tabs) {
+  const b = U.pbs || {};
+  if (!b.info && !b.loading && !b.err) setTimeout(pbsLoad, 0);
+  const top = more => `<div class="top"><h1>Kopie zapasowe</h1>${tabs}${more || ''}<div class="grow"></div><button class="btn" data-act="bkReload" ${b.loading ? 'disabled' : ''}>${b.loading ? spin : I('rot')}Odśwież</button></div>`;
+  if (!b.info) return top() + (b.err ? `<div class="banner badb">${esc(b.err)}</div>` : `<div class="card empty">${spin} pytam serwer kopii o stan…</div>`);
+  const p = b.info, jobs = p.jobs || [], now = Date.now() / 1000, bad = jobs.filter(j => j['last-run-state'] && !pbsOK(j['last-run-state']));
+  const lastOf = k => { const l = jobs.filter(j => j.kind === k && +j['last-run-endtime']); return l.length ? l.sort((x, y) => y['last-run-endtime'] - x['last-run-endtime'])[0] : null; };
+  const tile = (ic, lab, j, none) => { const ok = j && pbsOK(j['last-run-state']), any = jobs.some(x => x.kind === (j || {}).kind && x['last-run-state'] && !pbsOK(x['last-run-state']));
+    return `<div class="card tile ${any ? 'warn' : ''}"><div class="ti">${I(ic)}</div><div><div class="lab ${any ? 'sec' : ''}">${lab}</div><div class="v sm ${any ? 'sec' : ''}">${!j ? `<span class="mut" style="font-weight:400;font-size:14px">${none}</span>` : ok && !any ? whenHTML(+j['last-run-endtime']) : '<span>nieudana</span>'}</div></div></div>`; };
+  // synchronizacja: gdy ostatnia się nie udała, kafel pokazuje ostatnią udaną z listy zadań (jeśli jeszcze na niej jest)
+  const sync = lastOf('sync'), syncBad = jobs.some(j => j.kind === 'sync' && j['last-run-state'] && !pbsOK(j['last-run-state']));
+  const syncOk = (p.tasks || []).filter(t => /^sync/.test(t.worker_type || '') && +t.endtime && pbsOK(t.status)).sort((x, y) => y.endtime - x.endtime)[0];
+  const c = p.cert, days = c && +c.notafter ? Math.floor((c.notafter - now) / 86400) : null, cw = days != null && days <= ((S.svc || {}).warnDays || 21);
+  const jname = j => j.kind === 'sync' ? `<span>${PBS_KIND.sync}</span> <span data-nt>${j['sync-direction'] === 'push' ? '→' : '←'} ${esc(j['remote-store'] || j.remote || '')}</span>` : `<span>${PBS_KIND[j.kind] || esc(j.kind)}</span>`;
+  const jrun = j => (p.tasks || []).some(t => !t.endtime && (j.kind === 'gc' ? t.worker_type === 'garbage_collection' && t.worker_id === j.store : !!j.id && String(t.worker_id || '').includes(j.id)));
+  const jrow = j => { const st = j['last-run-state'] || '', ok = pbsOK(st), end = +j['last-run-endtime'];
+    return `<tr data-key="${esc(j.kind + (j.id || j.store))}"><td>${!st ? '<span class="pill ghost">–</span>' : ok ? `<span class="pill ok">${I('check')}OK</span>` : '<span class="pill bad">błąd</span>'}</td><td><b>${jname(j)}</b></td><td><span class="pill ghost" data-nt>${esc(j.store || '')}</span></td>
+      <td>${j.schedule ? schedHTML(j.schedule) : '<span class="mut">ręcznie</span>'}</td><td style="white-space:normal">${end ? whenHTML(end) : '<span class="mut">jeszcze nie było</span>'}${st && !ok ? ` <span class="bad" title="${esc(st)}">· ${pbsErr(st)}</span>` : ''}</td>
+      <td class="mut">${+j['next-run'] ? whenHTML(+j['next-run']) : ''}</td><td style="text-align:right;white-space:nowrap">${j['last-run-upid'] ? `<button class="btn sm" data-act="pbsLog" data-upid="${esc(j['last-run-upid'])}" data-t="${esc(PBS_KIND[j.kind] || '')}">Log</button>` : ''}
+        <button class="btn sm start" data-act="pbsRun" data-kind="${esc(j.kind)}" data-k="${esc(j.kind === 'gc' ? j.store : j.id || '')}" data-t="${esc(PBS_KIND[j.kind] || '')}" ${b.busy || jrun(j) ? 'disabled' : ''} title="${jrun(j) ? 'To zadanie właśnie trwa.' : 'Uruchom teraz'}">${I('play', 's')}Uruchom</button></td></tr>`; };
+  const left = s => { const d = +s['estimated-full-date'] ? Math.floor((s['estimated-full-date'] - now) / 86400) : null;
+    return d == null || d < 0 ? '<span class="mut">–</span>' : d > 730 ? '<span>ponad 2 lata</span>' : d > 60 ? `<span data-nt>${Math.round(d / 30)}</span> <span>mies.</span>` : `<span class="${d < 30 ? 'sec' : ''}"><span data-nt>${d}</span> <span>dni</span></span>`; };
+  const srow = s => `<tr data-key="s${esc(s.store)}"><td><b data-nt>${esc(s.store)}</b></td>${s.error ? `<td colspan="3" class="bad" data-nt>${esc(s.error)}</td>` : `<td>${+s.total ? bar(s.used / s.total) : ''}</td><td class="mono" data-nt>${+s.total ? `${tb(s.used)} / ${tb(s.total)}` : tb(+s.used || 0)}</td><td>${+s.total ? left(s) : '<span class="mut">bez limitu</span>'}</td>`}</tr>`;
+  const tname = t => { const id = String(t.worker_id || ''), what = t.worker_type === 'backup' ? id.replace(/^[^:]*:/, '') : id.split(':')[0];
+    return `<span>${PBS_TASK[t.worker_type] || `<span data-nt>${esc(t.worker_type || '?')}</span>`}</span>${what ? ` <span class="mut" style="font-weight:400" data-nt>· ${esc(what)}</span>` : ''}`; };
+  const trow = (t, i) => { const run = !t.endtime, ok = pbsOK(t.status), d = t.endtime - t.starttime;
+    return `<tr data-key="t${i}"><td>${run ? `<span class="pill acc">${spin}trwa</span>` : ok ? `<span class="pill ok">${I('check')}OK</span>` : `<span class="pill bad" title="${esc(t.status || '')}">błąd</span>`}</td><td><b>${tname(t)}</b></td><td>${whenHTML(+t.starttime)}</td><td class="mono" data-nt>${run ? '' : d < 90 ? Math.max(1, d) + ' s' : Math.round(d / 60) + ' min'}</td>
+      <td style="text-align:right">${t.upid ? `<button class="btn sm" data-act="pbsLog" data-upid="${esc(t.upid)}" data-t="${esc(PBS_TASK[t.worker_type] || '')}">Log</button>` : ''}</td></tr>`; };
+  return top(bad.length || cw || p.stale ? `<span class="pill sec"><span>wymagają uwagi:</span> <span data-nt>${bad.length + (cw ? 1 : 0) + (p.stale ? 1 : 0)}</span></span>` : `<span class="pill ok">${I('check')}serwer kopii w porządku</span>`) + `
+    ${bkWarnBox('pbs')}${b.err ? `<div class="banner badb">${esc(b.err)}</div>` : ''}${p.stale ? `<div class="banner badb" style="display:flex;align-items:center;gap:12px"><span style="flex:1;white-space:normal">Magazyn stracił połączenie z plikiem blokady (ESTALE), więc każda kopia kończy się błędem „connection reset”. Pomaga przeładowanie usługi kopii.</span><button class="btn sm" data-act="pbsReload" ${b.busy ? 'disabled' : ''}>${b.busy ? spin : I('rot', 's')}Przeładuj usługę kopii…</button></div>` : ''}${(p.missing || []).length ? '<div class="banner info">Ta wersja serwera kopii nie podała części danych – pokazuję to, co jest.</div>' : ''}
+    <section class="tiles pbstiles" aria-label="Podsumowanie">
+      <div class="card tile ${syncBad ? 'warn' : ''}"><div class="ti">${I('archive')}</div><div><div class="lab ${syncBad ? 'sec' : ''}">Synchronizacja</div><div class="v sm ${syncBad ? 'sec' : ''}">${!sync ? '<span class="mut" style="font-weight:400;font-size:14px">brak synchronizacji</span>' : !syncBad ? whenHTML(+sync['last-run-endtime']) : syncOk ? whenHTML(+syncOk.endtime) : '<span>nieudana</span>'}</div></div></div>
+      ${tile('shield', 'Weryfikacja', lastOf('verify'), 'brak zadania')}
+      ${tile('save', 'Zwalnianie miejsca', lastOf('gc'), 'brak zadania')}
+      <div class="card tile ${cw ? 'warn' : ''}"><div class="ti">${I('shield')}</div><div><div class="lab ${cw ? 'sec' : ''}">Certyfikat serwera</div><div class="v ${cw ? 'sec' : ''}">${days == null ? '–' : days < 0 ? '<span>wygasł</span>' : `<span data-nt>${days}</span> <small><span>dni</span> <span data-nt>· ${new Date(c.notafter * 1000).toLocaleDateString('pl-PL')}</span></small>`}</div></div></div>
+    </section>
+    <section class="card col pbscard"><div class="row"><div class="lab">Zadania serwera kopii</div>${isView() ? '' : '<span data-hint="here">Te same zadania co w panelu Proxmox Backup Server. Tam je zmienisz.</span>'}</div>
+      ${jobs.length ? `<table class="tbl pbsjobs"><thead><tr><th style="width:80px">Wynik</th><th>Zadanie</th><th>Magazyn</th><th>Harmonogram</th><th>Ostatnio</th><th>Następny</th><th></th></tr></thead><tbody>${jobs.map(jrow).join('')}</tbody></table>` : '<div class="mut" style="font-size:13px">Serwer kopii nie ma jeszcze żadnego zadania.</div>'}</section>
+    <div class="grid2 bkgrid pbsgrid"><section class="card col"><div class="lab">Magazyny</div>
+      <table class="tbl"><thead><tr><th>Magazyn</th><th style="width:26%">Zajęte</th><th></th><th>Wystarczy na</th></tr></thead><tbody>${(p.stores || []).map(srow).join('')}</tbody></table></section>
+      <section class="card col"><div class="lab">Ostatnie zadania</div>
+        ${(p.tasks || []).length ? `<table class="tbl"><thead><tr><th style="width:80px">Wynik</th><th>Co</th><th>Kiedy</th><th>Trwało</th><th></th></tr></thead><tbody>${p.tasks.slice(0, 14).map(trow).join('')}</tbody></table>` : '<div class="mut" style="font-size:13px">brak zadań</div>'}</section></div>`;
+}
+// log przebiegu kopii – na żywo, dopóki trwa
+function bkLogOpen(upid, title, pbs) {
+  const l = U.bkLog = { upid, title, pbs: !!pbs, lines: [], running: true, ok: null, err: '' };
+  const poll = () => { if (U.bkLog !== l) return; call(pbs ? 'pbsTask' : 'task', { upid }).then(r => {
+    const s = r.status || {};
+    l.lines = (r.log || []).map(x => x.t).filter(x => x != null && x !== 'no content');
+    l.running = s.status !== 'stopped'; l.ok = l.running ? null : /^OK/.test(s.exitstatus || ''); l.exit = s.exitstatus || ''; l.err = '';
+    if (!l.running) { if (pbs) pbsLoad(true); else bkLoad(true); }
+  }).catch(e => { l.err = e.message || String(e); l.running = false; }).finally(() => { if (U.bkLog === l) { render(); if (l.running) setTimeout(poll, 2000); } }); };
+  render(); poll();
+}
+function bkLogWin() {
+  const l = U.bkLog;
+  if (!l || !['kopie', 'maszyna'].includes(U.view)) return '';
+  return `<div class="modal-bg" data-key="bklog"><section class="modal optwin" role="dialog" aria-modal="true" aria-label="Log" style="width:min(1000px,100%)"><div class="row owhead"><h2><span>${l.pbs ? 'Log zadania' : 'Log kopii'}</span>${l.title ? ` <span class="mut" style="font-weight:400;font-size:14px">· <span ${l.pbs ? '' : 'data-nt'}>${esc(l.title)}</span></span>` : ''}</h2>
+      ${l.running ? `<span class="pill acc">${spin}trwa</span>` : l.ok ? `<span class="pill ok">${I('check')}OK</span>` : l.err ? '' : `<span class="pill bad" data-nt>${esc(l.exit || 'błąd')}</span>`}<div class="grow"></div><button class="btn sm ico" data-act="bkLogClose" aria-label="Zamknij" title="Zamknij">${I('x', 's')}</button></div>
+    <div class="owbody">${l.err ? `<div class="banner badb">${esc(l.err)}</div>` : ''}<div class="term box bklog" data-key="bklog${esc(l.upid)}" data-nt style="max-height:62vh;min-height:240px">${l.lines.map((x, i) => `<div class="ln${/^ERROR|error:|failed/i.test(x) ? ' c-bad' : /^WARN/i.test(x) ? ' c-warn' : ''}" data-key="${i}">${esc(x)}</div>`).join('') || `<div class="ln c-dim">${l.running ? 'czekam na pierwsze linie…' : 'pusto'}</div>`}</div></div></section></div>`;
+}
+// okno edycji zadania
+function bkOpen(id, addId) {
+  if (!id) { // nowe zadanie
+    const st = (U.bk.plan.storage || []), sto = (st.find(x => x.storage === (S.cfg.BackupSto || 'pbs')) || st[0] || {}).storage || '';
+    const f = { on: true, p: schedParse('02:00'), sel: 'pick', ids: [], storage: sto, mode: 'snapshot', compress: 'zstd', prune: { 'keep-daily': '7', 'keep-weekly': '4' } };
+    U.bkEd = { id: '', job: {}, f, orig: JSON.parse(JSON.stringify(f)), err: '' };
+    render(); return;
+  }
+  const j = ((U.bk && U.bk.plan && U.bk.plan.jobs) || []).find(x => x.id === id);
+  if (!j) return;
+  const sel = bkSel(j), f = { on: !!+j.enabled, p: schedParse(j.schedule), sel, ids: bkIds(sel === 'pick' ? j.vmid : j.exclude), storage: j.storage || '', mode: j.mode || 'snapshot', compress: j.compress || '0', prune: bkPrune(j['prune-backups']) };
+  U.bkEd = { id, job: j, f, orig: JSON.parse(JSON.stringify(f)), err: '' };
+  if (addId && sel === 'pick' && !f.ids.includes(addId)) f.ids.push(addId);
+  if (addId && sel === 'except') f.ids = f.ids.filter(x => x !== addId);
+  render();
+}
+// zmiany względem stanu z Proxmoxa: to, co pójdzie do zapisu, i opis dla człowieka
+function bkDiff() {
+  const e = U.bkEd, f = e.f, o = e.orig, job = { id: e.id }, lines = [];
+  const sch = schedBuild(f.p), osch = schedBuild(o.p);
+  if (!e.id) { // nowe zadanie: idzie komplet ustawień
+    const nm = f.ids.map(id => { const m = bkMach().find(x => +x.vmid === id); return esc(m ? m.name : id); }).join(', ');
+    Object.assign(job, { id: '', enabled: f.on, schedule: sch, sel: f.sel, vmids: f.sel === 'all' ? [] : f.ids, storage: f.storage, mode: f.mode, compress: f.compress, prune: Object.assign({}, f.prune) });
+    lines.push(`<span>kiedy:</span> ${schedHTML(sch)}`, `<span>maszyny:</span> <span>${{ pick: 'wybrane', all: 'wszystkie', except: 'wszystkie poza wskazanymi' }[f.sel]}</span>${f.sel !== 'all' ? ` <span data-nt>(${nm})</span>` : ''}`,
+      `<span>magazyn:</span> <span data-nt>${esc(f.storage)}</span>`, `<span>ile trzymać:</span> ${bkKeepHTML(Object.entries(f.prune).filter(([, v]) => v && v !== '0').map(([k, v]) => k + '=' + v).join(','))}`);
+    let bad = '';
+    if (f.p.mode === 'raw' ? !f.p.raw.trim() : !hm(f.p.time) || ((f.p.mode === 'days' || f.p.mode === 'nth') && !f.p.days.length) || (f.p.mode === 'month' && !f.p.doms.length) || (f.p.mode === 'nth' && !f.p.weeks.length)) bad = 'Podaj godzinę i dni.';
+    else if (f.sel !== 'all' && !f.ids.length) bad = f.sel === 'pick' ? 'Wybierz co najmniej jedną maszynę.' : 'Wybierz maszyny do pominięcia albo „Wszystkie”.';
+    else if (!f.storage) bad = 'Wybierz magazyn.';
+    return { job, lines, bad };
+  }
+  if (f.on !== o.on) { job.enabled = f.on; lines.push(f.on ? '<span>zadanie włączone</span>' : '<span>zadanie wyłączone</span>'); }
+  if (sch !== osch) { job.schedule = sch; lines.push(`<span>kiedy:</span> ${schedHTML(osch)} → ${schedHTML(sch)}`); }
+  const ids = a => a.slice().sort((x, y) => x - y).join(',');
+  if (f.sel !== 'pool' && (f.sel !== o.sel || (f.sel !== 'all' && ids(f.ids) !== ids(o.ids)))) {
+    job.sel = f.sel; job.vmids = f.sel === 'all' ? [] : f.ids;
+    const add = f.ids.filter(x => !o.ids.includes(x)), del = o.ids.filter(x => !f.ids.includes(x)), nm = l => l.map(id => { const m = bkMach().find(x => +x.vmid === id); return esc(m ? m.name : id); }).join(', ');
+    if (f.sel !== o.sel) lines.push(`<span>maszyny:</span> <span>${{ pick: 'wybrane', all: 'wszystkie', except: 'wszystkie poza wskazanymi' }[f.sel]}</span>${f.sel !== 'all' ? ` <span data-nt>(${nm(f.ids)})</span>` : ''}`);
+    else { if (add.length) lines.push(`<span>${f.sel === 'pick' ? 'dochodzi:' : 'pomijane dodatkowo:'}</span> <span data-nt>${nm(add)}</span>`); if (del.length) lines.push(`<span>${f.sel === 'pick' ? 'odchodzi:' : 'znów w kopii:'}</span> <span data-nt>${nm(del)}</span>`); }
+  }
+  for (const [k, lab] of [['storage', 'magazyn:'], ['mode', 'tryb:'], ['compress', 'kompresja:']]) if (f[k] !== o[k]) { job[k] = f[k]; lines.push(`<span>${lab}</span> <span data-nt>${esc(o[k])} → ${esc(f[k])}</span>`); }
+  const pr = x => BK_KEEP.map(([k]) => (x[k] || '').trim().replace(/^0+$/, '')).join('|') + '|' + (x['keep-all'] || '');
+  if (pr(f.prune) !== pr(o.prune)) { job.prune = Object.assign({}, f.prune); lines.push(`<span>ile trzymać:</span> ${bkKeepHTML(Object.entries(o.prune).map(([k, v]) => k + '=' + v).join(','))} → ${bkKeepHTML(Object.entries(f.prune).filter(([, v]) => v && v !== '0').map(([k, v]) => k + '=' + v).join(','))}`); }
+  let bad = '';
+  if (job.schedule !== undefined && (f.p.mode === 'raw' ? !f.p.raw.trim() : !hm(f.p.time) || ((f.p.mode === 'days' || f.p.mode === 'nth') && !f.p.days.length) || (f.p.mode === 'month' && !f.p.doms.length) || (f.p.mode === 'nth' && !f.p.weeks.length))) bad = 'Podaj godzinę i dni.';
+  if (job.sel && job.sel !== 'all' && !f.ids.length) bad = f.sel === 'pick' ? 'Wybierz co najmniej jedną maszynę.' : 'Wybierz maszyny do pominięcia albo „Wszystkie”.';
+  return { job, lines, bad };
+}
+function bkWin() {
+  const e = U.bkEd;
+  if (!e || U.view !== 'kopie') return '';
+  const f = e.f, d = bkDiff(), p = f.p, ms = bkMach(), stos = (U.bk.plan.storage || []);
+  const seg = (k, v, t) => `<button class="${(k === 'mode' ? p.mode : f.sel) === v ? 'on' : ''}" data-act="bkSeg" data-k="${k}" data-v="${v}">${t}</button>`;
+  const nxt = schedNext(p, 2), grp = (ic, col, title, body, hint) => `<div class="ctgrp"><div class="row" style="gap:8px"><span class="tico sm" style="--tc:${col}">${I(ic, 's')}</span><b>${title}</b>${hint ? `<span data-hint="here">${hint}</span>` : ''}</div>${body}</div>`;
+  const opt = (cur, l) => l.map(([v, t]) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${t}</option>`).join('');
+  const body = `<div class="ctgrid bked">
+    ${grp('play', '#6FA8E8', 'Kiedy', `<div class="seg" style="align-self:flex-start;flex-wrap:wrap">${seg('mode', 'daily', 'Codziennie')}${seg('mode', 'days', 'Wybrane dni')}${seg('mode', 'month', 'Dni miesiąca')}${seg('mode', 'nth', 'Tygodnie miesiąca')}${seg('mode', 'raw', 'Własny zapis')}</div>
+      ${p.mode === 'raw' ? `<div class="field"><label for="bk-raw">Zapis jak w Proxmoxie</label><input id="bk-raw" class="inp mono" data-act="bkf" data-k="raw" value="${esc(p.raw)}" placeholder="mon..fri 02:30" autocomplete="off" spellcheck="false"><small>np. 01:30 · sun 03:30 · mon..fri 02:00 · *-*-01 04:00</small></div>`
+      : `${p.mode === 'nth' ? `<div class="row" style="gap:8px"><span style="font-size:13.5px">który</span><div class="chips">${[0, 1, 2, 3, 4].map(w => `<button class="pill ${p.weeks.includes(w) ? 'acc' : 'ghost'} big" data-act="bkWeek" data-v="${w}" data-nt>${w + 1}.</button>`).join('')}</div><span data-hint="here">1. to dni 1–7 miesiąca, 2. to 8–14 i tak dalej. Piąty zdarza się tylko w niektórych miesiącach.</span></div>` : ''}
+      ${p.mode === 'days' || p.mode === 'nth' ? `<div class="chips">${DOWPL.map((n, i) => `<button class="pill ${p.days.includes(i) ? 'acc' : 'ghost'} big" data-act="bkDay" data-v="${i}">${n}</button>`).join('')}</div>` : ''}
+      <div class="row" style="gap:10px">${p.mode === 'month' ? `<label for="bk-dom" style="font-size:13.5px">dnia</label><input id="bk-dom" class="inp mono" data-act="bkf" data-k="dom" value="${esc(p.domTxt != null ? p.domTxt : p.doms.join(', '))}" placeholder="1, 15" autocomplete="off" style="width:120px">` : ''}<label for="bk-time" style="font-size:13.5px">o godzinie</label><input id="bk-time" class="inp mono" data-act="bkf" data-k="time" value="${esc(p.time)}" placeholder="GG:MM" inputmode="numeric" maxlength="5" autocomplete="off" style="width:84px;text-align:center" aria-label="Godzina (GG:MM)">
+        ${nxt.length ? `<span class="mut" style="font-size:12.5px"><span>następne:</span> ${nxt.map(x => whenHTML(x / 1000)).join(', ')}</span>` : ''}</div>
+      `}`)}
+    ${grp('box', '#7AD8A6', 'Co', f.sel === 'pool' ? `<div class="mut" style="font-size:13px"><span>Zadanie obejmuje pulę</span> <b data-nt>${esc(e.job.pool)}</b> – <span>skład puli zmienisz w Proxmoxie.</span></div>`
+      : `<div class="seg" style="align-self:flex-start;flex-wrap:wrap">${seg('sel', 'pick', 'Wybrane maszyny')}${seg('sel', 'all', 'Wszystkie')}${seg('sel', 'except', 'Wszystkie poza…')}</div>
+      ${f.sel === 'all' ? '' : `<div class="chips">${ms.map(m => { const on = f.ids.includes(+m.vmid); return `<button class="pill ${on ? (f.sel === 'except' ? 'bad' : 'acc') : 'ghost'} big" data-act="bkM" data-id="${m.vmid}">${on ? I(f.sel === 'except' ? 'x' : 'check') : ''}<span class="mono" style="font-size:10.5px;opacity:.8">${m.type === 'qemu' ? 'VM' : 'CT'} ${m.vmid}</span><span data-nt>${esc(m.name || '')}</span></button>`; }).join('')}</div>`}`)}
+    ${grp('archive', '#E08B5E', 'Dokąd i jak', `<div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div class="field"><label for="bk-storage">Magazyn</label><select id="bk-storage" class="inp" data-act="bkf" data-k="storage" data-nt>${opt(f.storage, (stos.some(s => s.storage === f.storage) ? stos : stos.concat([{ storage: f.storage }])).map(s => [s.storage, esc(s.storage) + (+s.total ? ` · ${tb(s.total - s.used)}` : '')]))}</select></div>
+      <div class="field"><label for="bk-mode">Tryb</label><select id="bk-mode" class="inp" data-act="bkf" data-k="mode">${opt(f.mode, [['snapshot', 'migawka (bez przerwy)'], ['suspend', 'wstrzymanie'], ['stop', 'zatrzymanie maszyny']])}</select></div>
+      <div class="field"><label for="bk-compress">Kompresja</label><select id="bk-compress" class="inp" data-act="bkf" data-k="compress">${opt(f.compress, [['zstd', 'zstd'], ['lzo', 'lzo'], ['gzip', 'gzip'], ['0', 'brak']])}</select><small>Proxmox Backup Server kompresuje sam – tam to ustawienie nic nie zmienia.</small></div></div>`)}
+    ${grp('save', '#B58CE0', 'Ile trzymać', f.prune['keep-all'] ? '<div class="mut" style="font-size:13px">Zadanie trzyma wszystkie kopie (keep-all) – zmienisz to w Proxmoxie.</div>'
+      : `<div class="form" style="grid-template-columns:repeat(4,minmax(0,1fr))">${[['keep-last', 'Ostatnich'], ['keep-daily', 'Dziennych'], ['keep-weekly', 'Tygodniowych'], ['keep-monthly', 'Miesięcznych']].map(([k, l]) => `<div class="field"><label for="bk-${k}">${l}</label><input id="bk-${k}" class="inp mono" data-act="bkf" data-k="${k}" value="${esc(f.prune[k] || '')}" placeholder="–" inputmode="numeric" autocomplete="off"></div>`).join('')}</div>`, 'Puste pole = ta reguła nie działa. Starsze kopie Proxmox usuwa po udanym przebiegu zadania.')}
+  </div>`;
+  const foot = `${e.err ? `<div class="banner badb">${esc(e.err)}</div>` : ''}<div class="row owfoot"><label class="switch"><input type="checkbox" data-act="bkOn" ${f.on ? 'checked' : ''}> włączone</label>
+    <span class="${d.bad ? 'sec' : 'mut'}" style="font-size:12.5px;white-space:normal">${d.bad || (!e.id ? '' : d.lines.length ? '<span>Zmienionych ustawień:</span> <span data-nt>' + d.lines.length + '</span>' : 'Bez zmian.')}</span><div class="grow"></div>
+    ${e.id ? `<button class="btn danger" data-act="bkDel" ${e.busy ? 'disabled' : ''}>${I('trash')}Usuń zadanie…</button><button class="btn" data-act="bkReset" ${d.lines.length ? '' : 'disabled'}>Cofnij zmiany</button>` : ''}<button class="btn go" data-act="bkSave" ${d.lines.length && !d.bad && !e.busy ? '' : 'disabled'}>${e.busy ? spin : I('check')}${e.id ? 'Zapisz zmiany…' : 'Utwórz zadanie…'}</button></div>`;
+  return `<div class="modal-bg" data-key="bkopts"><section class="modal optwin ctopts" role="dialog" aria-modal="true" aria-label="Zadanie kopii" style="width:min(900px,100%)"><div class="row owhead"><h2>${e.id ? `<span>Zadanie kopii</span> <span class="mut" style="font-weight:400;font-size:14px">· ${schedHTML(schedBuild(e.orig.p))}</span>` : '<span>Nowe zadanie kopii</span>'}</h2><div class="grow"></div>${(() => { const u = /^https:\/\/[^/]+/.exec(S.cfg.PveAPI || S.apiURL || ''); return u && !isView() ? `<a class="btn sm pvelink" href="${esc(u[0])}/" target="_blank" rel="noopener">Otwórz w Proxmoxie</a>` : ''; })()}<button class="btn sm ico" data-act="bkClose" aria-label="Zamknij" title="Zamknij">${I('x', 's')}</button></div>
+    <div class="owbody">${body}</div>${foot}</section></div>`;
+}
+function bkSaveNow() {
+  const e = U.bkEd, d = bkDiff();
+  U.modal = null; e.busy = true; e.err = ''; render();
+  rawCall(e.id ? 'backupSave' : 'backupCreate', { job: d.job }).then(() => { U.bkEd = null; toast(e.id ? 'Zadanie zapisane ✓' : 'Zadanie utworzone ✓', true); bkLoad(true); }).catch(x => { e.busy = false; e.err = x.message || String(x); render(); });
+}
+function bkQuick(method, args, msg) {
+  const b = U.bk; b.busy = true; render();
+  return rawCall(method, args).then(r => { toast((r && r.note) || msg, true); return r; }).catch(e => { toast(e.message || String(e)); }).finally(() => { b.busy = false; bkLoad(true); });
+}
+
 // maszyna U.spT ↔ Internet: w Sieci i w oknie na karcie maszyny
 function inetCard(name, pick) {
   const run = S.speed && S.speed.running, mine = run === U.spT;
@@ -3028,6 +3630,25 @@ function inetCard(name, pick) {
     note: (() => { const x = lv || h[0] || {}; return x.ookla ? (x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">wynik na speedtest.net</a>` : '') : [x.curld && !(x.up && x.down) ? `<span class="sec">curl pobieranie: ${esc(x.curld)}${x.curlu ? ` · wysyłanie: ${esc(x.curlu)}` : ''}</span>` : '', x.probe && !(x.up && x.down) ? `<span class="sec">próby źródeł: ${esc(x.probe)}</span>` : ''].filter(Boolean).join(' · '); })(),
     pick });
 }
+// opóźnienie łącza: ping z hosta co minutę, zbiera serwer
+function wanLoad(force) {
+  const w = U.wan = U.wan || { r: 'day', d: {} }, r = w.r;
+  if (w.busy === r || (!force && w.at && w.atR === r && Date.now() - w.at < 60000)) return;
+  w.busy = r;
+  call('wanGet', { range: r }).then(d => { w.d[r] = d; w.err = ''; }).catch(e => { w.err = e.message || String(e); }).finally(() => { if (w.busy === r) w.busy = ''; w.at = Date.now(); w.atR = r; if (U.view === 'siec') render(); });
+}
+function wanCard() {
+  if (!S.cfg.Pve) return '';
+  const w = U.wan = U.wan || { r: 'day', d: {} }, d = w.d[w.r];
+  setTimeout(wanLoad, 0);
+  const ms = v => (v && v < 10 ? v.toFixed(1) : Math.round(v)) + ' ms', out = (d && d.out) || [], lo = out[out.length - 1];
+  const val = (l, v, c = '') => `<span class="mut">${l} <b class="mono ${c}" data-nt>${v}</b></span>`;
+  const sum = out.reduce((a, x) => a + x.to - x.from, 0);
+  return `<section class="card col wancard"><div class="row"><b style="font-size:15px">Opóźnienie łącza</b><span data-hint="here">Ping z hosta Proxmox do Internetu, co minutę. Historia obejmuje tydzień.</span><div class="grow"></div><div class="seg" style="margin:0">${RANGES.slice(0, 3).map(([v, t]) => `<button class="${w.r === v ? 'on' : ''}" data-act="wanRange" data-v="${v}">${t}</button>`).join('')}</div></div>
+    ${w.err ? `<div class="banner badb">${esc(w.err)}</div>` : ''}
+    ${!d ? `<div class="mut" style="padding:30px 0;text-align:center">${spin}</div>` : d.avg.length < 2 ? '<div class="mut" style="font-size:13px;padding:30px 0;text-align:center">Zbieram pierwsze pomiary – wykres pojawi się za kilka minut.</div>' : `<div class="row" style="gap:6px 20px;font-size:13px">${d.now != null ? (d.now < 0 ? '<span class="bad"><b>Internet nie odpowiada</b></span>' : val('teraz', ms(d.now), d.now >= 50 ? 'sec' : '')) : ''}${d.mean != null ? val('średnio', ms(d.mean)) + val('najwięcej', ms(d.peak)) : ''}${lo ? `<span class="bad"><span>bez Internetu:</span> <b class="mono" data-nt>${out.length}×, ${dur(sum).replace(/ 0 s$/, '')}</b></span><span class="mut"><span>ostatnio</span> ${whenHTML(lo.from)}</span>` : '<span class="ok">bez przerw</span>'}</div>
+    ${lineChart((d.max ? [{ name: 'najwięcej', cls: 'io', vals: d.max }] : []).concat([{ name: 'średnio', cls: 'net', vals: d.avg }]), ms, 0, w.r, { wide: true, bad: out.map(x => [x.from, x.to]) })}`}</section>`;
+}
 function viewSiec() {
   const ts = konsolaTargets().filter(x => !x.off);
   if (!U.spT || !ts.some(x => x.t === U.spT)) U.spT = ts.length ? ts[0].t : '';
@@ -3041,7 +3662,7 @@ function viewSiec() {
     busy: lw.busy, stop: 'lanStop', phase: lw.phase, live: lw.cur != null ? `teraz ${mbit(lw.cur)} Mbit/s` : '', act: 'lanRun', dl: 'komputer → Baldur', ul: 'Baldur → komputer',
     how: 'prosto do Baldura, z pominięciem reverse proxy', empty: 'przeglądarka może zapytać o dostęp do sieci lokalnej' }).replace('</section>', U.lanErr ? `<div class="banner badb">${esc(U.lanErr)}</div></section>` : '</section>') : '';
   return `<div class="top"><h1>Sieć</h1></div>
-    <div class="spgrid">${lan}${inet}</div>`;
+    ${wanCard()}<div class="spgrid">${lan}${inet}</div>`;
 }
 // okno pomiaru na karcie maszyny: otwiera się i od razu mierzy; zamknięcie nie przerywa pomiaru
 function speedWin() {

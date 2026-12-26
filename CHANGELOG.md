@@ -1,5 +1,56 @@
 # Changelog
 
+## 4.7.4 · 2026-12-26
+- Machine tags in the Proxmox colors, visible right away in Monitoring and in the machine page header.
+- Backups: clicking a machine expands the list of its backups, with verifying and deleting.
+- Machine page: verifying and deleting backups and deleting snapshots are now icons (deleting in red); shorter "verified" and "protected" marks.
+- Network: Internet latency chart (hour, day, week) with outages marked. The host pings once a minute.
+- New container from a recipe: ntfy, Paperless-ngx, Forgejo, Healthchecks, changedetection.io or just Docker. Baldur creates the container, installs the service, checks that it responds and shows the address with the password. The commands can be viewed before starting.
+- The ntfy recipe can set up the Baldur notification channel right away (a separate account that can only send).
+- Backups: a list of the items behind the counter in the menu, with a "Seen" button; backup server schedules described in words.
+- Machine page: "Verify" next to each backup checks it on the backup server.
+- Container options: address, gateway and bridge for further network interfaces too (net1 and up), with a warning when more than one interface has a gateway.
+- Terminal: the right button on a selection copies and clears it, and pastes only when nothing is selected.
+- Backup server: when a datastore on a network share loses its lock file (ESTALE) and every backup ends with “connection reset”, Baldur says so plainly, counts it among the things that need attention and in notifications, and offers a “Reload the backup service” button.
+- The backup window in full screen is no longer cut off on the left and right in the compact layout.
+- Machine card: every backup has a “Delete” button with a confirmation (date and size). Backups marked as protected in Proxmox cannot be deleted.
+- Terminal: a mouse selection goes straight to the clipboard, the right button pastes when nothing is selected, and the header has a “Copy” button (the selection or the whole terminal).
+- Host card: the “Backup jobs” table shows the schedule in plain language, machine names instead of numbers and a readable retention (previously “[object Object]”).
+- Machine card: when Proxmox does not allow a snapshot of the machine, Baldur says so right away instead of showing a button that ends in an error.
+- Backups → Backup server: every job has a “Start” button. Verification, sync, removal of old backups and freeing space can be run on demand, and the log opens right away.
+- Quayside: houses are about a third smaller, so they no longer stand crammed together on Full HD and 2K screens.
+- Themes: there are now as many light ones as dark ones. Latte, Nord Light, Forest Light (greenish) and Tokyo Light (dimmed, for overcast days) were added, and the yellow Gruvbox Light is gone. Whoever used it goes back to the Baldur light theme.
+- Quayside: on very wide screens the line from the pole no longer ends in mid-air; it runs along further poles to the edge.
+- Monitoring: layout buttons in the order Tiles, 4×, 3×, 2×, Rows.
+- Monitoring, Rows layout: when a machine lacks a chart (e.g. the disk of a virtual machine), the others share its space.
+- Backups: a new “Backup server” tab with the state of Proxmox Backup Server: sync, verification, removal of old backups, freeing space, datastores with a space forecast, recent tasks with logs and the certificate expiry date. Over the same SSH as updates.
+- Backups: a running backup has the same progress window as an update: machines one by one, live output, collapsing to a one-line bar and full screen. The window also appears for a backup started by Proxmox on schedule.
+- Backups: a running backup can be stopped (after confirmation), and “Run now” and “Back up” wait until it finishes.
+- Backups: jobs can be created and deleted. Deleting a job does not touch the backups it has already made.
+- Notifications: a failed backup, a machine in no job, a failed backup server job, an expiring certificate or the backup server running out of space. Baldur checks this every half hour, reports the same thing once and reminds after three days. The switch is in Settings.
+- “Backups” in the menu has a counter of things that need attention.
+- Backups: a run of a machine that no longer exists is marked “deleted”, and a stopped backup does not count as an error.
+- A read-only account no longer sees service addresses (domains), only their number and state. It sees the “Backup server” tab without logs and error details.
+- Backups: “Run now” also works with a token without the Datastore.Allocate right on the storage. The backup then starts without removing old backups, and Baldur says so.
+- Backups: the Proxmox schedule reads like plain language, e.g. “1., 3. Tuesday of the month 07:05” instead of “tue *-*-1..7,15..21 07:05:00”. Editing gained “Days of the month” and “Weeks of the month”.
+- New Backups screen: backup jobs from Proxmox, the last backup of every machine and recent runs. It warns when a backup is overdue or a machine is in no job.
+- Backups: recent runs have column headers and a Log button, live for a running backup.
+- Backups: “overdue” follows the machine's schedule (a fortnightly job is not flagged after 36 h), and an unfinished backup does not count as the last one.
+- A backup job can be edited (when, which machines, storage, how many to keep), enabled, disabled and run on demand.
+- Dashboard: an expanded row shows the container's Proxmox tags, and the “Last apt” header sits above its column.
+- Job in full screen: the current step pill is above the machine list and no longer shifts the screen.
+- The check progress bar no longer jumps to 100% and back, and has the same colour in the small window and in full screen.
+- Hints are tucked into (i) icons: a bubble on hover, on a phone on tap. Warnings and status stay visible.
+- Tools: the dry run and run buttons are in the header of the Machines card.
+- The new container form opens several times faster: Baldur asks Proxmox for everything at once instead of one by one.
+- Network: opening “Previous” in one card no longer stretches the other one.
+- The black frame no longer stays on a menu item or on “Previous” after a mouse click. It appears only when moving with the Tab key.
+- Logs fill the whole window height: the list and the log text scroll separately, and the log header with its filters stays in place.
+- Logs: the list is grouped by day, every other row is darker, and all entries now have a translated name.
+- About: both cards have the same width and are centred.
+- Theme switch in the menu: Light first, then Dark.
+- Footer at the bottom of the screens and on the sign-in page.
+
 ## 4.4.0 · 2026-12-25
 - Read-only accounts: Settings → Access → Read-only accounts. They see the dashboard with the quay, monitoring with charts, the package list, the history and the speed test results.
 - Such an account cannot run or change anything, and does not see logs, keys or SSH addresses. The server enforces this, not just the page.
