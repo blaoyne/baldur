@@ -16,7 +16,9 @@ i inne maszyny z Debianem albo Ubuntu. Baldur łączy się po SSH i nie instaluj
   i restart Baldura, a nie ruszy, gdyby miała usunąć `proxmox-ve` albo `proxmox-backup-server`
 - **Usługi:** sprawdza Twoje adresy przed aktualizacją i po niej, ostrzega o kończących się certyfikatach
 - **Podgląd:** zużycie na żywo, historia z API Proxmoxa, migawki, backupy, opcje kontenerów i hosta
-- **Narzędzia:** sprzątanie, naprawa apt, dziennik, Oh My Zsh, terminal, mapa dysku, testy prędkości, kreator kontenera
+- **Narzędzia:** sprzątanie, odzyskiwanie miejsca, naprawa apt, dziennik, Oh My Zsh, terminal, mapa dysku, testy prędkości, kreator kontenera
+- **Okno serwisowe:** samodzielne aktualizacje wybranych kontenerów i hostów, z raportem
+- **Obrazy Dockera:** informacja, że pod tym samym znacznikiem jest nowszy obraz
 - **Powiadomienia:** Home Assistant, ntfy, Pushover
 - **Języki:** polski, angielski, niemiecki, hiszpański. Działa na telefonie
 

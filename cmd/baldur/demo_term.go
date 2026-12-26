@@ -138,6 +138,33 @@ func (f *fakeShell) answer(cmd string) string {
 // demoDisk – odpowiedzi na polecenia mapy dysku
 func demoDisk(cmd string) ([]string, bool) {
 	switch {
+	case strings.Contains(cmd, "thinpool"):
+		return strings.Split(`##lvs
+pve|data|twi-aotz--|1508942807040|37.91|1.42|
+pve|vm-102-disk-0|Vwi-aotz--|536870912000|41.20||data
+pve|vm-111-disk-0|Vwi-aotz--|214748364800|38.10||data
+pve|vm-109-disk-0|Vwi-aotz--|34359738368|61.00||data
+pve|vm-109-disk-1|Vwi-aotz--|268435456000|28.40||data
+pve|vm-112-disk-0|Vwi-aotz--|107374182400|11.90||data
+pve|vm-119-disk-0|Vwi-aotz--|42949672960|12.40||data
+pve|vm-107-disk-0|Vwi-aotz--|107374182400|30.80||data
+pve|vm-1001-disk-0|Vwi-aotz--|34359738368|72.50||data
+pve|vm-1001-disk-1|Vwi-aotz--|4194304|3.10||data
+pve|vm-115-disk-0|Vwi---tz--|8589934592|44.00||data
+pve|snap_vm-102-disk-0_przedValhalla|Vri---tz-k|536870912000|39.80||data
+pve|root|-wi-ao----|269427478528||||
+##sto
+local-lvm|thinpool|data
+local-lvm|vgname|pve
+##vm
+/etc/pve/lxc/102.conf|docker
+/etc/pve/lxc/107.conf|proxy
+/etc/pve/lxc/109.conf|git
+/etc/pve/lxc/111.conf|web
+/etc/pve/lxc/112.conf|tools
+/etc/pve/lxc/119.conf|panel
+/etc/pve/qemu-server/1001.conf|homeassistant
+##end`, "\n"), true
 	case strings.Contains(cmd, "df -B1"):
 		return []string{
 			"/dev/mapper/pve-vm--102--disk--0 34359738368 15032385536 17448304640 /",

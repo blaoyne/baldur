@@ -20,7 +20,9 @@ and other Debian or Ubuntu machines. Baldur connects over SSH and installs no ag
   and a restart of Baldur, and it refuses to run if it would remove `proxmox-ve` or `proxmox-backup-server`
 - **Services:** checks your addresses before and after updates, warns about expiring certificates
 - **Monitoring:** live usage, history from the Proxmox API, snapshots, backups, container and host options
-- **Tools:** cleanup, apt repair, journal, Oh My Zsh, web terminal, disk map, speed tests, new container wizard
+- **Tools:** cleanup, reclaiming disk space, apt repair, journal, Oh My Zsh, web terminal, disk map, speed tests, new container wizard
+- **Service window:** unattended updates of selected containers and hosts, with a report
+- **Docker images:** tells you when a newer image exists under the same tag
 - **Notifications:** Home Assistant, ntfy, Pushover
 - **Languages:** English, German, Spanish, Polish. Works on a phone
 

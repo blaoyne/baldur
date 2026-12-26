@@ -484,7 +484,115 @@ druga karta: wybierz most ¦ second card: choose a bridge ¦ zweite Karte: Bridg
 dowolnie ¦ any ¦ beliebig ¦ cualquiera
 powiadomienia ¦ notifications ¦ Benachrichtigungen ¦ notificaciones
 Zweryfikuj niesprawdzone ({#0}) ¦ Verify unverified ({0}) ¦ Ungeprüfte prüfen ({0}) ¦ Verificar las no verificadas ({0})
-Pokazuje jeden wspólny przebieg wszystkich maszyn zamiast wybranej ¦ Shows one combined output of all machines instead of the selected one ¦ Zeigt eine gemeinsame Ausgabe aller Maschinen statt der ausgewählten ¦ Muestra una salida común de todas las máquinas en lugar de la elegida
 Ukrywa zwykłe linie; zostają kroki, błędy i ostrzeżenia ¦ Hides ordinary lines; steps, errors and warnings remain ¦ Blendet normale Zeilen aus; Schritte, Fehler und Warnungen bleiben ¦ Oculta las líneas normales; quedan pasos, errores y avisos
 Trzyma widok na ostatniej linii; przewinięcie w górę to wstrzymuje, zjazd na dół wznawia ¦ Keeps the view on the last line; scrolling up pauses it, scrolling to the bottom resumes ¦ Hält die Ansicht auf der letzten Zeile; Hochscrollen pausiert, ganz nach unten setzt fort ¦ Mantiene la vista en la última línea; subir lo pausa, bajar al final lo reanuda
 bez błędów i ostrzeżeń ¦ no errors or warnings ¦ keine Fehler oder Warnungen ¦ sin errores ni avisos
+Skrót ¦ Summary ¦ Kurzfassung ¦ Resumen
+Skrót zadania ¦ Job summary ¦ Kurzfassung der Aufgabe ¦ Resumen de la tarea
+Kroki, ostrzeżenia i sprawdzenie adresów całego zadania, bez linii apt. Wyłączone: pełny przebieg wybranej maszyny ¦ Steps, warnings and the address check of the whole job, without apt lines. Off: full output of the selected machine ¦ Schritte, Warnungen und Adressprüfung der ganzen Aufgabe, ohne apt-Zeilen. Aus: vollständige Ausgabe der gewählten Maschine ¦ Pasos, avisos y comprobación de direcciones de toda la tarea, sin líneas de apt. Desactivado: salida completa de la máquina elegida
+Okno serwisowe ¦ Service window ¦ Wartungsfenster ¦ Ventana de mantenimiento
+Okno serwisowe… ¦ Service window… ¦ Wartungsfenster… ¦ Ventana de mantenimiento…
+Okno serwisowe: sprawdzanie ¦ Service window: checking ¦ Wartungsfenster: Prüfung ¦ Ventana de mantenimiento: comprobación
+okno serwisowe: ¦ service window: ¦ Wartungsfenster: ¦ ventana de mantenimiento:
+okno serwisowe trwa ¦ service window running ¦ Wartungsfenster läuft ¦ ventana de mantenimiento en curso
+Ustawienia i ostatni raport okna serwisowego ¦ Settings and last report of the service window ¦ Einstellungen und letzter Bericht des Wartungsfensters ¦ Ajustes y último informe de la ventana de mantenimiento
+Granice ¦ Limits ¦ Grenzen ¦ Límites
+Nie zaczynaj po ¦ Do not start after ¦ Nicht mehr beginnen nach ¦ No empezar después de
+Raport o ¦ Report at ¦ Bericht um ¦ Informe a las
+Po tej godzinie nie zacznie się kolejna maszyna; ta w toku zostanie dokończona. Gdy trwa kopia zapasowa, Baldur czeka na jej koniec. ¦ After this time no further machine is started; the one in progress is finished. While a backup is running, Baldur waits for it to end. ¦ Nach dieser Uhrzeit wird keine weitere Maschine begonnen; die laufende wird fertig. Läuft ein Backup, wartet Baldur auf dessen Ende. ¦ Después de esta hora no se empieza otra máquina; la que está en curso se termina. Si hay una copia en marcha, Baldur espera a que acabe.
+nieobecne: ¦ missing: ¦ nicht vorhanden: ¦ ausentes:
+Usuń z listy maszyny, których już nie ma ¦ Remove machines that no longer exist from the list ¦ Nicht mehr vorhandene Maschinen aus der Liste entfernen ¦ Quitar de la lista las máquinas que ya no existen
+Hosta Proxmox VE i serwera kopii Baldur nie aktualizuje sam i niczego nie restartuje. Pomija maszyny, na których aktualizacja usunęłaby pakiety. Nowe kontenery trzeba tu dodać. ¦ Baldur never updates the Proxmox VE host or the backup server on its own and never restarts anything. It skips machines where the update would remove packages. New containers have to be added here. ¦ Den Proxmox-VE-Host und den Backup-Server aktualisiert Baldur nie selbst, und er startet nichts neu. Maschinen, auf denen das Update Pakete entfernen würde, werden übersprungen. Neue Container müssen hier hinzugefügt werden. ¦ Baldur nunca actualiza por su cuenta el host Proxmox VE ni el servidor de copias y no reinicia nada. Omite las máquinas en las que la actualización eliminaría paquetes. Los contenedores nuevos hay que añadirlos aquí.
+Ostatni raport ¦ Last report ¦ Letzter Bericht ¦ Último informe
+Wybierz przynajmniej jedną maszynę. ¦ Select at least one machine. ¦ Mindestens eine Maschine auswählen. ¦ Elige al menos una máquina.
+okno serwisowe: wybierz przynajmniej jedną maszynę ¦ service window: select at least one machine ¦ Wartungsfenster: mindestens eine Maschine auswählen ¦ ventana de mantenimiento: elige al menos una máquina
+godziny okna serwisowego mają wyglądać tak: 05:00 ¦ service window times must look like this: 05:00 ¦ Uhrzeiten des Wartungsfensters müssen so aussehen: 05:00 ¦ las horas de la ventana de mantenimiento deben tener este formato: 05:00
+okno serwisowe nie obejmuje hosta Proxmox VE ani serwera kopii ¦ the service window does not cover the Proxmox VE host or the backup server ¦ das Wartungsfenster umfasst weder den Proxmox-VE-Host noch den Backup-Server ¦ la ventana de mantenimiento no incluye el host Proxmox VE ni el servidor de copias
+Sprawdza i aktualizuje wybrane maszyny teraz; raport przyjdzie zaraz po zakończeniu ¦ Checks and updates the selected machines now; the report arrives right after it finishes ¦ Prüft und aktualisiert die gewählten Maschinen jetzt; der Bericht kommt direkt nach dem Ende ¦ Comprueba y actualiza ahora las máquinas elegidas; el informe llega al terminar
+Okno serwisowe zapisane ✓ ¦ Service window saved ✓ ¦ Wartungsfenster gespeichert ✓ ¦ Ventana de mantenimiento guardada ✓
+Okno serwisowe wyłączone ✓ ¦ Service window turned off ✓ ¦ Wartungsfenster ausgeschaltet ✓ ¦ Ventana de mantenimiento desactivada ✓
+Nocne aktualizacje wybranych kontenerów i hostów, z raportem rano. ¦ Overnight updates of selected containers and hosts, with a report in the morning. ¦ Nächtliche Updates ausgewählter Container und Hosts, mit Bericht am Morgen. ¦ Actualizaciones nocturnas de los contenedores y hosts elegidos, con informe por la mañana.
+Baldur: okno serwisowe – zaktualizowano {#0} {1} ✓ ¦ Baldur: service window – {0} {1} updated ✓ ¦ Baldur: Wartungsfenster – {0} {1} aktualisiert ✓ ¦ Baldur: ventana de mantenimiento – {0} {1} actualizadas ✓
+Baldur: okno serwisowe – zaktualizowano {#0} {1}, są błędy ¦ Baldur: service window – {0} {1} updated, with errors ¦ Baldur: Wartungsfenster – {0} {1} aktualisiert, mit Fehlern ¦ Baldur: ventana de mantenimiento – {0} {1} actualizadas, con errores
+Baldur: okno serwisowe – nie udało się ¦ Baldur: service window – failed ¦ Baldur: Wartungsfenster – fehlgeschlagen ¦ Baldur: ventana de mantenimiento – ha fallado
+Baldur: okno serwisowe – nic do aktualizacji ✓ ¦ Baldur: service window – nothing to update ✓ ¦ Baldur: Wartungsfenster – nichts zu aktualisieren ✓ ¦ Baldur: ventana de mantenimiento – nada que actualizar ✓
+okno serwisowe – zaktualizowano {#0} {1} ✓ ¦ service window – {0} {1} updated ✓ ¦ Wartungsfenster – {0} {1} aktualisiert ✓ ¦ ventana de mantenimiento – {0} {1} actualizadas ✓
+okno serwisowe – zaktualizowano {#0} {1}, są błędy ¦ service window – {0} {1} updated, with errors ¦ Wartungsfenster – {0} {1} aktualisiert, mit Fehlern ¦ ventana de mantenimiento – {0} {1} actualizadas, con errores
+okno serwisowe – nie udało się ¦ service window – failed ¦ Wartungsfenster – fehlgeschlagen ¦ ventana de mantenimiento – ha fallado
+okno serwisowe – nic do aktualizacji ✓ ¦ service window – nothing to update ✓ ¦ Wartungsfenster – nichts zu aktualisieren ✓ ¦ ventana de mantenimiento – nada que actualizar ✓
+pominięte: {0} – {1} ¦ skipped: {0} – {1} ¦ übersprungen: {0} – {1} ¦ omitidas: {0} – {1}
+bez zmian: {0} ¦ no changes: {0} ¦ unverändert: {0} ¦ sin cambios: {0}
+nie odpowiada po aktualizacji: {0} ¦ not responding after the update: {0} ¦ antwortet nach dem Update nicht: {0} ¦ no responde tras actualizar: {0}
+aktualizacja usunęłaby pakiety, zrób ją ręcznie ¦ the update would remove packages, do it manually ¦ das Update würde Pakete entfernen, bitte manuell ausführen ¦ la actualización eliminaría paquetes, hazla a mano
+kolejka nie ruszyła ¦ the queue did not start ¦ die Warteschlange ist nicht gestartet ¦ la cola no se inició
+okno się skończyło ¦ the window has ended ¦ das Fenster ist zu Ende ¦ la ventana ha terminado
+przebieg przerwany restartem Baldura ¦ the run was interrupted by a Baldur restart ¦ der Durchlauf wurde durch einen Baldur-Neustart unterbrochen ¦ la ejecución se interrumpió por un reinicio de Baldur
+okno minęło, zanim dało się zacząć (trwało inne zadanie albo Baldur nie działał) ¦ the window passed before it could start (another job was running or Baldur was off) ¦ das Fenster verstrich vor dem Start (andere Aufgabe lief oder Baldur war aus) ¦ la ventana pasó antes de poder empezar (había otra tarea o Baldur estaba apagado)
+przez całe okno trwała kopia zapasowa ¦ a backup was running for the whole window ¦ während des gesamten Fensters lief ein Backup ¦ hubo una copia en marcha durante toda la ventana
+przez całe okno trwało inne zadanie ¦ another job was running for the whole window ¦ während des gesamten Fensters lief eine andere Aufgabe ¦ hubo otra tarea en marcha durante toda la ventana
+obrazy: ¦ images: ¦ Images: ¦ imágenes:
+nowsze obrazy Dockera – szczegóły po kliknięciu wiersza ¦ newer Docker images – click the row for details ¦ neuere Docker-Images – Details per Klick auf die Zeile ¦ imágenes de Docker más nuevas: pulsa la fila para ver detalles
+jest nowszy obraz; pobierzesz go tak: ¦ a newer image is available; to get it: ¦ es gibt ein neueres Image; so holst du es: ¦ hay una imagen más nueva; para obtenerla:
+nie udało się sprawdzić: ¦ could not check: ¦ nicht prüfbar: ¦ no se pudo comprobar:
+nowsze obrazy na {0}: {1} ¦ newer images on {0}: {1} ¦ neuere Images auf {0}: {1} ¦ imágenes más nuevas en {0}: {1}
+Baldur: nowsze obrazy Dockera ¦ Baldur: newer Docker images ¦ Baldur: neuere Docker-Images ¦ Baldur: imágenes de Docker más nuevas
+szukaj nowszych obrazów Dockera ¦ look for newer Docker images ¦ nach neueren Docker-Images suchen ¦ buscar imágenes de Docker más nuevas
+Przy każdym sprawdzaniu aktualizacji Baldur pyta rejestry (Docker Hub, ghcr.io i inne), czy pod tym samym znacznikiem jest nowszy obraz. Niczego nie pobiera. ¦ On every update check Baldur asks the registries (Docker Hub, ghcr.io and others) whether there is a newer image under the same tag. It downloads nothing. ¦ Bei jeder Update-Prüfung fragt Baldur die Registries (Docker Hub, ghcr.io und andere), ob es unter demselben Tag ein neueres Image gibt. Heruntergeladen wird nichts. ¦ En cada comprobación Baldur pregunta a los registros (Docker Hub, ghcr.io y otros) si hay una imagen más nueva con la misma etiqueta. No descarga nada.
+ta usługa działa tylko pod adresem https – podaj adres publiczny ¦ this service only works under an https address – enter the public address ¦ dieser Dienst funktioniert nur unter einer https-Adresse – öffentliche Adresse angeben ¦ este servicio solo funciona con una dirección https: indica la dirección pública
+Pierwsze konto ¦ First account ¦ Erstes Konto ¦ Primera cuenta
+Załóż je od razu – kto wejdzie tu pierwszy, zostaje administratorem. ¦ Create it right away – whoever gets here first becomes the administrator. ¦ Lege es sofort an – wer zuerst hierherkommt, wird Administrator. ¦ Créala enseguida: quien entre aquí primero será el administrador.
+jedno logowanie do usług ¦ single sign-on for services ¦ ein Login für alle Dienste ¦ un inicio de sesión para los servicios
+narzędzia do PDF ¦ PDF tools ¦ PDF-Werkzeuge ¦ herramientas para PDF
+zakładki i notatki ¦ bookmarks and notes ¦ Lesezeichen und Notizen ¦ marcadores y notas
+synchronizacja plików ¦ file synchronization ¦ Dateisynchronisation ¦ sincronización de archivos
+Mapa jest nieaktualna: od liczenia zajęte miejsce na {0} zmieniło się z {1} na {2}. ¦ The map is out of date: since it was made, used space on {0} went from {1} to {2}. ¦ Die Karte ist veraltet: Seit der Berechnung hat sich der belegte Platz auf {0} von {1} auf {2} geändert. ¦ El mapa está desactualizado: desde el cálculo, el espacio ocupado en {0} pasó de {1} a {2}.
+maszyna nie podała zajętości dysków ¦ the machine did not report disk usage ¦ die Maschine hat keine Festplattenbelegung gemeldet ¦ la máquina no informó del uso de discos
+wgranie pliku ¦ file upload ¦ Datei-Upload ¦ subida de archivo
+pobranie pliku ¦ file download ¦ Datei-Download ¦ descarga de archivo
+utworzenie ¦ creation ¦ Erstellung ¦ creación
+usunięcie ¦ removal ¦ Löschung ¦ eliminación
+odtworzenie ¦ restore ¦ Wiederherstellung ¦ restauración
+przeniesienie ¦ migration ¦ Migration ¦ migración
+usunięcie kopii ¦ backup removal ¦ Backup-Löschung ¦ eliminación de copia
+powiększenie dysku ¦ disk resize ¦ Festplatte vergrößern ¦ ampliación de disco
+start wszystkich ¦ start all ¦ alle starten ¦ iniciar todas
+zatrzymanie wszystkich ¦ stop all ¦ alle stoppen ¦ detener todas
+następny: ¦ next: ¦ nächster: ¦ próximo:
+ostatnio: ¦ last: ¦ zuletzt: ¦ último:
+{#0} kopia ¦ {#0} backup ¦ {#0} Sicherung ¦ {#0} copia
+{#0} kopie ¦ {#0} backups ¦ {#0} Sicherungen ¦ {#0} copias
+{#0} kopii ¦ {#0} backups ¦ {#0} Sicherungen ¦ {#0} copias
+Odzyskaj miejsce ¦ Reclaim space ¦ Platz freigeben ¦ Recuperar espacio
+Odzyskaj miejsce… ¦ Reclaim space… ¦ Platz freigeben… ¦ Recuperar espacio…
+Odzyskiwanie miejsca ¦ Reclaiming space ¦ Platz freigeben ¦ Recuperación de espacio
+puste miejsce w kontenerach ¦ empty space in containers ¦ leerer Platz in Containern ¦ espacio vacío en contenedores
+Oddaje hostowi miejsce po plikach skasowanych w kontenerach. Niczego nie usuwa, kontenery działają dalej. Tylko kontenery z dyskiem na LVM-thin albo w pliku .raw. ¦ Returns space left by deleted files in containers to the host. Deletes nothing, containers keep running. Only containers with a disk on LVM-thin or in a .raw file. ¦ Gibt den Platz gelöschter Dateien in Containern an den Host zurück. Löscht nichts, Container laufen weiter. Nur Container mit Festplatte auf LVM-thin oder in einer .raw-Datei. ¦ Devuelve al host el espacio de los archivos borrados en los contenedores. No borra nada y los contenedores siguen funcionando. Solo contenedores con disco en LVM-thin o en un archivo .raw.
+do odzyskania ok. {0} ¦ about {0} to reclaim ¦ ca. {0} freizugeben ¦ unos {0} recuperables
+nic do odzyskania ¦ nothing to reclaim ¦ nichts freizugeben ¦ nada que recuperar
+odzyskane {0} ¦ reclaimed {0} ¦ {0} freigegeben ¦ recuperado {0}
+gotowe – odzyskane {0} ¦ done – reclaimed {0} ¦ fertig – {0} freigegeben ¦ listo – recuperado {0}
+Oddawanie pustego miejsca hostowi (pct fstrim {0}) ¦ Returning empty space to the host (pct fstrim {0}) ¦ Leerer Platz wird an den Host zurückgegeben (pct fstrim {0}) ¦ Devolviendo espacio vacío al host (pct fstrim {0})
+magazyn dysku nie pozwala odzyskać miejsca ¦ the disk storage cannot reclaim space ¦ der Speicher unterstützt keine Platzfreigabe ¦ el almacenamiento no permite recuperar espacio
+tylko kontenery ¦ containers only ¦ nur Container ¦ solo contenedores
+fstrim się nie udał (kod {0}) ¦ fstrim failed (code {0}) ¦ fstrim fehlgeschlagen (Code {0}) ¦ fstrim falló (código {0})
+migawki i dane wspólne ¦ snapshots and shared data ¦ Snapshots und gemeinsame Daten ¦ instantáneas y datos compartidos
+dyski bez maszyny ¦ disks without a machine ¦ Festplatten ohne Maschine ¦ discos sin máquina
+bez maszyny ¦ no machine ¦ ohne Maschine ¦ sin máquina
+Na hoście nie ma maszyny z tym numerem. ¦ There is no machine with this number on the host. ¦ Auf dem Host gibt es keine Maschine mit dieser Nummer. ¦ No hay ninguna máquina con este número en el host.
+Dyski maszyn ¦ Machine disks ¦ Festplatten der Maschinen ¦ Discos de las máquinas
+Pula jest pusta. ¦ The pool is empty. ¦ Der Pool ist leer. ¦ El pool está vacío.
+przydzielone razem ¦ allocated in total ¦ insgesamt zugewiesen ¦ asignado en total
+Mapa dysku tego kontenera ¦ Disk map of this container ¦ Festplattenkarte dieses Containers ¦ Mapa del disco de este contenedor
+Pierwsza liczba to miejsce zajęte w puli, druga to rozmiar przydzielony maszynie. Przydzielić można więcej, niż pula ma, ale gdy pula się zapełni, maszyny przestaną zapisywać dane. ¦ The first number is the space used in the pool, the second is the size allocated to the machine. More can be allocated than the pool has, but when the pool fills up, machines stop writing data. ¦ Die erste Zahl ist der belegte Platz im Pool, die zweite die der Maschine zugewiesene Größe. Es kann mehr zugewiesen werden, als der Pool hat, aber ein voller Pool lässt die Maschinen keine Daten mehr schreiben. ¦ El primer número es el espacio ocupado en el pool y el segundo, el tamaño asignado a la máquina. Se puede asignar más de lo que tiene el pool, pero si se llena, las máquinas dejan de escribir datos.
+Metadane puli są zajęte w {0}%. Gdy się skończą, maszyny przestaną zapisywać dane. ¦ Pool metadata is {0}% full. When it runs out, machines stop writing data. ¦ Die Pool-Metadaten sind zu {0} % belegt. Wenn sie voll sind, schreiben die Maschinen keine Daten mehr. ¦ Los metadatos del pool están ocupados al {0} %. Cuando se agoten, las máquinas dejarán de escribir datos.
+wolne {0} · LVM-thin {1} ¦ free {0} · LVM-thin {1} ¦ frei {0} · LVM-thin {1} ¦ libre {0} · LVM-thin {1}
+maszyny wirtualne ¦ virtual machines ¦ virtuelle Maschinen ¦ máquinas virtuales
+migawki ¦ snapshots ¦ Snapshots ¦ instantáneas
+bez zmian ¦ no change ¦ unverändert ¦ sin cambios
+zajęte ¦ used ¦ belegt ¦ ocupado
+w tym okresie: ¦ in this period: ¦ in diesem Zeitraum: ¦ en este periodo:
+w tym tempie zapełni się za ok. ¦ at this rate it will be full in about ¦ bei diesem Tempo voll in ca. ¦ a este ritmo se llenará en unos
+Kontenery w tym okresie ¦ Containers in this period ¦ Container in diesem Zeitraum ¦ Contenedores en este periodo
+żaden kontener nie zmienił zajętości ¦ no container changed its usage ¦ kein Container hat seine Belegung geändert ¦ ningún contenedor cambió su ocupación
+Zmiana zajętości głównego dysku od początku do końca wybranego okresu. Miejsce po skasowanych plikach wraca na magazyn dopiero po odzyskaniu (Narzędzia → Odzyskaj miejsce). ¦ Change in root disk usage from the start to the end of the selected period. Space left by deleted files returns to the storage only after reclaiming it (Tools → Reclaim space). ¦ Änderung der Belegung der Hauptfestplatte vom Anfang bis zum Ende des gewählten Zeitraums. Der Platz gelöschter Dateien kehrt erst nach der Freigabe in den Speicher zurück (Werkzeuge → Platz freigeben). ¦ Cambio de ocupación del disco principal desde el inicio hasta el final del periodo elegido. El espacio de los archivos borrados vuelve al almacenamiento solo tras recuperarlo (Herramientas → Recuperar espacio).
+Zajętość w okresie wybranym nad wykresami. Kliknij magazyn, żeby zobaczyć duży wykres i kontenery, które w tym czasie urosły. ¦ Usage in the period chosen above the charts. Click a storage for a large chart and the containers that grew in that time. ¦ Belegung im über den Diagrammen gewählten Zeitraum. Klicke auf einen Speicher für ein großes Diagramm und die Container, die in dieser Zeit gewachsen sind. ¦ Ocupación en el periodo elegido encima de los gráficos. Haz clic en un almacenamiento para ver un gráfico grande y los contenedores que crecieron en ese tiempo.

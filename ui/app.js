@@ -59,6 +59,20 @@ const store = {
   set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (_) {} },
 };
 // przełączniki przebiegu zadania są pamiętane w przeglądarce
+// kolejka w jednym rzędzie: gdy się nie mieści, pastylki zachodzą na siebie; zostaje zapas na rozsunięcie jednej pod kursorem
+function queueFit(root) {
+  const q = root.querySelector('.queue.dom'); if (!q || !q.clientWidth) return;
+  const it = [...q.children], cs = getComputedStyle(q), W = q.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), gap = parseFloat(cs.columnGap) || 0;
+  const w = it.map(e => e.offsetWidth), hid = i => i + 1 < it.length && it[i + 1].classList.contains('cov'); // i chowa się pod i+1
+  const width = v => w.reduce((a, x, i) => a + (hid(i) ? Math.min(x + gap, v) : x + (i + 1 < w.length ? gap : 0)), 0), room = Math.max(0, ...w.filter((x, i) => hid(i)));
+  let v = 1e4;
+  if (width(v) + 6 > W) { for (v = 150; v > 24 && width(v) + room - v + 6 > W; v -= 2); }
+  const m = {}; let diff = false;
+  it.forEach((e, i) => { const ov = hid(i) ? Math.max(0, Math.round(w[i] + gap - v)) : 0; m[e.dataset.k] = ov; if (((U.qm || {})[e.dataset.k] || 0) !== ov) diff = true; });
+  if (!diff) return;
+  U.qm = m; it.forEach((e, i) => { if (i) e.style.setProperty('--ov', m[it[i - 1].dataset.k] + 'px'); });
+  const pick = q.querySelector('.pick'); if (pick && q.scrollWidth > q.clientWidth + 2) q.scrollLeft = pick.offsetLeft + pick.offsetWidth - q.clientWidth + 12;
+}
 function logPrefs() { U.allLines = store.get('baldur-log-wszystko') === '1'; U.onlyWarn = store.get('baldur-log-bledy') === '1'; U.follow = store.get('baldur-log-stoi') !== '1'; }
 function theme() {
   const t = isWindow() ? (S.cfg.Theme || '') : store.get('baldur-motyw');
@@ -389,7 +403,10 @@ function trDom(root) {
 // ---------------------------------------------------------------- pomocnicze
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const gb = b => (b / 1073741824).toFixed(1);
-const tb = b => b >= 1e12 ? (b / 1099511627776).toFixed(2) + ' TB' : gb(b) + ' GB';
+// dyski liczone po 1000, jak w panelu Proxmoxa (RAM po 1024, też jak tam)
+const gd = b => (b / 1e9).toFixed(1);
+const tb = b => b >= 1e12 ? (b / 1e12).toFixed(2) + ' TB' : gd(b) + ' GB';
+const szFmt = b => b >= 1e9 ? (b / 1e9).toFixed(b < 1e10 ? 1 : 0) + ' GB' : Math.round(b / 1e6) + ' MB';
 const pct = f => Math.round(f * 100);
 const barCls = f => f > 0.9 ? 'b' : f > 0.75 ? 'w' : '';
 const bar = f => `<div class="bar"><i class="${barCls(f)}" style="width:${Math.max(0, Math.min(100, pct(f)))}%"></i></div>`;
@@ -588,7 +605,7 @@ function render() {
   else if (lay === 'karty' && !U.jobShown) html = `<div class="app"><main class="main">${headerB()}${body}</main></div>`;
   else html = `<div class="app">${side()}<main class="main">${body}</main></div>`;
   html += taskPanel();
-  html += optsWin() + speedWin() + bkWin() + pbsEdWin() + bkLogWin();
+  html += optsWin() + speedWin() + bkWin() + pbsEdWin() + winWin() + bkLogWin();
   if (U.modal) html += modal();
   if (U.drop) html += dropOverlay();
   if (U.toast) html += `<div class="toast ${U.toast.ok ? 'ok' : ''}" role="status">${esc(U.toast.msg)}${U.toast.ok ? '' : ' <button class="linkbtn" data-act="repOpen">Zgłoś błąd</button>'}</div>`;
@@ -603,6 +620,7 @@ function render() {
   for (const el of root.querySelectorAll('.spin,.cursor')) { try { for (const an of el.getAnimations()) an.startTime = 0; } catch (_) {} }
   for (const el of root.querySelectorAll('.ptlog:not(.full)')) el.scrollTop = el.scrollHeight; // przebieg zadania: zawsze ostatnie linie
   termPlace();
+  queueFit(root);
   const dm = root.querySelector('.dmap'); if (dm && dm.clientWidth && Math.abs(dm.clientWidth - (U.dmapW || 0)) > 4) { U.dmapW = dm.clientWidth; setTimeout(render, 0); }
   const t = root.querySelector('.term.follow');
   if (t && U.follow && t.scrollTop < (t._top || 0) - 1 && t.scrollHeight - t.scrollTop - t.clientHeight > 2) { U.follow = false; setTimeout(render, 0); } // przewinięte w górę tuż przed odświeżeniem
@@ -730,6 +748,7 @@ function headPills() {
   const st = (S.status || []), bad = st.filter(s => s.err).length;
   return `${S.lastTime ? `<span class="pill ok">${I('check')}sprawdzone ${hhmm(S.lastTime)}</span>` : ''}
     ${S.cfg.SchedOn === '1' ? `<span class="pill ghost" title="codzienne sprawdzenie (czas serwera ${esc(S.serverTZ || '')})">${I('rot')}codziennie ${esc(S.cfg.SchedAt)}</span>` : ''}
+    ${S.win && S.win.running ? `<span class="pill acc">${spin}okno serwisowe trwa</span>` : S.win && S.win.cfg.on ? `<button class="pill ghost" data-act="winOpen" title="Ustawienia i ostatni raport okna serwisowego">${I('tool')}<span>okno serwisowe:</span> ${(x => x.length ? whenHTML(x[0] / 1000) : schedHTML(S.win.cfg.schedule))(schedNext(schedParse(S.win.cfg.schedule), 1))}</button>` : ''}
     ${S.refreshing ? `<span class="pill ghost">${spin}odświeżam stan</span>` : st.length ? (bad ? `<span class="pill bad">${I('x')}${bad} bez połączenia</span>` : `<span class="pill acc">● wszystkie maszyny odpowiadają</span>`) : ''}`;
 }
 // kafelek podsumowania; niezerowy prowadzi tam, gdzie widać szczegóły
@@ -746,19 +765,26 @@ function tiles(t) {
 
 // ---------------------------------------------------------------- A · lista maszyn
 // szczegóły maszyny po kliknięciu wiersza na Pulpicie
+const imgNew = m => (((S.imgs || {}).by || {})[m.key] || []).filter(x => x.state === 'new');
+function imgLines(m) {
+  const l = ((S.imgs || {}).by || {})[m.key] || [], n = imgNew(m), er = l.filter(x => x.state === 'err');
+  if (!l.length) return '';
+  const dirs = [...new Set(n.map(x => x.dir).filter(Boolean))];
+  return `<div class="lab" style="margin-top:6px"><span>Obrazy Dockera</span></div>${n.length ? n.map(x => `<div style="font-size:12.5px" data-nt><b>${esc(x.name)}</b> <span class="mono mut">${esc(x.image)}</span></div>`).join('') + `<div class="mut" style="font-size:12.5px;white-space:normal"><span>jest nowszy obraz; pobierzesz go tak:</span>${(dirs.length ? dirs : ['']).map(d => `<div class="mono" data-nt style="user-select:all">${d ? `cd ${esc(d)} && ` : ''}docker compose pull && docker compose up -d</div>`).join('')}</div>` : er.length < l.length ? `<span class="pill ok" style="align-self:flex-start">${I('check')}<span>aktualne</span></span>` : ''}${er.length ? `<div class="mut" style="font-size:12.5px;white-space:normal" title="${esc(er.map(x => x.image + ': ' + x.err).join('\n'))}"><span>nie udało się sprawdzić:</span> <span data-nt>${esc(er.map(x => x.name).join(', '))}</span></div>` : ''}`;
+}
 function rowDetail(m, onCard) {
   histLoad();
   const facts = [];
   if (m.kind === 'CT') {
     const x = U.mon && U.mon.items.find(i => i.type === 'lxc' && String(i.id) === String(m.id)), r = resOf(m.id);
-    if (x) facts.push(['CPU', `${(x.now.cpu * 100).toFixed(1)}% z ${x.maxCpu}`], ['RAM', `${gb(x.now.mem)} / ${gb(x.maxMem)} GB`], ['dysk', `${gb(x.disk)} / ${gb(x.maxDisk)} GB`], ['działa', dur(x.uptime)]);
+    if (x) facts.push(['CPU', `${(x.now.cpu * 100).toFixed(1)}% z ${x.maxCpu}`], ['RAM', `${gb(x.now.mem)} / ${gb(x.maxMem)} GB`], ['dysk', `${gd(x.disk)} / ${gd(x.maxDisk)} GB`], ['działa', dur(x.uptime)]);
     else if (r) facts.push(['stan', r.status || '?']);
   } else {
     const st = statusOf(m.target);
     if (st && st.kv) {
       const kv = st.kv, mem = (kv.mem || '').split(' ').map(Number), disk = (kv.disk || '').split(' ').map(Number);
       facts.push(['działa', dur(kv.uptime)], ['obciążenie', `${(kv.load || '').split(' ')[0]} (${kv.cpus} CPU)`], ['RAM', `${gb(mem[0] - mem[1])} / ${gb(mem[0])} GB`]);
-      if (disk[1]) facts.push(['dysk /', `${gb(disk[0])} / ${gb(disk[1])} GB`]);
+      if (disk[1]) facts.push(['dysk /', `${gd(disk[0])} / ${gd(disk[1])} GB`]);
       if (kv.kernel) facts.push(['jądro', kv.kernel]);
     }
   }
@@ -773,6 +799,7 @@ function rowDetail(m, onCard) {
     <div class="col" style="gap:4px"><div class="lab">Do aktualizacji${pk2.length ? ' · ' + pk2.length : ''}</div>${pk2.length ? `<div class="col" style="gap:2px;font-size:12.5px">${pk2.slice(0, 10).map(p => `<div><span class="mono">${esc(p.name)}</span> <span class="mut mono">${esc(p.old || '(nowy)')} →</span> <span class="mono nv">${esc(p.new)}</span>${/security/i.test(p.src || '') ? ` <span class="pill sec">${I('shield')}</span>` : ''}</div>`).join('')}${pk2.length > 10 ? `<button class="linkbtn" data-act="pkgGo" data-k="${esc(m.key)}">i ${pk2.length - 10} więcej – w Pakietach</button>` : ''}</div>` : `<span class="pill ok" style="align-self:flex-start">${I('check')}aktualna</span>`}
       ${(m.removes || []).length ? `<div style="white-space:normal">${removesLine(m)}</div>` : ''}
       ${pk2.length ? restartLine(m) : ''}
+      ${imgLines(m)}
       ${(m.errors || []).map(e => `<div class="bad" style="font-size:12.5px;white-space:normal">✗ ${esc(e)}</div>`).join('')}</div>
     <div class="col" style="gap:4px"><div class="lab">Ostatnie aktualizacje</div>${hist.length ? hist.map(e => `<div style="font-size:12.5px"><span class="mut">${new Date(e.at * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span> · ${e.ok ? pk(e.pkgs.length) : '<span class="bad">błąd</span>'} <span class="mut">${esc(e.pkgs.slice(0, 3).map(p => p.name).join(', '))}${e.pkgs.length > 3 ? '…' : ''}</span></div>`).join('') : `<span class="mut" style="font-size:12.5px">${U.hist ? 'brak w historii Baldura' : spin}</span>`}
       ${m.kind === 'CT' && hasAPI() ? upSnaps(m.id).map(s => `<div class="row" style="gap:8px;font-size:12.5px" data-key="${esc(s)}"><span class="mut">migawka sprzed aktualizacji</span><span data-nt>${snapWhen(s)}</span>${undoBtn(m.id, m.name, s)}</div>`).join('') : ''}</div>
@@ -792,7 +819,7 @@ function viewA() {
       <td><input type="checkbox" data-act="sel" data-k="${esc(m.key)}" ${sel.has(m.key) && can ? 'checked' : ''} ${can && !b ? '' : 'disabled'} aria-label="Zaznacz ${esc(m.name)}"></td>
       <td>${kindPill(m)}</td><td>${hasAPI() && (m.kind === 'CT' || m.kind === 'PVE') ? `<button class="linkbtn" data-act="openGuest" data-kind="${m.kind === 'CT' ? 'lxc' : 'node'}" data-id="${esc(m.kind === 'CT' ? m.id : 0)}" data-name="${esc(m.name)}" title="Historia, zasilanie, migawki, backupy"><b>${esc(m.name)}</b></button>` : `<b>${esc(m.name)}</b>`}</td>
       <td class="mut">${esc(m.product || m.os)}</td>
-      <td style="white-space:normal">${statePills(m)}</td>
+      <td style="white-space:normal">${statePills(m)}${(n => n ? ` <span class="pill vio" title="nowsze obrazy Dockera – szczegóły po kliknięciu wiersza">${I('box')}<span>obrazy:</span> ${n}</span>` : '')(imgNew(m).length)}</td>
       <td>${m.reboot ? `<button class="pill sec" data-act="reboot" data-k="${esc(m.key)}" title="${esc(m.reboot)}">${I('rot')}restart · ${esc(m.reboot.startsWith('kernel') ? 'jądro' : 'pakiety')}</button>` : '<span class="dim">–</span>'}</td>
       <td class="mut">${ago(lastApt(m))} <span class="rchev">${I(ro ? 'chevl' : 'chevr', 's')}</span></td></tr>`
       + (ro ? `<tr class="rowdet" data-key="${esc(m.key)}-det"><td></td><td colspan="6">${rowDetail(m)}</td></tr>` : '')
@@ -848,7 +875,7 @@ function hostMini(target) {
     <div class="mut" style="font-size:13px">${esc(kv.product || kv.os)} · działa ${dur(kv.uptime)} · obciążenie ${esc((kv.load || '').split(' ')[0])} (${esc(kv.cpus)} CPU)</div>
     <div class="col" style="gap:9px">
       <div><div class="stat"><span>RAM</span><span class="mono">${gb(mem[0] - mem[1])} / ${gb(mem[0])} GB</span></div>${bar(mf)}</div>
-      <div><div class="stat"><span>dysk /</span><span class="mono">${disk[1] ? gb(disk[0]) + ' / ' + gb(disk[1]) + ' GB' : pct(df) + '%'}</span></div>${bar(df)}</div>
+      <div><div class="stat"><span>dysk /</span><span class="mono">${disk[1] ? gd(disk[0]) + ' / ' + gd(disk[1]) + ' GB' : pct(df) + '%'}</span></div>${bar(df)}</div>
     </div>
     ${(s.ds || []).map(d => `<div><div class="stat"><span>datastore ${esc(d.name)}</span><span class="mono">${tb(d.used)} / ${tb(d.total)}</span></div>${bar(d.used / d.total)}</div>`).join('')}
     ${tempPills(s.temps)}
@@ -886,7 +913,7 @@ function selfCard() {
     <div class="mut" style="font-size:13px">${esc(x.os)} · działa ${dur(x.uptime)} · obciążenie ${esc((x.load || '').split(' ')[0])} (${x.cpus} CPU)</div>
     <div class="col" style="gap:9px">
       <div><div class="stat"><span>RAM</span><span class="mono">${gb(x.memTotal - x.memAvail)} / ${gb(x.memTotal)} GB</span></div>${bar(mf)}</div>
-      <div><div class="stat"><span>dysk /</span><span class="mono">${gb(x.diskUsed)} / ${gb(x.diskTotal)} GB</span></div>${bar(df)}</div>
+      <div><div class="stat"><span>dysk /</span><span class="mono">${gd(x.diskUsed)} / ${gd(x.diskTotal)} GB</span></div>${bar(df)}</div>
     </div>
     <div class="mut" style="font-size:12.5px">Baldur ${esc(S.version)} · uruchomiony ${dur(x.procUp)} temu · pamięć programu ${Math.round(x.procRss / 1048576)} MB</div></div>`;
 }
@@ -1007,14 +1034,15 @@ function viewJob(j, dock, other) {
   const el = j.running ? Math.floor(Date.now() / 1000 - j.started) : (j.finished - j.started), vo = isView(); // podgląd widzi kolejkę, nie przebieg
   const pick = (U.jobPick && j.queue.find(x => x.key === U.jobPick)) || cur;
   const qic = { ok: I('check'), err: I('x'), run: spin, wait: I('circle'), skip: I('minus') };
-  const queue = j.queue.map(x => `<button class="qpill ${x.state} ${x === pick && n > 1 ? 'pick' : ''}" data-act="jobPick" data-k="${esc(x.key)}" data-key="${esc(x.key)}" title="${esc(x.note || '')}">${qic[x.state] || ''}${sameName(x) ? '' : `<span class="k">${x.kind === 'CT' ? 'CT ' + esc(x.id) : esc(x.kind)}</span>`}${esc(x.name)}<span class="qn">${x.state === 'run' ? '' : x.state === 'wait' ? (x.count > 0 ? '· ' + x.count : '') : x.note ? '· ' + esc(x.note.replace(/\s*✓\s*/g, ' ').trim()) : ''}</span></button>`).join('');
+  const quiet = x => x && x !== pick && ['ok', 'skip', 'wait'].includes(x.state); // te mogą się chować pod następną, jak klocki domina
+  const queue = j.queue.map((x, i) => `<button class="qpill ${x.state} ${x === pick && n > 1 ? 'pick' : ''} ${quiet(j.queue[i - 1]) ? 'cov' : ''}" style="--ov:${(U.qm || {})[(j.queue[i - 1] || {}).key] || 0}px" data-act="jobPick" data-k="${esc(x.key)}" data-key="${esc(x.key)}" title="${esc(x.note || '')}">${qic[x.state] || ''}${sameName(x) ? '' : `<span class="k">${x.kind === 'CT' ? 'CT ' + esc(x.id) : esc(x.kind)}</span>`}${esc(x.name)}<span class="qn">${x.state === 'run' ? '' : x.state === 'wait' ? (x.count > 0 ? '· ' + x.count : '') : x.note ? '· ' + esc(x.note.replace(/\s*✓\s*/g, ' ').trim()) : ''}</span></button>`).join('');
   const stIc = { ok: ['ok', I('check')], run: ['acc', spin], err: ['bad', I('x')] };
   const steps = pick ? pick.steps.map((s, i) => { const [c, ic] = stIc[s.state] || ['ghost', '']; const sec = Math.max(0, ((pick.steps[i + 1] ? 0 : 0))); return `<span class="pill ${c}" data-key="s${i}">${ic}${esc(s.text.replace(/\s*\((apt-get|autoremove)[^)]*\)$/, ''))}</span>`; }).join('') : '';
   const rb = pick && /restart/.test(pick.note || '') ? `<span class="pill sec">${I('rot')}będzie potrzebny restart</span>` : '';
   const all = U.allLines || !pick;
   let lines = all ? j.lines : pick.log;
   if (U.onlyWarn) lines = lines.filter(l => /c-bad|c-warn|c-step|c-head/.test(lineClass(splitTime(l)[1])));
-  const termTitle = all ? `<b>Przebieg całego zadania</b>` : `${kindPillQ(pick)}<b>${esc(pick.name)}</b><span class="mut">${pick.state === 'run' ? (bk ? 'vzdump · na żywo' : 'apt-get · na żywo') : pick.state === 'wait' ? 'czeka w kolejce' : pick.state === 'skip' ? 'pominięta' : 'zakończone'}</span>`;
+  const termTitle = all ? `<b>Skrót zadania</b>` : `${kindPillQ(pick)}<b>${esc(pick.name)}</b><span class="mut">${pick.state === 'run' ? (bk ? 'vzdump · na żywo' : 'apt-get · na żywo') : pick.state === 'wait' ? 'czeka w kolejce' : pick.state === 'skip' ? 'pominięta' : 'zakończone'}</span>`;
   const empty = !lines.length && U.onlyWarn && (all ? j.lines : pick.log).length ? '<div class="ln c-dim"><span class="t"></span>bez błędów i ostrzeżeń</div>' : !lines.length ? `<div class="ln c-dim"><span class="t"></span>${pick && pick.state === 'wait' ? 'czeka w kolejce…' : pick && pick.state === 'skip' ? 'pominięta – ' + esc(pick.note || 'nic do zrobienia') : pick && pick.state !== 'run' ? esc(pick.note || 'bez przebiegu') : 'łączę…'}</div>` : '';
   if (dock) {
     const min = U.dockMin;
@@ -1036,11 +1064,11 @@ function viewJob(j, dock, other) {
         ${full ? '' : `<button class="btn sm" data-act="dockMin" title="${min ? 'Rozwiń' : 'Zwiń'}">${I(min ? 'up' : 'down', 's')}${min ? 'Rozwiń' : 'Zwiń'}</button>`}
         ${bk ? `<button class="btn sm" data-act="bkFull" title="${full ? 'Do okienka' : 'Pełny ekran'}">${I(full ? 'down' : 'expand', 's')}${full ? 'Do okienka' : 'Pełny ekran'}</button>` : vo ? '' : `<button class="btn sm" data-act="jobFull" title="Pełny ekran">${I('expand', 's')}Pełny ekran</button>`}
         ${!j.running ? `<button class="btn sm" data-act="${bk ? 'bkHide' : 'hideJob'}" title="Zamknij">${I('x', 's')}</button>` : ''}</div>
-      ${min && !full ? '' : vo ? (n ? `<div class="queue">${queue}</div>` : '') : `${n > 1 ? `<div class="queue">${queue}</div>` : ''}
+      ${min && !full ? '' : vo ? (n ? `<div class="queue dom">${queue}</div>` : '') : `${n > 1 ? `<div class="queue dom">${queue}</div>` : ''}
       <div class="termbar dockbar">${termTitle}<div class="grow"></div>
-        ${n ? `<button class="btn sm ${U.allLines ? 'on' : ''}" data-act="allLines" title="Pokazuje jeden wspólny przebieg wszystkich maszyn zamiast wybranej">Wszystkie maszyny</button>` : ''}
+        ${n ? `<button class="btn sm ${U.allLines ? 'on' : ''}" data-act="allLines" title="Kroki, ostrzeżenia i sprawdzenie adresów całego zadania, bez linii apt. Wyłączone: pełny przebieg wybranej maszyny">Skrót</button>` : ''}
         <button class="btn sm ${U.onlyWarn ? 'on' : ''}" data-act="onlyWarn" title="Ukrywa zwykłe linie; zostają kroki, błędy i ostrzeżenia">Tylko błędy</button>
-        <button class="btn sm ${U.follow ? 'on' : ''}" data-act="follow" title="Trzyma widok na ostatniej linii; przewinięcie w górę to wstrzymuje, zjazd na dół wznawia">Na bieżąco</button></div>
+        ${j.running ? `<button class="btn sm ${U.follow ? 'on' : ''}" data-act="follow" title="Trzyma widok na ostatniej linii; przewinięcie w górę to wstrzymuje, zjazd na dół wznawia">Na bieżąco</button>` : ''}</div>
       <div class="term follow ${bk ? 'notime' : ''}" data-key="${all ? 'all' : esc(pick.key)}">${empty}${lines.map(lineHTML).join('')}${j.running && pick && pick.state === 'run' && !all ? '<div class="ln" data-key="cur"><span class="t"></span><span class="cursor"></span></div>' : ''}</div>`}
     </section>`;
   }
@@ -1055,12 +1083,12 @@ function viewJob(j, dock, other) {
       ${!j.running ? `<button class="btn" data-act="hideJob">${I('back')}Wróć do pulpitu</button>` : ''}</div>
     ${!j.running ? `<div class="banner ${j.ok ? 'okb' : 'badb'}"><span>${esc(j.result)}</span>${j.ok ? '' : `<div class="grow"></div><button class="btn sm" data-act="repOpen">${I('bug', 's')}Zgłoś błąd</button>`}${needReboot().length ? '<div class="grow"></div><button class="btn sm" data-act="view" data-v="monitoring">Restarty</button>' : ''}</div>` : ''}
     ${steps || rb || (j.running && n) ? `<div class="steps keep">${steps}${rb}</div>` : ''}
-    ${n ? `<div class="queue" aria-label="Kolejka">${queue}</div>` : ''}
+    ${n ? `<div class="queue dom" aria-label="Kolejka">${queue}</div>` : ''}
     ${vo ? '' : `<section class="termcard" aria-label="Przebieg">
       <div class="termbar">${termTitle}<div class="grow"></div>
-        ${n ? `<button class="btn sm ${U.allLines ? 'on' : ''}" data-act="allLines" title="Pokazuje jeden wspólny przebieg wszystkich maszyn zamiast wybranej">Wszystkie maszyny</button>` : ''}
+        ${n ? `<button class="btn sm ${U.allLines ? 'on' : ''}" data-act="allLines" title="Kroki, ostrzeżenia i sprawdzenie adresów całego zadania, bez linii apt. Wyłączone: pełny przebieg wybranej maszyny">Skrót</button>` : ''}
         <button class="btn sm ${U.onlyWarn ? 'on' : ''}" data-act="onlyWarn" title="Ukrywa zwykłe linie; zostają kroki, błędy i ostrzeżenia">Tylko błędy i ostrzeżenia</button>
-        <button class="btn sm ${U.follow ? 'on' : ''}" data-act="follow" title="Trzyma widok na ostatniej linii; przewinięcie w górę to wstrzymuje, zjazd na dół wznawia">Przewijaj na bieżąco</button></div>
+        ${j.running ? `<button class="btn sm ${U.follow ? 'on' : ''}" data-act="follow" title="Trzyma widok na ostatniej linii; przewinięcie w górę to wstrzymuje, zjazd na dół wznawia">Przewijaj na bieżąco</button>` : ''}</div>
       <div class="term follow" data-key="${all ? 'all' : esc(pick.key)}">${empty}${lines.map(lineHTML).join('')}${j.running && pick && pick.state === 'run' && !all ? '<div class="ln" data-key="cur"><span class="t"></span><span class="cursor"></span></div>' : ''}</div>
       ${legend}
     </section>`}</div>`;
@@ -1126,7 +1154,7 @@ function viewPackages() {
       <input id="pkgq" class="inp" type="search" placeholder="Szukaj pakietu" value="${esc(U.pkgQ)}" data-act="pkgQ" style="width:220px" aria-label="Szukaj pakietu"></div>
     <div class="row"><div class="chips">${chip('', 'Wszystkie maszyny')}${ms.filter(m => m.kind !== 'CT').map(m => chip(m.key, m.name)).join('')}${ms.some(m => m.kind === 'CT') ? chip('CT', 'kontenery') : ''}</div><div class="grow"></div>
       <button class="pill ${U.pkgSec ? 'sec' : 'ghost'} big" data-act="pkgSec">${I('shield')}Tylko bezpieczeństwa</button><button class="pill ${U.pkgGroup ? 'acc' : 'ghost'} big" data-act="pkgGroup">Grupuj po pakiecie</button></div>
-    <div class="${isView() ? '' : 'pkgwrap'}"><section class="card scroll" style="padding:6px 8px"><table><thead><tr><th style="width:34px"></th><th>Pakiet</th><th>Teraz → nowa</th><th>Źródło</th><th>${U.pkgGroup ? 'Maszyny' : 'Maszyna'}</th></tr></thead><tbody>${body || '<tr><td colspan="5" class="mut">nic nie pasuje</td></tr>'}</tbody></table></section>
+    <div class="${isView() ? '' : 'pkgwrap'}"><section class="card scroll" style="padding:6px 8px"><table class="phc"><thead><tr><th style="width:34px"></th><th>Pakiet</th><th>Teraz → nowa</th><th>Źródło</th><th>${U.pkgGroup ? 'Maszyny' : 'Maszyna'}</th></tr></thead><tbody>${body || '<tr><td colspan="5" class="mut">nic nie pasuje</td></tr>'}</tbody></table></section>
     ${isView() ? '' : planPanel(ms)}</div>${histCard()}`;
 }
 // ---------------------------------------------------------------- historia aktualizacji
@@ -1477,7 +1505,7 @@ function quay(node, guests) {
   const hol = holiday(), hr = new Date().getHours(), night = wx ? wx.t === 'noc' : hr >= 17 || hr < 7;
   const all = guests.slice().sort((a, b) => +a.id - +b.id);
   const stat = (v, l) => `<div><b>${v}</b>${l}</div>`;
-  const host = n ? [stat((n.now.cpu * 100).toFixed(1) + '%', `CPU z ${n.maxCpu} wątków`), stat(gb(n.now.mem) + ' z ' + gb(n.maxMem) + ' GB', 'RAM'), stat(gb(n.disk) + ' z ' + gb(n.maxDisk) + ' GB', 'dysk systemowy'), wx && wx.temp != null ? stat(Math.round(wx.temp) + ' °C', WXNAME[wx.w] + (wx.t === 'noc' ? ' · ' + moonName(wx.moon) : '')) : ''].join('') : '';
+  const host = n ? [stat((n.now.cpu * 100).toFixed(1) + '%', `CPU z ${n.maxCpu} wątków`), stat(gb(n.now.mem) + ' z ' + gb(n.maxMem) + ' GB', 'RAM'), stat(gd(n.disk) + ' z ' + gd(n.maxDisk) + ' GB', 'dysk systemowy'), wx && wx.temp != null ? stat(Math.round(wx.temp) + ' °C', WXNAME[wx.w] + (wx.t === 'noc' ? ' · ' + moonName(wx.moon) : '')) : ''].join('') : '';
   // podział sceny w kolumnach (szafa 1, dom hosta PW, domek 1). Przy wielu maszynach domki przechodzą do następnego rzędu, zamiast się ściskać
   const fr = x => `minmax(0,${x}fr)`;
   const PW = 1.8, off = 1 + (n ? PW : 0), cap = Math.floor(15 - off), rows = [all.slice(0, cap)];
@@ -1538,7 +1566,7 @@ function monCard(it) {
     ${head}${wide ? '' : tagPills(it.tags)}
     ${row('CPU', `<span class="${lvl(cpu)}">${(cpu * 100).toFixed(cpu < 0.1 ? 1 : 0)}%</span> <span class="dim">z ${it.maxCpu}${wide ? ' ' + plural(it.maxCpu, 'rdzenia', 'rdzeni', 'rdzeni') : ''}</span>`, spark(h.map(p => p.cpu), 0.05, 'cpu'))}
     ${row('RAM', `<span class="${lvl(mem)}">${gb(n.mem)}</span> <span class="dim">/ ${gb(it.maxMem)} GB</span>`, spark(h.map(p => p.mem), it.maxMem * 0.25, 'mem'))}
-    ${it.type !== 'qemu' && it.maxDisk ? row('dysk', `<span class="${lvl(dsk)}">${gb(it.disk)}</span> <span class="dim">/ ${gb(it.maxDisk)} GB</span>`, bar(dsk)) : none}
+    ${it.type !== 'qemu' && it.maxDisk ? row('dysk', `<span class="${lvl(dsk)}">${gd(it.disk)}</span> <span class="dim">/ ${gd(it.maxDisk)} GB</span>`, bar(dsk)) : none}
     ${it.type !== 'node' || h.some(p => p.netIn || p.netOut) ? row('<span title="pobieranie / wysyłanie">sieć ↓↑</span>', rate2(n.netIn, n.netOut), spark(h.slice(1).map(p => p.netIn + p.netOut), 2048, 'net')) : none}
     ${it.type !== 'node' ? row('<span title="odczyt / zapis">dysk o/z</span>', rate2(n.diskR, n.diskW), spark(h.slice(1).map(p => p.diskR + p.diskW), 4096, 'io')) : none}
     ${wide ? tagPills(it.tags) : ''}${det}
@@ -1617,14 +1645,14 @@ function lineChart(series, fmt, max, range, o = {}) { // o.wide – karta na ca�
   const pts = series.flatMap(s => s.vals).filter(p => p[1] != null && isFinite(p[1]));
   if (pts.length < 2) return `<div class="mut" style="font-size:12.5px;padding:30px 0;text-align:center">brak danych w tym zakresie</div>`;
   const t0 = Math.min(...pts.map(p => p[0])), t1 = Math.max(...pts.map(p => p[0]));
-  const top = max || Math.max(...pts.map(p => p[1]), 1e-9) * 1.1;
+  const lo = o.min || 0, top = max || Math.max(...pts.map(p => p[1]), 1e-9) * 1.1, fr = f => lo + (top - lo) * f; // o.min – skala nie od zera (zajętość dysku)
   // lewy margines z najdłuższego podpisu osi Y („12,50 Mbit/s” nie mieściło się w stałych 58 px i było ucinane z lewej)
-  const L = Math.min(110, Math.max(46, Math.max(...[0, 0.5, 1].map(f => String(fmt(top * f)).length)) * 6.7 + 12));
-  const x = t => L + (t - t0) / Math.max(1, t1 - t0) * (W - L - R), y = v => T + (1 - Math.min(v, top) / top) * (H - T - B);
-  const grid = [0, 0.5, 1].map(f => `<line x1="${L}" x2="${W - R}" y1="${y(top * f)}" y2="${y(top * f)}" class="g"/><text x="${L - 6}" y="${y(top * f) + 4}" text-anchor="end">${fmt(top * f)}</text>`).join('');
+  const L = Math.min(110, Math.max(46, Math.max(...[0, 0.5, 1].map(f => String(fmt(fr(f))).length)) * 6.7 + 12));
+  const x = t => L + (t - t0) / Math.max(1, t1 - t0) * (W - L - R), y = v => T + (1 - (Math.max(lo, Math.min(v, top)) - lo) / (top - lo)) * (H - T - B);
+  const grid = [0, 0.5, 1].map(f => `<line x1="${L}" x2="${W - R}" y1="${y(fr(f))}" y2="${y(fr(f))}" class="g"/><text x="${L - 6}" y="${y(fr(f)) + 4}" text-anchor="end">${fmt(fr(f))}</text>`).join('');
   const xl = [t0, (t0 + t1) / 2, t1].map((t, i) => `<text x="${x(t)}" y="${H - 5}" text-anchor="${['start', 'middle', 'end'][i]}">${fmtT(t, range)}</text>`).join('');
   // cieniowanie: pole pod każdą linią (osobno dla każdego ciągłego odcinka, przerwy w danych zostają puste)
-  const base = y(0).toFixed(1);
+  const base = y(lo).toFixed(1);
   const fills = [], paths = series.map(s => {
     let d = '', f = '', seg = [];
     const close = () => { if (seg.length > 1) f += `M${seg[0][0]} ${base}L${seg.map(p => p.join(' ')).join('L')}L${seg[seg.length - 1][0]} ${base}Z`; seg = []; };
@@ -1661,21 +1689,21 @@ function guestCharts(d, kind, range) {
     ${card('Sieć', lineChart([{ name: 'pobieranie', cls: 'net', vals: s('netin') }, { name: 'wysyłanie', cls: 'up', vals: s('netout') }], bpsFmt, 0, range))}
     ${card('Dysk', lineChart([{ name: 'odczyt', cls: 'net', vals: s('diskread') }, { name: 'zapis', cls: 'io', vals: s('diskwrite') }], bpsFmt, 0, range))}</div>`;
 }
-const taskName = t => ({ vzstart: 'uruchomienie', vzshutdown: 'wyłączenie', vzreboot: 'restart', vzstop: 'zatrzymanie', qmstart: 'uruchomienie', qmshutdown: 'wyłączenie', qmreboot: 'restart', qmstop: 'zatrzymanie', vzdump: 'backup', vzsnapshot: 'migawka', qmsnapshot: 'migawka', vzrollback: 'cofnięcie migawki', qmrollback: 'cofnięcie migawki', vzdelsnapshot: 'usunięcie migawki', qmdelsnapshot: 'usunięcie migawki', aptupdate: 'lista pakietów', vncproxy: 'konsola', vncshell: 'konsola', termproxy: 'konsola', srvreload: 'usługa', imgcopy: 'kopia obrazu' }[t.type] || t.type);
+const taskName = t => ({ vzstart: 'uruchomienie', vzshutdown: 'wyłączenie', vzreboot: 'restart', vzstop: 'zatrzymanie', qmstart: 'uruchomienie', qmshutdown: 'wyłączenie', qmreboot: 'restart', qmstop: 'zatrzymanie', vzdump: 'backup', vzsnapshot: 'migawka', qmsnapshot: 'migawka', vzrollback: 'cofnięcie migawki', qmrollback: 'cofnięcie migawki', vzdelsnapshot: 'usunięcie migawki', qmdelsnapshot: 'usunięcie migawki', aptupdate: 'lista pakietów', vncproxy: 'konsola', vncshell: 'konsola', termproxy: 'konsola', push_file: 'wgranie pliku', pull_file: 'pobranie pliku', vzcreate: 'utworzenie', qmcreate: 'utworzenie', vzdestroy: 'usunięcie', qmdestroy: 'usunięcie', vzrestore: 'odtworzenie', qmrestore: 'odtworzenie', vzmigrate: 'przeniesienie', qmigrate: 'przeniesienie', imgdel: 'usunięcie kopii', download: 'pobranie pliku', resize: 'powiększenie dysku', startall: 'start wszystkich', stopall: 'zatrzymanie wszystkich', srvreload: 'usługa', imgcopy: 'kopia obrazu' }[t.type] || t.type);
 function tasksList(list) {
   if (!list || !list.length) return '<div class="mut" style="font-size:13px">brak</div>';
-  return `<div class="lgrid" style="grid-template-columns:auto auto auto auto minmax(0,1fr) auto">${list.slice(0, 12).map(t => {
+  return `<div class="lgrid tgrid">${list.slice(0, 12).map(t => {
     const ok = t.status === 'OK', run = !t.endtime;
-    return `<div class="lrow" data-key="${esc(t.upid || t.starttime + t.type + t.id)}"><span>${run ? `<span class="pill acc">${spin}trwa</span>` : ok ? `<span class="pill ok">${I('check')}OK</span>` : `<span class="pill bad" title="${esc(t.status || '')}">${I('x')}błąd</span>`}</span><b>${esc(taskName(t))}</b><span class="mono mut">${esc(t.id || '')}</span><span class="mut">${new Date(t.starttime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span><span class="bad" style="font-size:12px;white-space:normal">${!ok && !run ? esc(t.status || '') : ''}</span><span class="mut mono luser" style="font-size:11px;text-align:right">${esc((t.user || '').replace(/!.*/, ''))}</span></div>`;
+    return `<div class="lrow" data-key="${esc(t.upid || t.starttime + t.type + t.id)}"><span>${run ? `<span class="pill acc">${spin}trwa</span>` : ok ? `<span class="pill ok">${I('check')}OK</span>` : `<span class="pill bad" title="${esc(t.status || '')}">${I('x')}błąd</span>`}</span><b>${esc(taskName(t))}</b><span class="mono mut tid">${esc(t.id || '')}</span><span class="mut">${new Date(t.starttime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span><span class="bad terr" style="font-size:12px;white-space:normal">${!ok && !run ? esc(t.status || '') : ''}</span><span class="mut mono luser" style="font-size:11px;text-align:right">${esc((t.user || '').replace(/!.*/, ''))}</span></div>`;
   }).join('')}</div>`;
 }
 // karta hosta: to, co Proxmox pokazuje w Summary, Network i Datacenter → Backup (tylko odczyt)
-function nodeExtras(d) {
-  const st = d.node, out = [];
-  if (st) {
+function nodeInfo(d) {
+  const st = d.node;
+  if (!st) return '';
     const kv = (k, v) => v ? `<div class="stat"><span class="mut">${k}</span><span>${v}</span></div>` : '';
     const ci = st.cpuinfo || {}, sw = st.swap || {}, bi = st['boot-info'] || {};
-    out.push(`<section class="card col" style="gap:7px"><div class="lab">Informacje</div>
+    return `<section class="card col" style="gap:7px"><div class="lab">Informacje</div>
       ${kv('Procesor', esc(`${ci.cpus || '?'} × ${ci.model || '?'} (${ci.sockets || 1} ${plural(ci.sockets || 1, 'gniazdo', 'gniazda', 'gniazd')})`))}
       ${kv('Jądro', esc((st.kversion || '').replace(/ #.*?(\(|$)/, ' $1').trim()))}
       ${kv('Uruchamianie', esc((bi.mode || '').toUpperCase() + (bi.secureboot ? ' · Secure Boot' : '')))}
@@ -1683,18 +1711,65 @@ function nodeExtras(d) {
       ${kv('Obciążenie', esc((st.loadavg || []).join(' · ')))}
       ${st.wait != null ? kv('Czekanie na dysk (IO delay)', (st.wait * 100).toFixed(2) + '%') : ''}
       ${sw.total ? `<div><div class="stat"><span class="mut">Swap</span><span class="mono">${gb(sw.used)} / ${gb(sw.total)} GB</span></div>${bar(sw.used / sw.total)}</div>` : ''}
-      ${st.ksm ? kv('KSM (współdzielona pamięć)', gbFmt(st.ksm.shared || 0)) : ''}</section>`);
-  }
+      ${st.ksm ? kv('KSM (współdzielona pamięć)', gbFmt(st.ksm.shared || 0)) : ''}</section>`;
+}
+// magazyny: kafelek z zajętością, a po kliknięciu wykres z historii Proxmoxa (ten sam okres co wykresy wyżej)
+// i kontenery, które w tym czasie urosły
+function storLoad(g, s, act) {
+  const r = g.range, k = s + '|' + r + '|' + act, c = (g.stC = g.stC || {})[k];
+  if (!s || (c && (c.busy || Date.now() - c.at < 120000))) return;
+  const n = g.stC[k] = { busy: true, at: Date.now(), d: c && c.d };
+  call('storageHist', { name: s, range: r, act }).then(d => { n.d = d; n.err = ''; }).catch(e => { n.err = e.message || String(e); }).finally(() => { n.busy = false; n.at = Date.now(); if (U.guest === g && U.view === 'maszyna') render(); });
+}
+const dltFmt = b => Math.abs(b) < 5e7 ? T('bez zmian') : (b > 0 ? '+' : '−') + B0(Math.abs(b));
+// skala wokół danych, ale nie ciaśniej niż 1% nośnika – inaczej zwykłe drgania wyglądałyby jak skok
+function storScale(v) {
+  const a = v[0], z = v[v.length - 1], u = v.map(p => p.used), hi = Math.max(...u), lo = Math.min(...u), span = Math.max(hi - lo, z.total * .01, 1e8), mid = (hi + lo) / 2;
+  return { a, z, dl: z.used - a.used, hi, span, min: Math.max(0, mid - span * .6), max: mid + span * .6 };
+}
+// mały wykres w kafelku magazynu
+function storMini(g, s) {
+  storLoad(g, s, '');
+  const c = g.stC[s + '|' + g.range + '|'], v = c && c.d ? c.d.points.filter(p => p.used != null) : [];
+  if (v.length < 2) return `<div class="stmini"></div><small class="mut">${c && c.busy ? spin : 'brak danych w tym zakresie'}</small>`;
+  const { a, z, dl, min, max } = storScale(v), x = p => ((p.t - a.t) / Math.max(1, z.t - a.t) * 200).toFixed(1), y = p => (38 - (p.used - min) / (max - min) * 36).toFixed(1), d = v.map(p => x(p) + ' ' + y(p)).join('L');
+  return `<svg class="stmini chart" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path class="f mem" d="M0 40L${d}L200 40Z"/><path class="s mem" vector-effect="non-scaling-stroke" d="M${d}"/></svg><small class="mut"><span>w tym okresie:</span> <b class="${dl > z.total * .02 ? 'sec' : ''}" data-nt>${dltFmt(dl)}</b></small>`;
+}
+function storHistHTML(g) {
+  storLoad(g, g.stor, 'ct');
+  const c = g.stC[g.stor + '|' + g.range + '|ct'], d = c && c.d;
+  if (!d) return c && c.err ? `<div class="bad" style="font-size:13px">${esc(c.err)}</div>` : `<div class="mut">${spin} pobieram…</div>`;
+  const v = d.points.filter(p => p.used != null);
+  if (v.length < 2) return '<div class="mut" style="font-size:13px">brak danych w tym zakresie</div>';
+  const { a, z, dl, hi, span, min, max } = storScale(v);
+  const fmt = b => hi >= 1e12 ? (b / 1e12).toFixed(span < 5e10 ? 3 : 2) + ' TB' : (b / 1e9).toFixed(span < 5e9 ? 2 : span < 5e10 ? 1 : 0) + ' GB';
+  const days = dl > z.total * .005 && ['week', 'month', 'year'].includes(g.range) ? (z.total - z.used) / (dl / ((z.t - a.t) / 86400)) : 0;
+  const gs = (d.guests || []).filter(x => Math.abs(x.delta) >= 5e7).slice(0, 8), mx = Math.max(...gs.map(x => Math.abs(x.delta)), 1);
+  return `<div class="row" style="gap:6px 14px;font-size:13px"><b data-nt>${esc(g.stor)}</b><span><span class="mut">w tym okresie:</span> <b class="${dl > z.total * .02 ? 'sec' : ''}" data-nt>${dltFmt(dl)}</b></span>${days > 0 && days < 730 ? `<span><span class="mut">w tym tempie zapełni się za ok.</span> <b class="${days < 60 ? 'sec' : ''}"><span data-nt>${days > 60 ? Math.round(days / 30) : Math.max(1, Math.round(days))}</span> <span>${days > 60 ? 'mies.' : 'dni'}</span></b></span>` : ''}${c.busy ? spin : ''}</div>
+    ${lineChart([{ name: T('zajęte'), cls: 'mem', vals: d.points.map(p => [p.t, p.used]) }], fmt, max, g.range, { wide: true, min })}
+    ${(d.guests || []).length ? `<div class="row"><div class="lab">Kontenery w tym okresie</div><span data-hint="here">Zmiana zajętości głównego dysku od początku do końca wybranego okresu. Miejsce po skasowanych plikach wraca na magazyn dopiero po odzyskaniu (Narzędzia → Odzyskaj miejsce).</span></div>
+      ${gs.length ? `<div class="lgrid stgr">${gs.map(x => `<div class="lrow" data-key="g${x.id}"><span class="kind" data-nt>CT ${x.id}</span><button class="linkbtn" data-act="openGuest" data-kind="lxc" data-id="${x.id}" data-name="${esc(x.name)}" data-nt>${esc(x.name)}</button><div class="bar"><i style="width:${Math.max(2, Math.abs(x.delta) / mx * 100)}%;background:var(--${x.delta > 0 ? 'sec' : 'ok'})"></i></div><b class="mono" style="text-align:right" data-nt>${dltFmt(x.delta)}</b><span class="mono mut" style="text-align:right" data-nt>${B0(x.used)}</span></div>`).join('')}</div>` : '<div class="mut" style="font-size:13px">żaden kontener nie zmienił zajętości</div>'}` : ''}`;
+}
+function storCard(g, d) {
+  const l = (d.storage || []).filter(x => x.active);
+  if (!l.length) return d.storage || (g.errs && g.errs.backups && g.errs.backups.storage) ? '' : `<section class="card col"><div class="lab">Magazyny</div><div class="mut">${spin}</div></section>`;
+  const can = !isView();
+  return `<section class="card col"><div class="row"><div class="lab">Magazyny</div>${can ? '<span data-hint="here">Zajętość w okresie wybranym nad wykresami. Kliknij magazyn, żeby zobaczyć duży wykres i kontenery, które w tym czasie urosły.</span>' : ''}</div>
+    <div class="dks">${l.map(x => { const on = can && g.stor === x.storage; return `<button class="dk ${on ? 'on' : ''}" ${can ? `data-act="storOpen" data-v="${esc(x.storage)}" aria-expanded="${on}"` : 'disabled'}><div class="stat"><span><b data-nt>${esc(x.storage)}</b> <span class="dim" data-nt>${esc(x.type)}</span></span><span class="mono" data-nt>${tb(x.used || 0)} / ${tb(x.total || 0)}</span></div>${bar((x.used || 0) / (x.total || 1))}${can ? storMini(g, x.storage) : ''}</button>`; }).join('')}</div>
+    ${can && g.stor && l.some(x => x.storage === g.stor) ? storHistHTML(g) : ''}</section>`;
+}
+function nodeExtras(d) {
+  const out = [];
   const net = (d.network || []).slice().sort((a, b) => (a.type === 'eth') - (b.type === 'eth') || a.iface.localeCompare(b.iface, 'pl', { numeric: true }));
   if (net.length) {
     const typ = t => ({ eth: 'karta', bridge: 'most', bond: 'bond', vlan: 'VLAN', OVSBridge: 'most OVS' }[t] || t);
-    out.push(`<section class="card col" style="gap:4px"><div class="lab">Sieć</div><div class="tblw"><table class="tbl"><thead><tr><th>Nazwa</th><th>Typ</th><th>Aktywny</th><th>Autostart</th><th>VLAN</th><th>Porty</th><th>Adres</th><th>Brama</th><th>Opis</th></tr></thead><tbody>
-      ${net.map(n => `<tr data-key="n${esc(n.iface)}"><td class="mono"><b>${esc(n.iface)}</b></td><td>${typ(n.type)}</td><td>${n.active ? '<span class="ok">tak</span>' : '<span class="dim">nie</span>'}</td><td>${n.autostart ? 'tak' : '<span class="dim">nie</span>'}</td><td>${n.bridge_vlan_aware ? 'tak' : '<span class="dim">–</span>'}</td><td class="mono">${esc(n.bridge_ports || n.slaves || '')}</td><td class="mono">${esc(n.cidr || '')}</td><td class="mono">${esc(n.gateway || '')}</td><td class="mut">${esc((n.comments || '').trim())}</td></tr>`).join('')}</tbody></table></div></section>`);
+    out.push(`<section class="card col" style="gap:4px"><div class="lab">Sieć</div><div class="tblw"><table class="tbl nettbl"><thead><tr><th>Nazwa</th><th>Typ</th><th>Aktywny</th><th>Autostart</th><th>VLAN</th><th>Porty</th><th>Adres</th><th>Brama</th><th>Opis</th></tr></thead><tbody>
+      ${net.map(n => `<tr data-key="n${esc(n.iface)}" class="${n.active ? '' : 'noact'}"><td class="mono"><b>${esc(n.iface)}</b></td><td>${typ(n.type)}</td><td>${n.active ? '<span class="ok">tak</span>' : '<span class="dim">nie</span>'}</td><td>${n.autostart ? 'tak' : '<span class="dim">nie</span>'}</td><td>${n.bridge_vlan_aware ? 'tak' : '<span class="dim">–</span>'}</td><td class="mono">${esc(n.bridge_ports || n.slaves || '')}</td><td class="mono">${esc(n.cidr || '')}</td><td class="mono">${esc(n.gateway || '')}</td><td class="mut">${esc((n.comments || '').trim())}</td></tr>`).join('')}</tbody></table></div></section>`);
   }
   if (d.jobs) {
     const nb = d.notbacked || [];
     out.push(`<section class="card col" style="gap:6px"><div class="lab">Zadania backupu</div>
-      ${d.jobs.length ? `<div class="tblw"><table class="tbl"><thead><tr><th></th><th>Harmonogram</th><th>Następny</th><th>Magazyn</th><th>Maszyny</th><th>Przechowywanie</th></tr></thead><tbody>
+      ${d.jobs.length ? `<div class="tblw"><table class="tbl phc wide"><thead><tr><th></th><th>Harmonogram</th><th>Następny</th><th>Magazyn</th><th>Maszyny</th><th>Przechowywanie</th></tr></thead><tbody>
       ${d.jobs.map(j => `<tr data-key="j${esc(j.id)}"><td>${j.enabled === 0 || j.enabled === '0' ? '<span class="pill ghost">wył.</span>' : `<span class="ok">${I('check', 's')}</span>`}</td><td><b>${j.schedule ? schedHTML(j.schedule) : ''}</b></td><td>${+j['next-run'] ? whenHTML(+j['next-run']) : '<span class="dim">–</span>'}</td><td><span class="pill ghost" data-nt>${esc(j.storage || '')}</span></td><td style="white-space:normal">${j.all == 1 ? '<span>wszystkie</span>' + (j.exclude ? ` <span class="mut">· <span>poza</span> <span data-nt>${esc(vmNames(j.exclude))}</span></span>` : '') : `<span data-nt>${esc(j.vmid ? vmNames(j.vmid) : j.pool || '')}</span>`}</td><td class="mut" style="font-size:12.5px">${bkKeepHTML(j['prune-backups'])}</td></tr>`).join('')}</tbody></table></div>` : '<div class="mut">brak zadań backupu</div>'}
       ${nb.length ? `<div class="banner warnb" style="margin:4px 0 0">Bez żadnego zadania backupu: ${nb.map(x => `<b>${x.type === 'qemu' ? 'VM' : 'CT'} ${esc(x.vmid)}</b> ${esc(x.name || '')}`).join(', ')}</div>` : d.jobs.length ? `<div class="ok" style="font-size:12.5px">${I('check', 's')} każda maszyna ma zadanie backupu</div>` : ''}</section>`);
   }
@@ -1727,8 +1802,8 @@ function viewGuest() {
   // maszyna wirtualna, do której Baldur łączy się też po SSH (np. PBS) – terminal i dysk przez to połączenie
   const sshT = g.kind === 'qemu' ? S.targets.find(t => t !== S.cfg.Pve && hostName(t) === g.name) : '';
   const tgt = g.kind === 'node' ? 'host:' + S.cfg.Pve : g.kind === 'lxc' ? 'ct:' + g.id : sshT ? 'host:' + sshT : '';
-  const tools = tgt ? `${run ? termBtn(tgt) : ''}${run ? `<button class="btn" data-act="diskOpen" data-t="${esc(tgt)}" data-n="${esc(g.name)}">${I('pie')}Dysk</button><button class="btn" data-act="spOpen" data-t="${esc(tgt)}" data-n="${esc(g.name)}" title="Mierzy łącze tej maszyny do Internetu (ok. pół minuty)">${I('gauge')}Prędkość</button>` : ''}${g.kind === 'lxc' ? `<button class="btn" data-act="ctOpen">${I('cog')}Opcje</button>` : ''}${g.kind === 'node' ? `<button class="btn" data-act="noOpen">${I('cog')}Opcje</button>` : ''}${g.kind === 'node' ? '' : '<span class="vsep"></span>'}` : '';
-  const actions = tools + (g.kind === 'node' ? '' : run ? `${b('shutdown', 'power', 'Wyłącz')}${b('reboot', 'rot', 'Restart')}${b('stop', 'stop', 'Zatrzymaj', 'danger')}` : b('start', 'play', 'Uruchom', 'go'));
+  const tools = tgt ? `${run ? termBtn(tgt) : ''}${run ? `<button class="btn" data-act="diskOpen" data-t="${esc(tgt)}" data-n="${esc(g.name)}">${I('pie')}Dysk</button><button class="btn" data-act="spOpen" data-t="${esc(tgt)}" data-n="${esc(g.name)}" title="Mierzy łącze tej maszyny do Internetu (ok. pół minuty)">${I('gauge')}Prędkość</button>` : ''}${g.kind === 'lxc' ? `<button class="btn" data-act="ctOpen">${I('cog')}Opcje</button>` : ''}${g.kind === 'node' ? `<button class="btn" data-act="noOpen">${I('cog')}Opcje</button>` : ''}${g.kind === 'node' ? '' : '<span class="vsep"></span>'}` : '<span class="phbr"></span>';
+  const actions = tools + (g.kind === 'node' ? '' : run ? `${b('shutdown', 'power', 'Wyłącz', 'danger')}${b('reboot', 'rot', 'Restart', 'viol')}${b('stop', 'stop', 'Zatrzymaj', 'purp')}` : b('start', 'play', 'Uruchom', 'go'));
   const snaps = ((d.snapshots) || []).filter(s => s.name !== 'current').sort((a, b) => (b.snaptime || 0) - (a.snaptime || 0));
   const backups = ((d.backups) || []).sort((a, b) => b.ctime - a.ctime);
   const soft = d.errors || {};
@@ -1742,7 +1817,7 @@ function viewGuest() {
     <div class="row"><div class="seg" style="margin:0">${RANGES.map(([v, t]) => `<button class="${g.range === v ? 'on' : ''}" data-act="grange" data-v="${v}">${t}</button>`).join('')}</div>${guestBusy(g) ? spin : ''}<span class="mut" style="font-size:12px">historia z Proxmoxa (RRD)${g.at ? ' · ' + new Date(g.at).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''}</span></div>
     ${shown ? `<div class="gch${shown !== g.range ? ' old' : ''}">${guestCharts(d, g.kind, shown)}</div>` : g.err ? '' : `<div class="card empty">${spin} pobieram…</div>`}
     ${g.kind !== 'node' ? `<div class="gcols">
-      <section class="card col"><div class="row"><div class="lab">Migawki</div>${noSnap ? '<span data-hint="here">Tak zgłasza Proxmox. Zwykle dysk albo punkt montowania leży na magazynie, który nie robi migawek.</span>' : ''}<div class="grow"></div>${noSnap ? '' : `<input class="inp mono" data-act="snapName" value="${esc(U.snapName || defSnap)}" style="width:190px;min-height:32px" aria-label="Nazwa migawki"><button class="btn sm" data-act="gact" data-a="snapshot" ${pend ? 'disabled' : ''}>${I('cam', 's')}Zrób migawkę</button>`}</div>
+      <section class="card col"><div class="row"><div class="lab">Migawki</div>${noSnap ? '<span data-hint="here">Tak zgłasza Proxmox. Zwykle dysk albo punkt montowania leży na magazynie, który nie robi migawek.</span>' : ''}<div class="grow"></div>${noSnap ? '' : `<input class="inp mono snapn" data-act="snapName" value="${esc(U.snapName || defSnap)}" style="width:190px;min-height:32px" aria-label="Nazwa migawki"><button class="btn sm" data-act="gact" data-a="snapshot" ${pend ? 'disabled' : ''}>${I('cam', 's')}Zrób migawkę</button>`}</div>
         ${noSnap ? '<div class="mut" style="font-size:13px">Ta maszyna nie obsługuje migawek.</div>' : ''}
         ${soft.snapshots ? `<div class="sec" style="font-size:12.5px">${esc(soft.snapshots)}</div>` : snaps.length ? snaps.map(s => `<div class="row" style="gap:8px;font-size:13px" data-key="s${esc(s.name)}"><b class="mono">${esc(s.name)}</b><span class="mut">${s.snaptime ? new Date(s.snaptime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</span><span class="mut" style="white-space:normal">${esc((s.description || '').trim())}</span><div class="grow"></div><button class="btn sm" data-act="gact" data-a="rollback" data-s="${esc(s.name)}" ${pend ? 'disabled' : ''}>Cofnij do…</button><button class="btn sm ico danger" title="Usuń" aria-label="Usuń" data-act="gact" data-a="delsnapshot" data-s="${esc(s.name)}" ${pend ? 'disabled' : ''}>${I('trash', 's')}</button></div>`).join('') : d.snapshots ? (noSnap ? '' : '<div class="mut" style="font-size:13px">brak migawek</div>') : `<div class="mut">${spin}</div>`}
       </section>
@@ -1750,9 +1825,9 @@ function viewGuest() {
         ${soft.backups ? `<div class="sec" style="font-size:12.5px">${esc(soft.backups)}</div>` : backups.length ? bkCopyRows(backups.slice(0, 10).map(x => Object.assign({ verified: (x.verification || {}).state }, x)), g.id, g.name) + (backups.length > 10 ? `<div class="mut" style="font-size:12px">i ${backups.length - 10} starszych</div>` : '') + (v => v ? `<div class="row" style="justify-content:flex-end">${v}</div>` : '')(bkVerAll(backups, g.id)) : d.backups ? '<div class="mut" style="font-size:13px">brak backupów</div>' : `<div class="mut">${spin}</div>`}
       </section>
       <section class="card col"><div class="lab">Ostatnie zadania</div>${d.tasks || d.errors.tasks ? tasksList(d.tasks) : `<div class="mut">${spin}</div>`}</section></div>` : ''}
-    ${g.kind === 'node' && d.tasks ? `<section class="card col"><div class="lab">Ostatnie zadania na ${esc(g.name)}</div>${tasksList(d.tasks)}</section>` : ''}
-    ${g.kind === 'node' && g.data ? nodeExtras(d) : ''}
-    ${g.kind === 'node' && d.storage ? `<section class="card col"><div class="lab">Magazyny</div>${d.storage.filter(x => x.active).map(x => `<div><div class="stat"><span>${esc(x.storage)} <span class="dim">${esc(x.type)}</span></span><span class="mono">${tb(x.used || 0)} / ${tb(x.total || 0)}</span></div>${bar((x.used || 0) / (x.total || 1))}</div>`).join('')}</section>` : ''}`;
+    ${g.kind === 'node' ? storCard(g, d) : ''}
+    ${g.kind === 'node' && (d.tasks || d.node) ? `<div class="gcols">${d.tasks ? `<section class="card col"><div class="lab">Ostatnie zadania na ${esc(g.name)}</div>${tasksList(d.tasks)}</section>` : ''}${nodeInfo(d)}</div>` : ''}
+    ${g.kind === 'node' && g.data ? nodeExtras(d) : ''}`;
 }
 // śledzenie zadań Proxmoxa (UPID): co 2 s, do końca; potem komunikat i odświeżenie karty
 function pendingFor(g) { return Object.values(U.ptasks || {}).find(t => !t.done && t.kind === g.kind && String(t.id) === String(g.id)); }
@@ -1915,7 +1990,7 @@ function gactModal(m) {
     ${self ? `<div class="banner">W tym kontenerze działa Baldur – strona zniknie${m.act === 'shutdown' || m.act === 'stop' ? ' i nie wróci, dopóki nie uruchomisz kontenera w Proxmoxie' : ' na czas restartu i wróci sama'}.</div>` : ''}
     ${m.act === 'rollback' ? `<label class="switch"><input type="checkbox" data-act="gstart" ${m.start ? 'checked' : ''}> uruchom kontener po cofnięciu</label>` : ''}
     ${need ? `<div class="field"><label for="gconf">Wpisz <b class="mono">${esc(need)}</b>, żeby potwierdzić</label><input id="gconf" class="inp mono" data-act="mval" data-k="typed" value="${esc(m.typed || '')}" autocomplete="off"></div>` : ''}
-    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn ${m.act === 'stop' || m.act === 'rollback' || m.act === 'delsnapshot' ? 'danger' : 'go'}" data-act="gdo" ${ok ? '' : 'disabled'}>${esc({ shutdown: 'Wyłącz', reboot: 'Zrestartuj', stop: 'Zatrzymaj', rollback: 'Cofnij', delsnapshot: 'Usuń migawkę' }[m.act])}</button></div></section></div>`;
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn ${({ stop: 'purp', shutdown: 'danger', reboot: 'viol', rollback: 'danger', delsnapshot: 'danger' })[m.act] || 'go'}" data-act="gdo" ${ok ? '' : 'disabled'}>${esc({ shutdown: 'Wyłącz', reboot: 'Zrestartuj', stop: 'Zatrzymaj', rollback: 'Cofnij', delsnapshot: 'Usuń migawkę' }[m.act])}</button></div></section></div>`;
 }
 
 // ---------------------------------------------------------------- narzędzia serwisowe
@@ -1924,10 +1999,13 @@ const TOOLS = [
   { id: 'clean', name: 'Cache apt', ico: 'archive', col: '#D4A54A', short: 'pobrane paczki .deb', cmd: 'apt-get clean', desc: 'Kasuje pobrane paczki .deb z /var/cache/apt/archives – zainstalowane programy zostają.' },
   { id: 'fix', name: 'Naprawa', ico: 'heal', col: '#5FB98A', short: 'po przerwanej aktualizacji', cmd: 'dpkg --configure -a · apt-get -f install', desc: 'Po przerwanej aktualizacji: dokończa konfigurację pakietów i naprawia zależności.' },
   { id: 'journal', name: 'Dziennik', ico: 'scroll', col: '#6FA8E8', short: 'logi systemd do 200 MB', cmd: 'journalctl --vacuum-size=200M', desc: 'Przycina logi systemd do 200 MB. Tylko root (na hostach bez roota – pominięte).' },
+  { id: 'trim', name: 'Odzyskaj miejsce', ico: 'pie', col: '#7FC7C2', short: 'puste miejsce w kontenerach', cmd: 'pct fstrim', desc: 'Oddaje hostowi miejsce po plikach skasowanych w kontenerach. Niczego nie usuwa, kontenery działają dalej. Tylko kontenery z dyskiem na LVM-thin albo w pliku .raw.' },
   { id: 'ohmyzsh', name: 'Oh My Zsh', ico: 'term', col: '#B58CE0', short: 'zsh + powerlevel10k', cmd: 'zsh · oh-my-zsh · powerlevel10k · chsh', desc: 'zsh z Oh My Zsh, motywem powerlevel10k i wtyczkami (podpowiedzi, kolorowanie). Ustawienia promptu kopiuje z kontenera, który już je ma; stary .zshrc zostaje jako .zshrc.przed-baldurem. Potrzebny dostęp do github.com.' },
 ];
+// odzyskiwanie miejsca robi host i tylko dla kontenerów
+const toolMs = () => machines().filter(m => !m.failed && !m.skipped && (U.tool !== 'trim' || m.kind === 'CT'));
 function toolSel() {
-  const ok = machines().filter(m => !m.failed && !m.skipped).map(m => m.key);
+  const ok = toolMs().map(m => m.key);
   if (U.toolSel == null) U.toolSel = new Set(ok);
   for (const k of [...U.toolSel]) if (!ok.includes(k)) U.toolSel.delete(k);
   return U.toolSel;
@@ -1937,6 +2015,7 @@ function toolNeeds(m, tool) {
   if (m.pending || m.failed || m.skipped) return false;
   if (tool === 'autoremove') return m.packages.length > 0;
   if (tool === 'clean') return (m.free || 0) > 1048576;
+  if (tool === 'trim') return (m.free || 0) > 0;
   if (tool === 'fix') return m.packages.length > 0 || m.warn.length > 0;
   if (tool === 'ohmyzsh') return m.count !== 0;
   return true;
@@ -1947,6 +2026,7 @@ function toolResult(m, tool) {
   if (m.skipped) return `<span class="pill ghost">pominięta – ${esc(m.skipped)}</span>`;
   const need = toolNeeds(m, tool);
   if (tool === 'clean') return need ? `<span class="pill sec">zwolni ${fmtBytes(m.free)}</span>` : `<span class="pill ok">${I('check')}pusto</span>`;
+  if (tool === 'trim') return need ? `<span class="pill sec">do odzyskania ok. ${B0(m.free)}</span>` : `<span class="pill ok">${I('check')}nic do odzyskania</span>`;
   if (tool === 'journal') return `<span class="pill acc">${esc((m.note || '?').replace(/\s*✓\s*/g, ' ').trim())}</span>`;
   const note = (m.note || '').replace(/\s*✓\s*/g, ' ').trim(), lg = note.length > 34 ? ' long' : '';
   if (!need) return `<span class="pill ok${lg}">${I('check')}${esc(note || 'nic do zrobienia')}</span>`;
@@ -1957,7 +2037,7 @@ function toolResult(m, tool) {
 }
 function viewTools() {
   if (!U.tool) U.tool = 'autoremove';
-  const ms = machines().filter(m => !m.failed && !m.skipped), sel = toolSel(), b = busy(), tl = TOOLS.find(t => t.id === U.tool);
+  const ms = toolMs(), sel = toolSel(), b = busy(), tl = TOOLS.find(t => t.id === U.tool);
   if (!ms.length) return `<div class="top"><h1>Narzędzia</h1></div><div class="card empty">Najpierw sprawdź aktualizacje – narzędzia działają na maszynach z ostatniego sprawdzenia.</div>`;
   const p = U.toolPlan && U.toolPlan.tool === U.tool ? U.toolPlan : null;
   const todo = p && p.items ? p.items.filter(m => toolNeeds(m, U.tool)) : [];
@@ -2037,7 +2117,7 @@ const MASK = '••••••••', SECRETS = ['PveToken', 'NtfyToken', 'Pu
 const GROUPS = { s: ['Services', 'ProxyOn'], m: ['Pve', 'Pbs', 'Extra', 'Exclude', 'Snapshot', 'Autoremove'], api: ['PveAPI', 'PveToken', 'PveNode', 'PvePin', 'BackupSto'] };
 function F() { return U.form || (U.form = Object.assign({}, S.cfg)); }
 function cfgDiff(keys) { const f = U.form; if (!f) return false; return (keys || Object.keys(f)).some(k => (f[k] ?? '') !== (S.cfg[k] ?? '')); }
-const notifyKeys = () => Object.keys(S.cfg).filter(k => /^(Sched|Notify|Ntfy|Push|PublicURL|TimeZone)/.test(k));
+const notifyKeys = () => Object.keys(Object.assign({}, S.cfg, U.form)).filter(k => /^(Sched|Notify|Ntfy|Push|PublicURL|TimeZone|ImgCheck)/.test(k)); // puste pola nie przychodzą z serwera, więc też z formularza
 function saveBtns(g) {
   const d = cfgDiff(g === 'n' ? notifyKeys() : GROUPS[g]);
   return `${d ? `<button class="btn" data-act="formReset" data-g="${g}">Cofnij zmiany</button>` : ''}<button class="btn go" data-act="saveCfg" ${d || (g === 'm' && S.firstRun) ? '' : 'disabled'}>Zapisz</button>`;
@@ -2157,6 +2237,8 @@ function viewNotify(f) {
       <input class="inp mono" type="text" inputmode="numeric" maxlength="5" placeholder="04:00" data-act="form" data-k="SchedAt" value="${esc(f.SchedAt || '04:00')}" style="width:84px;text-align:center" aria-label="Godzina sprawdzania (GG:MM)">
       <span class="mut" style="font-size:12.5px">czas serwera: ${esc(S.serverTime || '')} (${esc(S.serverTZ || '')})</span><span data-hint="here">Samo sprawdzenie, niczego nie aktualizuje. Po restarcie Baldura nadrabia dzisiejsze, jeśli przegapił.</span>
     </div>
+    <div class="row" style="gap:12px"><button class="btn" data-act="winOpen">${I('tool')}Okno serwisowe…</button><span class="pill ${S.win.cfg.on ? 'ok' : 'ghost'}">${S.win.cfg.on ? `${I('check')}${schedHTML(S.win.cfg.schedule)}` : 'wyłączone'}</span><span data-hint="here">Nocne aktualizacje wybranych kontenerów i hostów, z raportem rano.</span></div>
+    <label class="switch"><input type="checkbox" data-act="imgChk" ${f.ImgCheck !== '0' ? 'checked' : ''}> szukaj nowszych obrazów Dockera <span data-hint="here">Przy każdym sprawdzaniu aktualizacji Baldur pyta rejestry (Docker Hub, ghcr.io i inne), czy pod tym samym znacznikiem jest nowszy obraz. Niczego nie pobiera.</span></label>
     <div class="form"><div class="field"><label for="f-TimeZone">Strefa czasowa Baldura</label><input id="f-TimeZone" class="inp" list="tzlist" data-act="form" data-k="TimeZone" value="${esc(f.TimeZone || '')}" placeholder="${isWindow() ? 'jak w systemie' : 'np. Europe/Berlin'}" autocomplete="off" spellcheck="false"><datalist id="tzlist">${tzNames()}</datalist><small>godziny w logach, historii i harmonogramie</small></div>${isWindow() ? '' : `<div class="field"><label>Język powiadomień</label>${flagSeg('nlang', S.cfg.Lang || LANG, LANGS, 'Język powiadomień')}<small>ntfy, Pushover i Home Assistant</small></div>`}</div>
     <div class="form">
       ${inp('NotifyHA', 'Home Assistant – webhook', 'http://ADRES_HA:8123/api/webhook/baldur – w HA automatyzacja z wyzwalaczem „Webhook”', 'np. http://homeassistant.local:8123/api/webhook/baldur', 'url')}
@@ -2407,7 +2489,7 @@ function modal() {
   if (m.type === 'ncsteps') return `<div class="modal-bg"><section class="modal optwin" role="dialog" aria-modal="true" aria-label="Polecenia przepisu" style="width:min(900px,100%)"><div class="row owhead"><h2><span>Polecenia przepisu</span> <span class="mut" style="font-weight:400;font-size:14px" data-nt>· ${esc(m.r.name)}</span></h2><div class="grow"></div><button class="btn sm ico" data-act="close" aria-label="Zamknij" title="Zamknij">${I('x', 's')}</button></div>
     <div class="owbody"><div class="mut" style="font-size:12.5px">Te polecenia wykonają się w nowym kontenerze, jako root.</div>${m.r.steps.map((s, i) => `<b style="font-size:13.5px">${i + 1}. <span>${esc(s.name)}</span></b><pre class="rcpsh" data-nt>${esc(s.script.trim())}</pre>`).join('')}</div></section></div>`;
   if (m.type === 'bkrm') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Usunąć tę kopię?" style="max-width:520px"><h2>Usunąć tę kopię?</h2>
-      <div style="font-size:13.5px"><b data-nt>${esc(m.name || '')}</b> · <span data-nt>${new Date(m.t * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${gbFmt(m.size)}</span></div>
+      <div style="font-size:13.5px"><b data-nt>${esc(m.name || '')}</b> · <span data-nt>${new Date(m.t * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${szFmt(m.size)}</span></div>
       <div class="mut" style="font-size:12.5px">Tego nie da się cofnąć. Miejsce w magazynie zwolni się po najbliższym zwalnianiu miejsca na serwerze kopii.</div>
       <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn danger" data-act="bkRmOk">${I('trash')}Usuń kopię</button></div></section></div>`;
   if (m.type === 'pbsreload') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Przeładować usługę kopii?" style="max-width:540px"><h2>Przeładować usługę kopii?</h2>
@@ -2444,7 +2526,7 @@ function modal() {
     const order = { CT: 0, HOST: 1, PBS: 2, PVE: 3 };
     list.sort((a, b) => order[a.kind] - order[b.kind]);
     return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Aktualizacja"><h2>Zaktualizować ${mach(list.length)}?</h2>
-      <div class="col" style="gap:7px">${list.map((x, i) => `<div class="row" data-key="${esc(x.key)}"><span class="mut mono">${i + 1}</span>${kindPill(x)}<b class="grow">${esc(x.name)}</b>${statePills(x)}</div>${restartLine(x) ? `<div style="padding-left:22px" data-key="r${esc(x.key)}">${restartLine(x)}</div>` : ''}`).join('')}</div>
+      <div class="col" style="gap:7px">${list.map((x, i) => `<div class="row" data-key="${esc(x.key)}"><span class="mut mono">${i + 1}</span>${kindPill(x)}<b class="grow">${esc(x.name)}</b>${isPhone() && x.count > 0 ? `<span class="pill up">${I('up')}${x.count}${x.security ? ' · ' + I('shield') + x.security : ''}</span>` : statePills(x)}</div>${restartLine(x) ? `<div style="padding-left:22px" data-key="r${esc(x.key)}">${restartLine(x)}</div>` : ''}`).join('')}</div>
       <div class="mut" style="font-size:13px">Kolejność: kontenery → inne hosty → PBS → host PVE.${S.cfg.Snapshot === '1' ? ' Przed każdym kontenerem snapshot (jeśli storage pozwala; zostają 3 ostatnie, najwyżej 5 dni).' : ''} Aktualizacja działa na serwerze niezależnie od połączenia.</div>
       <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn go" data-act="doUpgrade">${I('up')}Aktualizuj</button></div></section></div>`;
   }
@@ -2536,7 +2618,10 @@ document.addEventListener('click', e => {
     case 'termClose': termClose(el.dataset.id); break;
     case 'termCopy': if (TM.s[TM.act]) termCopy(TM.s[TM.act]); break;
     case 'diskOpen': diskOpen(el.dataset.t, el.dataset.n); break;
-    case 'diskPath': U.disk.path = el.dataset.p; U.disk.err = ''; render(); diskLoad(); break;
+    case 'diskBack': U.disk = U.disk.from || U.disk; render(); diskLoad(); break;
+    case 'diskPool': U.disk.pool = el.dataset.v; U.disk.err = ''; poolsLoad(U.disk); render(); break;
+    case 'poolTrim': U.view = 'narzedzia'; U.tool = 'trim'; U.toolPlan = null; U.toolSel = null; render(); break;
+    case 'diskPath': U.disk.pool = ''; U.disk.path = el.dataset.p; U.disk.err = ''; render(); diskLoad(); break;
     case 'diskScan': diskScan(); break;
     case 'monLay': store.set('baldur-mon-uklad', el.dataset.v); render(); break;
     case 'check': act('check').then(() => { U.sel = null; U.view = 'pulpit'; U.openJob = false; U.more = false; render(); }); break;
@@ -2599,6 +2684,7 @@ document.addEventListener('click', e => {
     case 'ncCreate': ncCreate(); break;
     case 'ncBaldurKey': { const f = U.nc.f; if (!f.keys.includes(S.pubKey.trim())) f.keys = (f.keys.trim() + '\n' + S.pubKey.trim()).trim(); render(); break; }
     case 'termNote': F().NotifyTerm = el.checked ? '' : '0'; render(); break;
+    case 'imgChk': F().ImgCheck = el.checked ? '' : '0'; render(); break;
     case 'bkNote': F().NotifyBk = el.checked ? '' : '0'; render(); break;
     case 'pkgHost': U.pkgHost = el.dataset.v; render(); break;
     case 'pkgSec': U.pkgSec = !U.pkgSec; render(); break;
@@ -2678,6 +2764,13 @@ document.addEventListener('click', e => {
       rawCall('pbsReload', {}).then(() => toast('Usługa kopii przeładowana ✓', true)).catch(e => toast(e.message || String(e))).finally(() => { b.busy = false; pbsLoad(true); }); break; }
     case 'pbsEd': pbsEdOpen(el.dataset.kind, el.dataset.k); break;
     case 'pbsEdOn': U.pbsEd.f.on = el.checked; render(); break;
+    case 'winOpen': winOpen(); break;
+    case 'winClose': U.winEd = null; render(); break;
+    case 'winOn': U.winEd.f.on = el.checked; render(); break;
+    case 'winM': { const f = U.winEd.f, k = el.dataset.k; f.keys = f.keys.includes(k) ? f.keys.filter(x => x !== k) : f.keys.concat(k); render(); break; }
+    case 'winGone': { const f = U.winEd.f, ok = machines().map(m => m.key); f.keys = f.keys.filter(k => ok.includes(k)); render(); break; }
+    case 'winSave': { const e = U.winEd; e.busy = true; e.err = ''; render(); call('winSave', { win: winArg(e.f) }).then(() => { toast(e.f.on ? 'Okno serwisowe zapisane ✓' : 'Okno serwisowe wyłączone ✓', true); if (U.winEd === e) U.winEd = null; }).catch(x => { e.err = x.message || String(x); }).finally(() => { e.busy = false; render(); }); break; }
+    case 'winRun': { const e = U.winEd; e.err = ''; call('winRun').then(() => { if (U.winEd === e) U.winEd = null; U.openJob = true; U.dockMin = false; render(); }).catch(x => { e.err = x.message || String(x); render(); }); break; }
     case 'pbsEdClose': U.pbsEd = null; render(); break;
     case 'pbsEdSave': { const e = U.pbsEd; e.busy = true; e.err = ''; render();
       rawCall('pbsSchedule', { kind: e.kind, key: e.key, data: pbsEdSch(e) }).then(() => { U.pbsEd = null; toast('Harmonogram zapisany ✓', true); pbsLoad(true); }).catch(x => { e.err = x.message || String(x); }).finally(() => { e.busy = false; render(); }); break; }
@@ -2709,7 +2802,7 @@ document.addEventListener('click', e => {
     case 'acDelOk': { const u = U.modal.user; U.modal = null; U.acEd = null; acDo('viewerDelete', u, 'Konto usunięte ✓'); break; }
     case 'revoke': act('revoke', { id: el.dataset.v }).then(() => { U.sessLoaded = false; render(); }); break;
     case 'tbl': store.set('baldur-tabela', el.dataset.v === '1' ? '' : '0'); render(); break;
-    case 'toolPick': U.tool = el.dataset.v; U.toolPlan = null; render(); break;
+    case 'toolPick': U.tool = el.dataset.v; U.toolPlan = null; U.toolSel = null; render(); break;
     case 'toolM': { const s = toolSel(); s.has(el.dataset.k) ? s.delete(el.dataset.k) : s.add(el.dataset.k); U.toolPlan = null; render(); break; }
     case 'toolAll': U.toolSel = el.dataset.v === '1' ? null : new Set(); U.toolPlan = null; render(); break;
     case 'toolPlan': {
@@ -2734,13 +2827,14 @@ document.addEventListener('click', e => {
     case 'toolRun': {
       const tool = U.toolPlan.tool, keys = U.toolPlan.items.filter(m => toolNeeds(m, tool)).map(m => m.key), skip = {};
       // zaznaczone, ale bez pracy do wykonania: idą do kolejki jako pominięte, z powodem
-      for (const m of U.toolPlan.items) if (!toolNeeds(m, tool)) skip[m.key] = m.failed ? 'błąd przy sprawdzeniu: ' + (m.errors[0] || '?') : m.skipped ? m.skipped : (m.note || (tool === 'clean' ? 'pusto' : 'nic do zrobienia')).replace(/\s*✓\s*/g, ' ').trim();
+      for (const m of U.toolPlan.items) if (!toolNeeds(m, tool)) skip[m.key] = m.failed ? 'błąd przy sprawdzeniu: ' + (m.errors[0] || '?') : m.skipped ? m.skipped : (m.note || (tool === 'clean' ? 'pusto' : tool === 'trim' ? 'nic do odzyskania' : 'nic do zrobienia')).replace(/\s*✓\s*/g, ' ').trim();
       act('tool', { tool, keys, skip }).then(() => { U.toolPlan = null; render(); });
       break;
     }
     case 'monSort': U.monSort = el.dataset.v; render(); break;
     case 'openGuest': U.guest = { kind: el.dataset.kind, id: el.dataset.id, name: el.dataset.name, t: el.dataset.t || '', range: (U.guest && U.guest.range) || 'hour' }; U.view = 'maszyna'; U.snapName = ''; render(); document.querySelector('.main') && (document.querySelector('.main').scrollTop = 0); break;
     case 'wanRange': U.wan.r = el.dataset.v; wanLoad(true); render(); break;
+    case 'storOpen': U.guest.stor = U.guest.stor === el.dataset.v ? '' : el.dataset.v; render(); break;
     case 'grange': U.guest.range = el.dataset.v; U.guest.err = ''; guestLoad(['rrd']); render(); break;
     case 'gact': {
       const g = U.guest, a = el.dataset.a;
@@ -2772,6 +2866,7 @@ document.addEventListener('input', e => {
   const el = e.target, a = el.dataset && el.dataset.act;
   if (a === 'pkgQ') { U.pkgQ = el.value; render(); }
   if (a === 'snapName') U.snapName = el.value;
+  if (a === 'winf' && U.winEd) { U.winEd.f[el.dataset.k] = el.value; render(); }
   if (a === 'bkf' && edNow()) { const f = edNow().f, k = el.dataset.k; if (k === 'time' || k === 'raw') f.p[k] = el.value; else if (k === 'dom') { f.p.domTxt = el.value; f.p.doms = [...new Set((el.value.match(/\d+/g) || []).map(Number).filter(n => n >= 1 && n <= 31))].sort((x, y) => x - y); } else if (k.startsWith('keep-')) f.prune[k] = el.value.replace(/\D/g, '').slice(0, 4); else f[k] = el.value; edNow().err = ''; render(); }
   if (a === 'form') { F()[el.dataset.k] = el.value; render(); }
   if (a === 'spPick') { U.spT = el.value; U.spH = null; render(); }
@@ -2852,9 +2947,9 @@ function chartHover(svg, clientX) {
   tip.box.style.top = Math.max(8, r.top + 6) + 'px';
 }
 function chartHide() { tip.box.hidden = true; tip.line.hidden = true; }
-document.addEventListener('mousemove', e => { const s = e.target.closest && e.target.closest('svg.chart'); s ? chartHover(s, e.clientX) : (tip.box.hidden || chartHide()); });
-document.addEventListener('touchstart', e => { const s = e.target.closest && e.target.closest('svg.chart'); if (s) chartHover(s, e.touches[0].clientX); else chartHide(); }, { passive: true });
-document.addEventListener('touchmove', e => { const s = e.target.closest && e.target.closest('svg.chart'); if (s) chartHover(s, e.touches[0].clientX); }, { passive: true });
+document.addEventListener('mousemove', e => { const s = e.target.closest && e.target.closest('svg.chart[data-ci]'); s ? chartHover(s, e.clientX) : (tip.box.hidden || chartHide()); });
+document.addEventListener('touchstart', e => { const s = e.target.closest && e.target.closest('svg.chart[data-ci]'); if (s) chartHover(s, e.touches[0].clientX); else chartHide(); }, { passive: true });
+document.addEventListener('touchmove', e => { const s = e.target.closest && e.target.closest('svg.chart[data-ci]'); if (s) chartHover(s, e.touches[0].clientX); }, { passive: true });
 document.addEventListener('scroll', chartHide, true);
 
 // upuszczanie paczki z nową wersją
@@ -3046,9 +3141,11 @@ function viewTerminal() {
 }
 
 // mapa dysku: kafelki o polu równym rozmiarowi, kolor = rodzaj danych 
-const DC = [['kopie zapasowe', '#e9b45c', p => /backup|\/dump\/|\.bak$|\/\.chunks(\/|$)|\/var\/cache\/pbs/.test(p)], ['bazy danych', '#e58aa8', p => /postgres|mysql|mariadb|pgdata|sqlite|\.db$|victoria|influx/.test(p)], ['zdjęcia i filmy', '#c79be8', p => /immich|photo|zdj|library|media|movie|film|serial|\.(jpe?g|png|heic|mp4|mkv|mov|avi)$/.test(p)], ['obrazy Dockera', '#7db4ef', (p, t) => t === 'docker' || /\/(docker|containerd)(\/|$)/.test(p)], ['logi', '#ef9a6b', p => /\/log(s)?(\/|$)|\.log|journal/.test(p)], ['pamięć podręczna', '#c9b18c', p => /cache/.test(p)], ['system', '#93a9ad', p => /^\/(usr|lib|lib64|bin|sbin|etc|boot|var\/lib\/(apt|dpkg))(\/|$)/.test(p)], ['programy i pobrane', '#8bc48a', p => /^\/(opt|srv|root|home|mnt|data)(\/|$)|download|torrent/.test(p)], ['inne', '#7fc7c2', () => true]];
+const DC = [['kopie zapasowe', '#e9b45c', p => /backup|\/dump\/|\.bak$|\/\.chunks(\/|$)|\/var\/cache\/pbs/.test(p)], ['bazy danych', '#e58aa8', p => /postgres|mysql|mariadb|pgdata|sqlite|\.db$|victoria|influx/.test(p)], ['zdjęcia i filmy', '#c79be8', p => /immich|photo|zdj|library|media|movie|film|serial|\.(jpe?g|png|heic|mp4|mkv|mov|avi)$/.test(p)], ['obrazy Dockera', '#7db4ef', (p, t) => t === 'docker' || /\/(docker|containerd)(\/|$)/.test(p)], ['logi', '#ef9a6b', p => /\/log(s)?(\/|$)|\.log|journal/.test(p)], ['pamięć podręczna', '#c9b18c', p => /cache/.test(p)], ['system', '#93a9ad', p => /^\/(usr|lib|lib64|bin|sbin|etc|boot|var\/lib\/(apt|dpkg))(\/|$)/.test(p)], ['programy i pobrane', '#8bc48a', p => /^\/(opt|srv|root|home|mnt|data)(\/|$)|download|torrent/.test(p)], ['inne', '#7fc7c2', () => true],
+  // pule LVM-thin: rodzaj maszyny zamiast rodzaju plików
+  ['kontenery', '#7db4ef', () => false], ['maszyny wirtualne', '#c79be8', () => false], ['dyski bez maszyny', '#ef9a6b', () => false], ['migawki i dane wspólne', '#c9b18c', () => false]];
 const dcat = (p, t) => DC.findIndex(c => c[2](p.toLowerCase(), t));
-const B0 = b => b >= 1073741824 ? (b / 1073741824).toFixed(b >= 10737418240 ? 0 : 1) + ' GiB' : b >= 1048576 ? Math.round(b / 1048576) + ' MiB' : Math.round(b / 1024) + ' KiB';
+const B0 = b => b >= 1e12 ? (b / 1e12).toFixed(2) + ' TB' : b >= 1e9 ? (b / 1e9).toFixed(b >= 1e10 ? 0 : 1) + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : Math.round(b / 1e3) + ' KB';
 function dprep(n, par) {
   n._p = n.p || (n.t === 'docker' ? n.n : (par === '/' ? '' : par) + '/' + n.n);
   const cs = {}; let s = 0;
@@ -3059,9 +3156,28 @@ function dprep(n, par) {
 }
 const dfind = (n, p) => { if (!n || n.p === p) return n; for (const k of n.k || []) if (k.p && (p === k.p || p.startsWith(k.p + '/'))) { const r = dfind(k, p); if (r) return r; } return null; };
 function diskOpen(target, name, path = '/') {
-  const same = U.disk && U.disk.target === target;
-  U.disk = { target, name: same ? U.disk.name : name, path, d: same ? U.disk.d : null, err: '' };
+  const same = U.disk && U.disk.target === target, from = U.view === 'dysk' && !same && U.disk && U.disk.pool ? U.disk : null;
+  U.disk = { from, target, name: same ? U.disk.name : name, path, d: same ? U.disk.d : null, err: '' };
   setBack(); U.view = 'dysk'; render(); diskLoad();
+}
+// pule LVM-thin hosta (local-lvm): bez plików, więc osobny odczyt zamiast mapy katalogów
+function poolsLoad(k) {
+  if (k.target !== 'host:' + S.cfg.Pve) return;
+  k.plT = k.target; k.plAt = Date.now(); k.plBusy = true;
+  rawCall('diskPools', { target: k.target }).then(l => { k.pools = l || []; }).catch(e => { if (k.pool) k.err = e.message || String(e); }).finally(() => { k.plBusy = false; if (U.disk === k) render(); });
+}
+function viewPool(k, p) {
+  const kids = p.vms.map(v => ({ n: (v.kind ? v.kind + ' ' + v.id + ' ' : '') + v.name, b: v.used, _p: (v.kind ? v.kind + ' ' + v.id + ' ' : '') + v.name, _c: v.kind === 'CT' ? 9 : v.kind === 'VM' ? 10 : 11, ct: v.kind === 'CT' && v.id }));
+  if (p.snaps > p.used * .005) kids.push({ n: T('migawki'), b: p.snaps, _p: T('migawki i dane wspólne'), _c: 12 });
+  const sum = c => kids.filter(x => x._c === c).reduce((a, x) => a + x.b, 0), tot = p.vms.reduce((a, v) => a + v.size, 0), over = tot > p.size;
+  const leg = [9, 10, 11, 12].filter(c => sum(c) > 0).map(c => `<span><i style="background:${DC[c][1]}"></i>${DC[c][0]} <b>${B0(sum(c))}</b></span>`).join('');
+  const row = v => { const c = v.kind === 'CT' ? 9 : v.kind === 'VM' ? 10 : 11, f = v.used / (v.size || 1);
+    return `<div class="lrow" data-key="p${esc(v.id + v.name)}"><span class="kind ${v.kind === 'VM' ? 'k-VM' : ''}" data-nt>${v.kind ? `${v.kind} ${esc(v.id)}` : '–'}</span>${v.kind === 'CT' ? `<button class="linkbtn" data-act="diskOpen" data-t="ct:${esc(v.id)}" data-n="${esc(v.name)}" title="Mapa dysku tego kontenera" data-nt>${esc(v.name)}</button>` : `<span style="min-width:0;overflow-wrap:anywhere"><span data-nt>${esc(v.name)}</span>${v.kind ? '' : ' <span class="pill sec" title="Na hoście nie ma maszyny z tym numerem.">bez maszyny</span>'}</span>`}
+      <div class="bar"><i style="width:${Math.max(1, Math.min(100, f * 100))}%;background:${DC[c][1]}"></i></div><span class="mono" style="text-align:right" data-nt><b>${B0(v.used)}</b> <span class="mut">/ ${B0(v.size)}</span></span></div>`; };
+  return `<section class="card col"><div class="row"><div class="dleg">${leg}</div><div class="grow"></div>${isView() ? '' : `<button class="btn sm" data-act="poolTrim">${I('pie', 's')}Odzyskaj miejsce…</button>`}</div>${kids.length ? dmap({ n: p.name, p: '', b: kids.reduce((a, x) => a + x.b, 0), k: kids.filter(x => x.b > 0), _p: p.name, _c: 9 }, '') : '<div class="mut">Pula jest pusta.</div>'}</section>
+    ${p.meta > 80 ? `<div class="banner warnb"><span>Metadane puli są zajęte w ${Math.round(p.meta)}%. Gdy się skończą, maszyny przestaną zapisywać dane.</span></div>` : ''}
+    <section class="card col"><div class="row"><div class="lab">Dyski maszyn</div><span data-hint="here">Pierwsza liczba to miejsce zajęte w puli, druga to rozmiar przydzielony maszynie. Przydzielić można więcej, niż pula ma, ale gdy pula się zapełni, maszyny przestaną zapisywać dane.</span><div class="grow"></div><span class="${over ? 'sec' : 'mut'}" style="font-size:12.5px"><span>przydzielone razem</span> <span data-nt>${tb(tot)} / ${tb(p.size)}</span></span></div>
+      <div class="lgrid pooltbl">${p.vms.map(row).join('')}</div></section>`;
 }
 async function diskLoad() {
   const k = U.disk; if (!k) return;
@@ -3070,7 +3186,9 @@ async function diskLoad() {
   try { d = await call('diskGet', { target, path }); } catch (e) { if (U.disk === k) { k.err = e.message; render(); } return; }
   if (U.disk !== k || k.path !== path) return;
   if (d.report && !d.report._prep) { dprep(d.report.tree, ''); d.report._prep = true; }
+  if (k.plT !== target || Date.now() - (k.plAt || 0) > 60000) poolsLoad(k);
   k.d = d; k.err = d.error || ''; k.at = Date.now(); render();
+  if (k.dfT !== target || Date.now() - (k.dfAt || 0) > 60000) { k.dfT = target; k.dfAt = Date.now(); rawCall('diskDf', { target }).then(l => { if (U.disk === k && k.target === target) { k.df = l; render(); } }).catch(() => {}); }
 }
 async function diskScan() {
   const k = U.disk; k.err = '';
@@ -3089,8 +3207,8 @@ function squarify(items, x, y, w, h) {
 }
 function dmap(root, cur) {
   const W = U.dmapW || 1000, H = 420, h = [];
-  const can = n => n.p && n.p !== cur && n.t !== 'file' && n.t !== 'docker';
-  const add = (cls, x, y, w, hh, n, inner) => h.push(`<div class="${cls}${can(n) ? ' go' : ''}" ${can(n) ? `data-act="diskPath" data-p="${esc(n.p)}"` : ''} title="${esc(n._p + ': ' + B0(n.b) + ' · ' + DC[n._c][0])}" style="left:${(x / W * 100).toFixed(3)}%;top:${y.toFixed(1)}px;width:calc(${(w / W * 100).toFixed(3)}% - 1px);height:${Math.max(0, hh - 1).toFixed(1)}px;--c:${DC[n._c][1]}">${inner}</div>`);
+  const can = n => n.ct || n.p && n.p !== cur && n.t !== 'file' && n.t !== 'docker';
+  const add = (cls, x, y, w, hh, n, inner) => h.push(`<div class="${cls}${inner ? '' : ' s'}${can(n) ? ' go' : ''}" ${n.ct ? `data-act="diskOpen" data-t="ct:${esc(n.ct)}" data-n="${esc(n.n.replace(/^CT \d+ /, ''))}"` : can(n) ? `data-act="diskPath" data-p="${esc(n.p)}"` : ''} data-tip="${esc(n._p + (n.n === 'drobne pliki' ? ' – ' + T('drobne pliki') : ''))}" data-sz="${B0(n.b)}" data-ct="${DC[n._c][0]}" style="left:${(x / W * 100).toFixed(3)}%;top:${y.toFixed(1)}px;width:calc(${(w / W * 100).toFixed(3)}% - 1px);height:${Math.max(0, hh - 1).toFixed(1)}px;--c:${DC[n._c][1]}">${inner}</div>`);
   const rec = (n, x, y, w, hh, dep) => {
     const k = (n.k || []).slice(), s = k.reduce((a, q) => a + q.b, 0);
     if (k.length && n.b - s > n.b * .004) k.push({ n: 'drobne pliki', b: n.b - s, _p: n._p, _c: dcat(n._p, n.t) });
@@ -3101,6 +3219,20 @@ function dmap(root, cur) {
   rec(root, 0, 0, W, H, 0);
   return `<div class="dmap" style="height:${H}px">${h.join('')}</div>`;
 }
+// dymek mapy: od razu, przy kursorze (systemowy „title” każe czekać)
+let dTip = null;
+function dTipMove(e) {
+  const t = e.target.closest && e.target.closest('.dmap>div[data-tip]');
+  if (!t) { if (dTip) dTip.style.display = 'none'; return; }
+  if (!dTip) { dTip = document.createElement('div'); dTip.className = 'dtip'; dTip.setAttribute('role', 'status'); document.body.append(dTip); }
+  if (dTip._t !== t || dTip._k !== t.dataset.tip) { dTip._t = t; dTip._k = t.dataset.tip; dTip.textContent = ''; const b = document.createElement('b'), s = document.createElement('span'); b.textContent = t.dataset.tip; s.textContent = `${t.dataset.sz} · ${T(t.dataset.ct)}`; dTip.append(b, s); }
+  dTip.style.display = 'block';
+  const w = dTip.offsetWidth, h = dTip.offsetHeight, x = e.clientX + 14, y = e.clientY + 16;
+  dTip.style.left = Math.max(6, x + w > innerWidth - 6 ? e.clientX - w - 12 : x) + 'px';
+  dTip.style.top = (y + h > innerHeight - 6 ? e.clientY - h - 12 : y) + 'px';
+}
+document.addEventListener('click', () => { if (dTip) dTip.style.display = 'none'; }, true);
+for (const ev of ['pointermove', 'scroll']) document.addEventListener(ev, dTipMove, { capture: true, passive: true });
 function viewDisk() {
   const k = U.disk;
   if (!k) { U.view = 'monitoring'; return viewMonitor(); }
@@ -3113,20 +3245,30 @@ function viewDisk() {
   else if (other) st += `<div class="banner info">Trwa liczenie na innej maszynie (${esc(other[0])} ${esc(other[1])}) – jedno naraz.</div>`;
   if (!d && !k.err) st += `<div class="card empty">${spin} wczytuję…</div>`;
   if (d && !r && !d.running) st += '<div class="card empty">Tego jeszcze nie liczono. Skan tylko czyta i działa z najniższym priorytetem; pomija dyski sieciowe i warstwy Dockera.</div>';
-  const disks = r ? `<div class="dks">${r.disks.map(x => `<button class="dk" data-act="diskPath" data-p="${esc(x.mount)}"><div class="stat"><b class="mono">${esc(x.mount)}</b><span class="mono">${tb(x.used)} / ${tb(x.size)}</span></div>${bar(x.used / (x.size || 1))}<small class="mut">wolne ${tb(x.free)} · ${esc(x.dev)}</small></button>`).join('')}</div>` : '';
+  const dl = (k.df && k.dfT === k.target ? k.df : r ? r.disks : []).filter(x => x.mount !== '/etc/pve');
+  if (r && k.df && k.dfT === k.target && !(d && d.mine)) { // mapa pokazuje chwilę liczenia, kafelki – teraz
+    const on = l => l.filter(x => k.path === x.mount || k.path.startsWith(x.mount.replace(/\/$/, '') + '/') || x.mount === '/').sort((a, b) => b.mount.length - a.mount.length)[0], o = on(r.disks), c = on(k.df);
+    if (o && c && o.mount === c.mount && Math.abs(o.used - c.used) > Math.max(5e8, o.used * .03)) st += `<div class="banner info"><span>Mapa jest nieaktualna: od liczenia zajęte miejsce na ${esc(c.mount)} zmieniło się z ${tb(o.used)} na ${tb(c.used)}.</span></div>`;
+  }
+  const pl = k.plT === k.target && k.pools || [], pool = k.pool && pl.find(p => p.name === k.pool);
+  const ptiles = pl.map(p => `<button class="dk ${pool === p ? 'on' : ''}" data-act="diskPool" data-v="${esc(p.name)}"><div class="stat"><b class="mono">${esc(p.name)}</b><span class="mono">${tb(p.used)} / ${tb(p.size)}</span></div>${bar(p.used / (p.size || 1))}<small class="mut">wolne ${tb(Math.max(0, p.size - p.used))} · LVM-thin ${esc(p.dev)}</small></button>`).join('');
+  const disks = dl.length || ptiles ? `<div class="dks">${dl.map(x => `<button class="dk" data-act="diskPath" data-p="${esc(x.mount)}"><div class="stat"><b class="mono">${esc(x.mount)}</b><span class="mono">${tb(x.used)} / ${tb(x.size)}</span></div>${bar(x.used / (x.size || 1))}<small class="mut">wolne ${tb(x.free)} · ${esc(x.dev)}</small></button>`).join('')}${ptiles}</div>` : '';
+  if (pool) return `<div class="top">${backBtn()}<h1>Dysk: ${esc(k.name)}</h1><div class="grow"></div><button class="btn" data-act="diskPool" data-v="${esc(pool.name)}" ${k.plBusy ? 'disabled' : ''}>${k.plBusy ? spin : I('rot', 's')}Odśwież</button></div>
+    <div class="row crumbs"><button class="linkbtn" data-act="diskPath" data-p="/">/</button><span class="mono">${esc(pool.name)}</span></div>
+    ${k.err ? `<div class="banner badb">${esc(k.err)}</div>` : ''}${disks}${viewPool(k, pool)}`;
   let body = '';
   if (n) {
     const leg = Object.keys(n._cs).filter(c => n._cs[c] > n.b * .002).sort((a, b) => n._cs[b] - n._cs[a]).map(c => `<span><i style="background:${DC[c][1]}"></i>${DC[c][0]} <b>${B0(n._cs[c])}</b></span>`).join('');
     const row = (l, b, mx, c, go, x = '') => `<div class="drow">${`<i style="background:${DC[c][1]}"></i>`}${go ? `<button class="linkbtn" data-act="diskPath" data-p="${esc(go)}">${esc(l)}</button>` : `<span>${esc(l)}${x}</span>`}<div class="grow"><div class="bar"><i style="width:${Math.max(1, Math.min(100, b / (mx || 1) * 100))}%;background:${DC[c][1]}"></i></div></div><b class="mono">${B0(b)}</b></div>`;
     const big = r.big.filter(f => k.path === '/' || f.path.startsWith(k.path + '/')).slice(0, 25);
     const im = k.path === '/' ? r.images : [], un = im.filter(i => i.unused).reduce((a, i) => a + i.bytes, 0);
-    body = `<section class="card col"><div class="dleg">${leg}</div>${dmap(n, k.path)}</section>
+    body = `<section class="card col"><div class="dleg">${leg}</div>${(n.k || []).length ? dmap(n, k.path) : ''}</section>
       <div class="grid2" style="grid-template-columns:1fr 1fr">
         <section class="card col"><div class="lab">Katalogi</div>${(n.k || []).slice(0, 25).map(c => row(c.n, c.b, n.b, c._c, c.t === 'file' || c.t === 'docker' ? '' : c.p)).join('') || '<div class="mut">nic większego tu nie ma</div>'}</section>
-        <section class="card col"><div class="lab">Największe pliki</div>${big.map(f => row(f.path, f.bytes, big[0].bytes, dcat(f.path))).join('') || '<div class="mut">brak plików powyżej 50 MiB</div>'}</section></div>
+        <section class="card col"><div class="lab">Największe pliki</div>${big.map(f => row(f.path, f.bytes, big[0].bytes, dcat(f.path))).join('') || '<div class="mut">brak plików powyżej 50 MB</div>'}</section></div>
       ${im.length ? `<section class="card col"><div class="lab">Obrazy Dockera${un ? ` · nieużywane ${B0(un)}` : ''}</div>${im.slice(0, 20).map(i => row(i.name, i.bytes, im[0].bytes, 3, '', i.unused ? ' <span class="pill ghost">nieużywany</span>' : '')).join('')}</section>` : ''}`;
   }
-  return `<div class="top">${backBtn()}<h1>Dysk: ${esc(k.name)}</h1><div class="grow"></div>
+  return `<div class="top">${k.from ? `<button class="btn sm" data-act="diskBack">${I('back', 's')}<span data-nt>${esc(k.from.pool)}</span></button>` : backBtn()}<h1>Dysk: ${esc(k.name)}</h1><div class="grow"></div>
       ${d && d.mine ? `<span class="pill acc">${spin}liczę…</span><button class="btn danger" data-act="diskStop" title="Przerwij liczenie – poprzedni wynik zostaje">${I('stop')}Zatrzymaj</button>` : `<button class="btn start" data-act="diskScan" ${d && d.running ? 'disabled' : ''}>${I(r ? 'rot' : 'play', 's')}${r && r.path === k.path ? 'Policz od nowa' : 'Policz'}</button>`}</div>
     <div class="row crumbs">${crumbs}${r ? `<span class="mut" style="font-size:12.5px;margin-left:10px">policzone ${new Date(r.at).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${r.path !== k.path ? ' dla ' + esc(r.path) : ''} w ${r.secs} s · tutaj ${n ? B0(n.b) : 'brak danych – policz ten katalog'}${r.partial ? ' · <b class="sec">przerwane limitem czasu – wynik niepełny</b>' : ''}</span>` : ''}</div>
     ${st}${disks}${body}`;
@@ -3179,6 +3321,7 @@ function ncRunView() {
     <div class="lgrid" style="grid-template-columns:auto minmax(0,1fr)">${line('Adres', `<span class="mono" data-nt>${esc(r.url)}</span>`)}
       ${r.public ? line('Adres publiczny', `<span class="mono" data-nt>${esc(r.public)}</span><span class="mut" style="font-size:12.5px">reverse proxy kieruj na adres powyżej</span>`) : ''}
       ${r.admin ? line('Konto administratora', `<span class="mono" data-nt>${esc(r.admin)}</span>`) : ''}
+      ${r.first ? line('Pierwsze konto', `<a class="linkbtn" href="${esc(r.first)}" target="_blank" rel="noopener" data-nt>${esc(r.first)}</a><span class="sec" style="font-size:12.5px;white-space:normal">Załóż je od razu – kto wejdzie tu pierwszy, zostaje administratorem.</span>`) : ''}
       ${r.pass ? line('Hasło', `<span class="mono" data-nt>${nc.show ? esc(r.pass) : '••••••••••••'}</span><button class="btn sm" data-act="ncShow">${nc.show ? 'Ukryj' : 'Pokaż'}</button><button class="btn sm" data-act="ncCopy">${I('copy', 's')}Kopiuj</button><span class="sec" style="font-size:12.5px">Zapisz je teraz – Baldur go nie przechowuje.</span>`) : ''}
       ${r.notify ? line('Powiadomienia Baldura', r.notify === 'ok' ? '<span class="pill ok">wysłano próbne</span>' : `<span class="bad">${esc(r.notify)}</span>`) : ''}
       ${r.service ? line('Adresy usług', '<span>dodano</span>') : ''}
@@ -3199,6 +3342,7 @@ function ncProblems(f, info) {
   if (r) {
     if (f.template && !/debian-1[23]-/.test(f.template)) p.push('przepis wymaga szablonu Debian 12 albo 13');
     if (r.port && !(+f.port > 0 && +f.port < 65536 && ![22, 2222].includes(+f.port))) p.push('port usługi: 1–65535, poza 22 i 2222');
+    if (r.public && !/^https:/.test((f.pub || '').trim())) p.push('ta usługa działa tylko pod adresem https – podaj adres publiczny');
     if (f.pub && !/^https?:\/\/[A-Za-z0-9.-]+(:\d+)?\/?$/.test(f.pub.trim())) p.push('adres publiczny ma wyglądać tak: https://app.example.com');
     if (r.admin && r.mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.admin)) p.push('konto administratora: adres e-mail');
     if (r.admin && !r.mail && !/^[a-z][a-z0-9_-]{1,31}$/.test(f.admin)) p.push('konto administratora: małe litery, cyfry, myślniki');
@@ -3218,7 +3362,7 @@ function viewNowy() {
   const txt = (k, lbl, ph, hint) => `<div class="field"><label for="nc-${k}">${lbl}</label><input id="nc-${k}" class="inp mono" data-act="ncf" data-k="${k}" value="${esc(f[k])}" placeholder="${esc(ph || '')}">${hint ? `<small>${hint}</small>` : ''}</div>`;
   const sel = (k, lbl, opts, hint) => `<div class="field"><label for="nc-${k}">${lbl}</label><select id="nc-${k}" class="inp" data-act="ncf" data-k="${k}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(f[k]) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>${hint ? `<small>${hint}</small>` : ''}</div>`;
   const chk = (k, t) => `<label class="switch"><input type="checkbox" data-act="ncc" data-k="${k}" ${f[k] ? 'checked' : ''}> ${t}</label>`;
-  const gib = n => (n / 1073741824).toFixed(0) + ' GB';
+  const gib = n => (n / 1e9).toFixed(0) + ' GB';
   const ips = nc.ipState;
   const ipNote = !f.static ? '' : ips && ips.ip === f.ip.split('/')[0] ? (ips.busy ? spin + ' sprawdzam…' : ips.err ? `<span class="bad">${esc(ips.err)}</span>` : ips.taken ? '<span class="bad">zajęty – coś w sieci odpowiada na ten adres</span>' : f.vlan ? `<span class="sec">nic nie odpowiada, ale z hosta VLAN ${esc(f.vlan)} może nie być widoczny</span>` : '<span class="ok">wolny (nic nie odpowiada na ping ani ARP)</span>') : 'zajęte przez kontenery: ' + esc(info.usedIPs.join(', ') || 'brak');
   const prob = ncProblems(f, info);
@@ -3235,7 +3379,7 @@ function viewNowy() {
       ${txt('tags', 'Tagi', 'np. prod web', 'rozdzielone spacją')}
     </div></section>
     <section class="card col"><div class="lab">Zasoby</div><div class="form">
-      ${num('cores', 'Rdzenie', '', 1, 128)}${num('memory', 'RAM', 'MB', 64, 1048576)}${num('swap', 'Swap', 'MB', 0, 1048576)}${num('disk', 'Dysk', 'GB', 1, 8192)}
+      ${num('cores', 'Rdzenie', '', 1, 128)}${num('memory', 'RAM', 'MB', 64, 1048576)}${num('swap', 'Swap', 'MB', 0, 1048576)}${num('disk', 'Dysk', 'GiB', 1, 8192)}
       ${sel('storage', 'Magazyn dysku', info.storages.map(s => [s.storage, `${s.storage} (${s.type}) · wolne ${gib(s.avail || 0)}`]))}
     </div></section>
     <section class="card col"><div class="lab">Sieć</div><div class="form">
@@ -3267,7 +3411,7 @@ function viewNowy() {
       <div class="row" style="gap:6px 22px">${rcp.id === 'ntfy' ? chk('notify', 'ustaw jako kanał powiadomień Baldura') : ''}${chk('addSvc', 'dodaj do adresów usług')}</div>` : ''}
     </section>` : ''}
     </div>
-    <section class="card row" style="gap:10px">${prob.length ? `<span class="sec" style="font-size:13px">${prob.map(esc).join(' · ')}</span>` : `<span class="mut" style="font-size:13px">CT ${esc(f.id)} <b>${esc(f.hostname)}</b> · ${f.cores} rdz. · ${f.memory} MB · ${f.disk} GB na ${esc(f.storage)} · ${f.static ? esc(f.ip) : 'DHCP'} na ${esc(f.bridge)}${f.vlan ? ` · VLAN ${esc(f.vlan)}` : ''}${f.two ? ` · ${esc(f.ip2 || '?')} na ${esc(f.bridge2)}${f.vlan2 ? ` · VLAN ${esc(f.vlan2)}` : ''}` : ''}</span>`}<div class="grow"></div>
+    <section class="card row" style="gap:10px">${prob.length ? `<span class="sec" style="font-size:13px">${prob.map(esc).join(' · ')}</span>` : `<span class="mut" style="font-size:13px">CT ${esc(f.id)} <b>${esc(f.hostname)}</b> · ${f.cores} rdz. · ${f.memory} MB · ${f.disk} GiB na ${esc(f.storage)} · ${f.static ? esc(f.ip) : 'DHCP'} na ${esc(f.bridge)}${f.vlan ? ` · VLAN ${esc(f.vlan)}` : ''}${f.two ? ` · ${esc(f.ip2 || '?')} na ${esc(f.bridge2)}${f.vlan2 ? ` · VLAN ${esc(f.vlan2)}` : ''}` : ''}</span>`}<div class="grow"></div>
       <button class="btn go" data-act="ncCreate" ${prob.length || b ? 'disabled' : ''}>${I('box')}${rcp ? 'Utwórz i zainstaluj' : 'Utwórz kontener'}</button></section>`;
 }
 function ncCreate() {
@@ -3402,7 +3546,7 @@ function bkVerAll(list, id) { // „Zweryfikuj pozostałe” – wszystkie jeszc
 }
 function bkCopyRows(list, id, name) {
   const at = `data-id="${esc(id)}" data-name="${esc(name || '')}"`, dis = U.bkRmBusy ? 'disabled' : '';
-  return `<div class="lgrid bkcopies">${list.map(x => `<div class="lrow" data-key="b${esc(x.volid)}"><span>${new Date(x.ctime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}</span><span class="mono mut" style="text-align:right">${gbFmt(x.size || 0)}</span><span class="row" style="gap:6px;flex-wrap:nowrap">${x.verified === 'ok' ? `<span class="pill ok" title="zweryfikowany" aria-label="zweryfikowany">${I('check')}</span>` : x.verified ? `<span class="pill bad" title="błąd weryfikacji" aria-label="błąd weryfikacji">${I('x')}</span>` : ''}${x.protected ? `<span class="pill acc" title="chroniony" aria-label="chroniony">${I('lock')}</span>` : ''}</span><span class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(x.notes || '')}">${esc(x.notes || '')}</span><span class="row" style="gap:6px;flex-wrap:nowrap;justify-content:flex-end">${bkCanVer(x) && x.verified !== 'ok' ? `<button class="btn sm ico" data-act="bkVer" ${at} data-v="${esc(x.volid)}" title="Zweryfikuj" aria-label="Zweryfikuj" ${dis}>${I('shield', 's')}</button>` : ''}${x.protected ? `<span class="btn sm ico" style="visibility:hidden" aria-hidden="true">${I('trash', 's')}</span>` : `<button class="btn sm ico danger" title="Usuń" aria-label="Usuń" data-act="bkRm" ${at} data-v="${esc(x.volid)}" data-t="${x.ctime}" data-s="${x.size || 0}" ${dis}>${I('trash', 's')}</button>`}</span></div>`).join('')}</div>`;
+  return `<div class="lgrid bkcopies">${list.map(x => `<div class="lrow" data-key="b${esc(x.volid)}"><span>${new Date(x.ctime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}</span><span class="mono mut" style="text-align:right">${szFmt(x.size || 0)}</span><span class="row" style="gap:6px;flex-wrap:nowrap">${x.verified === 'ok' ? `<span class="pill ok" title="zweryfikowany" aria-label="zweryfikowany">${I('check')}</span>` : x.verified ? `<span class="pill bad" title="błąd weryfikacji" aria-label="błąd weryfikacji">${I('x')}</span>` : ''}${x.protected ? `<span class="pill acc" title="chroniony" aria-label="chroniony">${I('lock')}</span>` : ''}</span><span class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(x.notes || '')}">${esc(x.notes || '')}</span><span class="row" style="gap:6px;flex-wrap:nowrap;justify-content:flex-end">${bkCanVer(x) && x.verified !== 'ok' ? `<button class="btn sm ico" data-act="bkVer" ${at} data-v="${esc(x.volid)}" title="Zweryfikuj" aria-label="Zweryfikuj" ${dis}>${I('shield', 's')}</button>` : ''}${x.protected ? `<span class="btn sm ico" style="visibility:hidden" aria-hidden="true">${I('trash', 's')}</span>` : `<button class="btn sm ico danger" title="Usuń" aria-label="Usuń" data-act="bkRm" ${at} data-v="${esc(x.volid)}" data-t="${x.ctime}" data-s="${x.size || 0}" ${dis}>${I('trash', 's')}</button>`}</span></div>`).join('')}</div>`;
 }
 const bkMach = () => ((U.bk && U.bk.plan && U.bk.plan.res) || []).filter(x => !+x.template && +x.vmid).sort((a, b) => a.vmid - b.vmid);
 function bkLoad(quiet) {
@@ -3449,7 +3593,7 @@ function viewKopie() {
     const op = !!(c && c.list && (U.bkRow || {})[id]);
     return `<tr data-key="m${id}" class="${c ? 'rowclick' : ''} ${op ? 'ropen' : ''}" ${c ? `data-act="bkRow" data-id="${id}" tabindex="0" aria-expanded="${op}" title="Kliknij, żeby zobaczyć kopie"` : ''}><td><span class="kind k-${kind}">${kind} ${id}</span></td><td><b data-nt>${esc(m.name || '')}</b>${c ? ` <span class="rchev">${I(op ? 'chevl' : 'chevr', 's')}</span>` : ''}</td>
       <td style="white-space:normal">${!cp ? wait : !c ? '<span class="bad">brak kopii</span>' : `<span class="${st === 'stale' ? 'sec' : ''}" title="${esc(new Date(c.last * 1000).toLocaleString('pl-PL'))}">${whenHTML(c.last)}</span> ${st === 'stale' ? '<span class="pill sec" title="Od ostatniej kopii minęło więcej, niż wynika z harmonogramu tej maszyny.">spóźniona</span>' : ver}`}</td>
-      <td class="mono">${c ? fmtBytes(c.size) : '–'}</td><td class="mono">${c ? c.count : cp ? 0 : ''}</td>
+      <td class="mono">${c ? szFmt(c.size) : '–'}</td><td class="mono"><span class="phx">${c ? c.count : cp ? 0 : ''}</span>${c ? `<span class="phl">${c.count} ${plural(c.count, 'kopia', 'kopie', 'kopii')}</span>` : ''}</td>
       <td style="white-space:normal">${nb.has(id) || !mine.length ? '<span class="pill bad">w żadnym zadaniu</span>' : schedHTML(mine[0].schedule) + (mine.length > 1 ? ` <span class="mut" data-nt>+${mine.length - 1}</span>` : '')}</td>
       <td style="text-align:right">${nb.has(id) && jobs.length ? `<button class="btn sm" data-act="bkAdd" data-id="${id}">Dodaj do zadania…</button>` : `<button class="btn sm" data-act="bkOne" data-id="${id}" data-kind="${esc(m.type)}" data-name="${esc(m.name || '')}" ${b.busy || running ? 'disabled' : ''} ${running ? 'title="Trwa kopia – poczekaj, aż się skończy."' : ''}>Zrób kopię</button>`}</td></tr>${op ? `<tr class="rowdet bkdet" data-key="md${id}"><td colspan="7">${(v => v ? `<div class="row" style="justify-content:flex-end;margin-bottom:8px">${v}</div>` : '')(bkVerAll(c.list, id))}${bkCopyRows(c.list, id, m.name)}</td></tr>` : ''}`; };
   const trow = x => { const run = !x.endtime, ok = /^OK/.test(x.status || ''), m = ms.find(y => String(y.vmid) === String(x.id)), s = x.endtime - x.starttime;
@@ -3457,7 +3601,7 @@ function viewKopie() {
   const attn = Math.max(att, w.pve || 0);
   return top(cp ? (attn ? `<span class="pill sec"><span>wymagają uwagi:</span> <span data-nt>${attn}</span></span>` : `<span class="pill ok">${I('check')}wszystkie maszyny mają świeżą kopię</span>`) : '') + `
     ${bkWarnBox('pve')}${b.err ? `<div class="banner badb">${esc(b.err)}</div>` : ''}${b.copies && (b.copies.failed || []).length ? `<div class="banner"><span><span>Nie udało się odczytać kopii z magazynu:</span> <span data-nt>${esc(b.copies.failed.join(', '))}</span></span></div>` : ''}
-    <section class="tiles" aria-label="Podsumowanie">
+    <section class="tiles bktiles" aria-label="Podsumowanie">
       <div class="card tile"><div class="ti">${I('save')}</div><div><div class="lab">Ostatnia kopia</div><div class="v sm">${!cp ? wait : last ? whenHTML(last) : '–'}</div></div></div>
       <div class="card tile"><div class="ti">${I('play')}</div><div><div class="lab">Następna</div><div class="v sm">${nx ? whenHTML(nx) : '–'}</div></div></div>
       <div class="card tile ${none ? 'warn' : ''}"><div class="ti">${I('shield')}</div><div><div class="lab ${none ? 'sec' : ''}">Bez kopii</div><div class="v ${none ? 'sec' : cp ? 'ok' : ''}">${cp ? none : wait}</div></div></div>
@@ -3466,9 +3610,9 @@ function viewKopie() {
     <section class="card col"><div class="row"><div class="lab">Harmonogram</div>${isView() ? '' : '<span data-hint="here">Te same zadania co w Proxmoxie: Centrum danych → Kopia zapasowa.</span>'}<div class="grow"></div><button class="btn sm" data-act="bkNew" ${b.busy ? 'disabled' : ''}>${I('plus', 's')}Nowe zadanie…</button></div>
       ${jobs.length ? `<div class="lgrid bkjobs">${jobs.map(jobRow).join('')}</div>` : '<div class="mut" style="font-size:13px">W Proxmoxie nie ma jeszcze żadnego zadania kopii.</div>'}</section>
     <div class="grid2 bkgrid"><section class="card col"><div class="lab">Maszyny</div>
-      <table class="tbl"><thead><tr><th style="width:80px"></th><th>Maszyna</th><th>Ostatnia kopia</th><th>Rozmiar</th><th>Kopii</th><th>Zadanie</th><th></th></tr></thead><tbody>${ms.map(mrow).join('')}</tbody></table></section>
+      <table class="tbl phc"><thead><tr><th style="width:80px"></th><th>Maszyna</th><th>Ostatnia kopia</th><th>Rozmiar</th><th>Kopii</th><th>Zadanie</th><th></th></tr></thead><tbody>${ms.map(mrow).join('')}</tbody></table></section>
       <section class="card col"><div class="lab">Ostatnie przebiegi</div>
-        ${(p.tasks || []).length ? `<table class="tbl"><thead><tr><th style="width:80px">Wynik</th><th>Co</th><th>Kiedy</th><th>Trwało</th><th></th></tr></thead><tbody>${p.tasks.slice(0, 12).map(trow).join('')}</tbody></table>` : '<div class="mut" style="font-size:13px">brak przebiegów</div>'}</section></div>`;
+        ${(p.tasks || []).length ? `<table class="tbl phc"><thead><tr><th style="width:80px">Wynik</th><th>Co</th><th>Kiedy</th><th>Trwało</th><th></th></tr></thead><tbody>${p.tasks.slice(0, 12).map(trow).join('')}</tbody></table>` : '<div class="mut" style="font-size:13px">brak przebiegów</div>'}</section></div>`;
 }
 // kopia na żywo w okienku na dole (to samo co przy aktualizacji); found = wykryta na liście zadań, a nie uruchomiona stąd
 function bkLive(upid, titleHTML, found) {
@@ -3525,8 +3669,8 @@ function viewPbs(tabs) {
   const jrun = j => (p.tasks || []).some(t => !t.endtime && (j.kind === 'gc' ? t.worker_type === 'garbage_collection' && t.worker_id === j.store : !!j.id && String(t.worker_id || '').includes(j.id)));
   const jrow = j => { const st = j['last-run-state'] || '', ok = pbsOK(st), end = +j['last-run-endtime'];
     return `<tr data-key="${esc(j.kind + (j.id || j.store))}"><td>${!st ? '<span class="pill ghost">–</span>' : ok ? `<span class="pill ok">${I('check')}OK</span>` : '<span class="pill bad">błąd</span>'}</td><td><b>${jname(j)}</b></td><td><span class="pill ghost" data-nt>${esc(j.store || '')}</span></td>
-      <td>${j.schedule ? schedHTML(j.schedule) : '<span class="mut">ręcznie</span>'}</td><td style="white-space:normal">${end ? whenHTML(end) : '<span class="mut">jeszcze nie było</span>'}${st && !ok ? ` <span class="bad" title="${esc(st)}">· ${pbsErr(st)}</span>` : ''}</td>
-      <td class="mut">${+j['next-run'] ? whenHTML(+j['next-run']) : ''}</td><td style="text-align:right;white-space:nowrap">${j['last-run-upid'] ? `<button class="btn sm" data-act="pbsLog" data-upid="${esc(j['last-run-upid'])}" data-t="${esc(PBS_KIND[j.kind] || '')}">Log</button>` : ''}
+      <td>${j.schedule ? schedHTML(j.schedule) : '<span class="mut">ręcznie</span>'}</td><td style="white-space:normal">${end ? `<span class="phl mut">ostatnio:</span> ${whenHTML(end)}` : '<span class="mut">jeszcze nie było</span>'}${st && !ok ? ` <span class="bad" title="${esc(st)}">· ${pbsErr(st)}</span>` : ''}</td>
+      <td class="mut">${+j['next-run'] ? `<span class="phl">następny:</span> ${whenHTML(+j['next-run'])}` : ''}</td><td style="text-align:right;white-space:nowrap">${j['last-run-upid'] ? `<button class="btn sm" data-act="pbsLog" data-upid="${esc(j['last-run-upid'])}" data-t="${esc(PBS_KIND[j.kind] || '')}">Log</button>` : ''}
         <button class="btn sm" data-act="pbsEd" data-kind="${esc(j.kind)}" data-k="${esc(j.kind === 'gc' ? j.store : j.id || '')}">Edytuj…</button>
         <button class="btn sm start" data-act="pbsRun" data-kind="${esc(j.kind)}" data-k="${esc(j.kind === 'gc' ? j.store : j.id || '')}" data-t="${esc(PBS_KIND[j.kind] || '')}" ${b.busy || jrun(j) ? 'disabled' : ''} title="${jrun(j) ? 'To zadanie właśnie trwa.' : 'Uruchom teraz'}">${I('play', 's')}Uruchom</button></td></tr>`; };
   const left = s => { const d = +s['estimated-full-date'] ? Math.floor((s['estimated-full-date'] - now) / 86400) : null;
@@ -3548,11 +3692,11 @@ function viewPbs(tabs) {
       <div class="card tile ${cw ? 'warn' : ''}"><div class="ti">${I('shield')}</div><div><div class="lab ${cw ? 'sec' : ''}">Certyfikat serwera</div><div class="v ${cw ? 'sec' : ''}">${days == null ? '–' : days < 0 ? '<span>wygasł</span>' : `<span data-nt>${days}</span> <small><span>dni</span> <span data-nt>· ${new Date(c.notafter * 1000).toLocaleDateString('pl-PL')}</span></small>`}</div></div></div>
     </section>
     <section class="card col pbscard"><div class="row"><div class="lab">Zadania serwera kopii</div>${isView() ? '' : '<span data-hint="here">Te same zadania co w panelu Proxmox Backup Server. Tam je zmienisz.</span>'}</div>
-      ${jobs.length ? `<table class="tbl pbsjobs"><thead><tr><th style="width:80px">Wynik</th><th>Zadanie</th><th>Magazyn</th><th>Harmonogram</th><th>Ostatnio</th><th>Następny</th><th></th></tr></thead><tbody>${jobs.map(jrow).join('')}</tbody></table>` : '<div class="mut" style="font-size:13px">Serwer kopii nie ma jeszcze żadnego zadania.</div>'}</section>
+      ${jobs.length ? `<table class="tbl pbsjobs phc"><thead><tr><th style="width:80px">Wynik</th><th>Zadanie</th><th>Magazyn</th><th>Harmonogram</th><th>Ostatnio</th><th>Następny</th><th></th></tr></thead><tbody>${jobs.map(jrow).join('')}</tbody></table>` : '<div class="mut" style="font-size:13px">Serwer kopii nie ma jeszcze żadnego zadania.</div>'}</section>
     <div class="grid2 bkgrid pbsgrid"><section class="card col"><div class="lab">Magazyny</div>
       <table class="tbl"><thead><tr><th>Magazyn</th><th style="width:26%">Zajęte</th><th></th><th>Wystarczy na</th></tr></thead><tbody>${(p.stores || []).map(srow).join('')}</tbody></table></section>
       <section class="card col"><div class="lab">Ostatnie zadania</div>
-        ${(p.tasks || []).length ? `<table class="tbl"><thead><tr><th style="width:80px">Wynik</th><th>Co</th><th>Kiedy</th><th>Trwało</th><th></th></tr></thead><tbody>${p.tasks.slice(0, 14).map(trow).join('')}</tbody></table>` : '<div class="mut" style="font-size:13px">brak zadań</div>'}</section></div>`;
+        ${(p.tasks || []).length ? `<table class="tbl phc"><thead><tr><th style="width:80px">Wynik</th><th>Co</th><th>Kiedy</th><th>Trwało</th><th></th></tr></thead><tbody>${p.tasks.slice(0, 14).map(trow).join('')}</tbody></table>` : '<div class="mut" style="font-size:13px">brak zadań</div>'}</section></div>`;
 }
 // log przebiegu kopii – na żywo, dopóki trwa
 function bkLogOpen(upid, title, pbs) {
@@ -3620,11 +3764,11 @@ function bkDiff() {
   if (job.sel && job.sel !== 'all' && !f.ids.length) bad = f.sel === 'pick' ? 'Wybierz co najmniej jedną maszynę.' : 'Wybierz maszyny do pominięcia albo „Wszystkie”.';
   return { job, lines, bad };
 }
-const edNow = () => U.pbsEd || U.bkEd; // otwarte okno z harmonogramem
+const edNow = () => U.winEd || U.pbsEd || U.bkEd; // otwarte okno z harmonogramem
 // wybór godzin i dni (zadanie kopii w Proxmoxie i zadania serwera kopii)
 function schedEditor(p) {
   const seg = (v, t) => `<button class="${p.mode === v ? 'on' : ''}" data-act="bkSeg" data-k="mode" data-v="${v}">${t}</button>`, nxt = schedNext(p, 2);
-  return `<div class="seg" style="align-self:flex-start;flex-wrap:wrap">${seg('daily', 'Codziennie')}${seg('days', 'Wybrane dni')}${seg('month', 'Dni miesiąca')}${seg('nth', 'Tygodnie miesiąca')}${seg('raw', 'Własny zapis')}</div>
+  return `<div class="seg wrap" style="align-self:flex-start;flex-wrap:wrap">${seg('daily', 'Codziennie')}${seg('days', 'Wybrane dni')}${seg('month', 'Dni miesiąca')}${seg('nth', 'Tygodnie miesiąca')}${seg('raw', 'Własny zapis')}</div>
       ${p.mode === 'raw' ? `<div class="field"><label for="bk-raw">Zapis jak w Proxmoxie</label><input id="bk-raw" class="inp mono" data-act="bkf" data-k="raw" value="${esc(p.raw)}" placeholder="mon..fri 02:30" autocomplete="off" spellcheck="false"><small>np. 01:30 · sun 03:30 · mon..fri 02:00 · *-*-01 04:00</small></div>`
       : `${p.mode === 'nth' ? `<div class="row" style="gap:8px"><span style="font-size:13.5px">który</span><div class="chips">${[0, 1, 2, 3, 4].map(w => `<button class="pill ${p.weeks.includes(w) ? 'acc' : 'ghost'} big" data-act="bkWeek" data-v="${w}" data-nt>${w + 1}.</button>`).join('')}</div><span data-hint="here">1. to dni 1–7 miesiąca, 2. to 8–14 i tak dalej. Piąty zdarza się tylko w niektórych miesiącach.</span></div>` : ''}
       ${p.mode === 'days' || p.mode === 'nth' ? `<div class="chips">${DOWPL.map((n, i) => `<button class="pill ${p.days.includes(i) ? 'acc' : 'ghost'} big" data-act="bkDay" data-v="${i}">${n}</button>`).join('')}</div>` : ''}
@@ -3650,6 +3794,34 @@ function pbsEdWin() {
     ${e.err ? `<div class="banner badb">${esc(e.err)}</div>` : ''}
     <div class="row"><span class="${bad ? 'sec' : 'mut'}" style="font-size:12.5px;white-space:normal">${bad ? 'Podaj godzinę i dni.' : same ? 'Bez zmian.' : `${txt(e.old)} → ${txt(now)}`}</span><div class="grow"></div><button class="btn" data-act="pbsEdClose">Anuluj</button><button class="btn go" data-act="pbsEdSave" ${bad || same || e.busy ? 'disabled' : ''}>${e.busy ? spin : I('check')}Zapisz</button></div></section></div>`;
 }
+// okno serwisowe: nocne aktualizacje kontenerów i innych hostów, z porannym raportem
+function winOpen() {
+  const c = S.win.cfg, ms = machines().filter(m => ['CT', 'HOST'].includes(m.kind));
+  U.winEd = { f: { on: c.on, p: schedParse(c.schedule), until: c.until, report: c.report, keys: c.keys.length || c.on ? c.keys.slice() : ms.filter(m => !m.skipped).map(m => m.key) }, err: '' }; render();
+}
+const winArg = f => ({ on: f.on, schedule: schedBuild(f.p), until: f.until, report: f.report, keys: f.keys });
+function winWin() {
+  const e = U.winEd;
+  if (!e || !S.win) return '';
+  const f = e.f, ms = machines().filter(m => ['CT', 'HOST'].includes(m.kind)), rep = S.win.report, run = S.win.running;
+  const gone = f.keys.filter(k => !ms.some(m => m.key === k));
+  const bad = schedBad(f.p) || !hm(f.until) || !hm(f.report) ? 'Podaj godzinę i dni.' : f.on && !f.keys.length ? 'Wybierz przynajmniej jedną maszynę.' : '';
+  const same = !bad && JSON.stringify(winArg(f)) === JSON.stringify(winArg({ on: S.win.cfg.on, p: schedParse(S.win.cfg.schedule), until: S.win.cfg.until, report: S.win.cfg.report, keys: S.win.cfg.keys }));
+  const grp = (ic, col, title, body, hint) => `<div class="ctgrp"><div class="row" style="gap:8px"><span class="tico sm" style="--tc:${col}">${I(ic, 's')}</span><b>${title}</b>${hint ? `<span data-hint="here">${hint}</span>` : ''}</div>${body}</div>`;
+  const tm = (k, l) => `<div class="field"><label for="win-${k}">${l}</label><input id="win-${k}" class="inp mono" data-act="winf" data-k="${k}" value="${esc(f[k])}" placeholder="GG:MM" inputmode="numeric" maxlength="5" autocomplete="off"></div>`;
+  const body = `<div class="ctgrid bked">
+    ${grp('play', '#6FA8E8', 'Kiedy', schedEditor(f.p))}
+    ${grp('gauge', '#D4A54A', 'Granice', `<div class="form" style="grid-template-columns:repeat(2,minmax(0,1fr))">${tm('until', 'Nie zaczynaj po')}${tm('report', 'Raport o')}</div>`, 'Po tej godzinie nie zacznie się kolejna maszyna; ta w toku zostanie dokończona. Gdy trwa kopia zapasowa, Baldur czeka na jej koniec.')}
+    ${grp('box', '#7AD8A6', 'Maszyny', `<div class="chips">${ms.map(m => { const on = f.keys.includes(m.key); return `<button class="pill ${on ? 'acc' : 'ghost'} big" data-act="winM" data-k="${esc(m.key)}">${on ? I('check') : ''}${m.kind === 'CT' ? `<span class="mono" style="font-size:10.5px;opacity:.8">CT ${esc(m.id)}</span>` : ''}<span data-nt>${esc(m.name)}</span></button>`; }).join('') || '<span class="mut" style="font-size:13px">Najpierw sprawdź aktualizacje.</span>'}${gone.length ? `<button class="pill ghost big" data-act="winGone" title="Usuń z listy maszyny, których już nie ma">${I('x')}<span>nieobecne:</span> ${gone.length}</button>` : ''}</div>`, 'Hosta Proxmox VE i serwera kopii Baldur nie aktualizuje sam i niczego nie restartuje. Pomija maszyny, na których aktualizacja usunęłaby pakiety. Nowe kontenery trzeba tu dodać.')}
+    ${rep ? grp('scroll', '#B58CE0', 'Ostatni raport', `<div class="col" style="gap:4px"><b class="${rep.bad ? 'bad' : ''}" style="white-space:normal">${esc(rep.title.replace(/^Baldur: /, ''))}</b><span class="mut" style="font-size:12.5px">${whenHTML(rep.start)}</span><div style="font-size:13px">${rep.body.split('\n').map(l => `<div style="white-space:normal">${esc(l)}</div>`).join('')}</div></div>`) : ''}
+  </div>`;
+  const foot = `${e.err ? `<div class="banner badb">${esc(e.err)}</div>` : ''}<div class="row owfoot"><label class="switch"><input type="checkbox" data-act="winOn" ${f.on ? 'checked' : ''}> włączone</label>
+    <span class="${bad ? 'sec' : 'mut'}" style="font-size:12.5px;white-space:normal">${bad || (same ? 'Bez zmian.' : '')}</span><div class="grow"></div>
+    <button class="btn start" data-act="winRun" ${same && f.keys.length && !run && !busy() ? '' : 'disabled'} title="Sprawdza i aktualizuje wybrane maszyny teraz; raport przyjdzie zaraz po zakończeniu">${run ? spin : I('play')}Uruchom teraz</button>
+    <button class="btn go" data-act="winSave" ${bad || same || e.busy ? 'disabled' : ''}>${e.busy ? spin : I('check')}Zapisz</button></div>`;
+  return `<div class="modal-bg" data-key="winopts"><section class="modal optwin ctopts" role="dialog" aria-modal="true" aria-label="Okno serwisowe" style="width:min(900px,100%)"><div class="row owhead"><h2>Okno serwisowe</h2><div class="grow"></div><button class="btn sm ico" data-act="winClose" aria-label="Zamknij" title="Zamknij">${I('x', 's')}</button></div>
+    <div class="owbody">${body}</div>${foot}</section></div>`;
+}
 function bkWin() {
   const e = U.bkEd;
   if (!e || U.view !== 'kopie') return '';
@@ -3660,7 +3832,7 @@ function bkWin() {
   const body = `<div class="ctgrid bked">
     ${grp('play', '#6FA8E8', 'Kiedy', schedEditor(p))}
     ${grp('box', '#7AD8A6', 'Co', f.sel === 'pool' ? `<div class="mut" style="font-size:13px"><span>Zadanie obejmuje pulę</span> <b data-nt>${esc(e.job.pool)}</b> – <span>skład puli zmienisz w Proxmoxie.</span></div>`
-      : `<div class="seg" style="align-self:flex-start;flex-wrap:wrap">${seg('sel', 'pick', 'Wybrane maszyny')}${seg('sel', 'all', 'Wszystkie')}${seg('sel', 'except', 'Wszystkie poza…')}</div>
+      : `<div class="seg wrap" style="align-self:flex-start;flex-wrap:wrap">${seg('sel', 'pick', 'Wybrane maszyny')}${seg('sel', 'all', 'Wszystkie')}${seg('sel', 'except', 'Wszystkie poza…')}</div>
       ${f.sel === 'all' ? '' : `<div class="chips">${ms.map(m => { const on = f.ids.includes(+m.vmid); return `<button class="pill ${on ? (f.sel === 'except' ? 'bad' : 'acc') : 'ghost'} big" data-act="bkM" data-id="${m.vmid}">${on ? I(f.sel === 'except' ? 'x' : 'check') : ''}<span class="mono" style="font-size:10.5px;opacity:.8">${m.type === 'qemu' ? 'VM' : 'CT'} ${m.vmid}</span><span data-nt>${esc(m.name || '')}</span></button>`; }).join('')}</div>`}`)}
     ${grp('archive', '#E08B5E', 'Dokąd i jak', `<div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">
       <div class="field"><label for="bk-storage">Magazyn</label><select id="bk-storage" class="inp" data-act="bkf" data-k="storage" data-nt>${opt(f.storage, (stos.some(s => s.storage === f.storage) ? stos : stos.concat([{ storage: f.storage }])).map(s => [s.storage, esc(s.storage) + (+s.total ? ` · ${tb(s.total - s.used)}` : '')]))}</select></div>

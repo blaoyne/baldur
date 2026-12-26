@@ -46,6 +46,8 @@ type Recipe struct {
 	Pass   bool         `json:"pass,omitempty"` // samo hasło, bez nazwy konta
 	Bad    string       `json:"bad,omitempty"`  // nazwa konta, której usługa nie przyjmie
 	Docker bool         `json:"docker,omitempty"`
+	Public bool         `json:"public,omitempty"` // bez adresu https usługa nie działa
+	First  string       `json:"-"`                // ścieżka, pod którą zakłada się pierwsze konto
 	Path   string       `json:"-"`
 	Wait   int          `json:"-"`
 	Docs   string       `json:"docs,omitempty"`
@@ -99,6 +101,10 @@ func parseRecipe(id, src string) (*Recipe, error) {
 			r.Path = v
 		case "czekaj":
 			r.Wait = num()
+		case "publiczny":
+			r.Public = v == "wymagany"
+		case "pierwsze":
+			r.First = v
 		case "dokumentacja":
 			r.Docs = v
 		case "kolejność":
@@ -169,6 +175,7 @@ type RecipeResult struct {
 	Pass    string `json:"pass,omitempty"`
 	Docs    string `json:"docs,omitempty"`
 	Notify  string `json:"notify,omitempty"` // ok | treść błędu
+	First   string `json:"first,omitempty"`  // gdzie założyć pierwsze konto
 	Service string `json:"service,omitempty"`
 }
 
@@ -203,6 +210,9 @@ func (p *NewCT) checkRecipe() (*Recipe, error) {
 	if r.Port > 0 {
 		if o.Port < 1 || o.Port > 65535 || o.Port == 22 || o.Port == 2222 {
 			return nil, errors.New("port usługi: 1–65535, poza 22 i 2222")
+		}
+		if r.Public && !strings.HasPrefix(o.Public, "https://") {
+			return nil, errors.New("ta usługa działa tylko pod adresem https – podaj adres publiczny")
 		}
 		if o.Public != "" && !rePublicURL.MatchString(o.Public) {
 			return nil, errors.New("adres publiczny ma wyglądać tak: https://app.example.com")
@@ -387,6 +397,12 @@ func (a *App) runRecipe(pve string, p *NewCT, r *Recipe, step func(string) int, 
 	res.URL, res.Public, res.Admin, res.Pass = baseURL(ip, o.Port), o.Public, o.Admin, pass
 	if r.Admin == "" {
 		res.Admin = ""
+	}
+	if r.First != "" {
+		res.First = res.URL + r.First
+		if o.Public != "" {
+			res.First = o.Public + r.First
+		}
 	}
 	if !ok {
 		return res, "usługa zainstalowana, ale strona nie odpowiada"

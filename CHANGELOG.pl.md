@@ -1,5 +1,21 @@
 # Dziennik zmian
 
+## 4.10.0 · 26.12.2026
+- Karta hosta: magazyny są pod wykresami i pokazują zajętość w wybranym okresie (do roku wstecz). Kliknięcie otwiera duży wykres z listą kontenerów, które w tym czasie urosły. „Informacje” stoją obok ostatnich zadań.
+- Dysk hosta: kafelek puli LVM-thin (np. local-lvm), a po kliknięciu mapa dysków maszyn: ile zajmują, ile mają przydzielone, ile biorą migawki i czy został dysk bez maszyny.
+- Narzędzia: „Odzyskaj miejsce” oddaje hostowi miejsce po plikach skasowanych w kontenerach (pct fstrim). Najpierw pokazuje, ile da się odzyskać, a na końcu, ile naprawdę przybyło.
+- Okno serwisowe: w wybranych godzinach Baldur sam aktualizuje wskazane kontenery i inne hosty, a rano wysyła raport. Hosta Proxmox VE i serwera kopii nie rusza, niczego nie restartuje i pomija maszyny, na których aktualizacja usunęłaby pakiety.
+- Nowsze obrazy Dockera: przy sprawdzaniu aktualizacji Baldur pyta rejestry, czy pod tym samym znacznikiem jest nowszy obraz, i pokazuje polecenie do jego pobrania. Sam niczego nie pobiera; można to wyłączyć w Ustawieniach.
+- Nowy kontener z przepisu: Pocket ID, Stirling-PDF, Karakeep i Syncthing. ntfy ma od razu przycisk logowania.
+- Przebieg zadania: maszyny zawsze w jednym rzędzie, skończone zachodzą na siebie, a najechanie je rozsuwa. „Skrót” pokazuje kroki całego zadania bez linii apt.
+- Mapa dysku: wąskie kafelki już się nie nakładają, dymek pojawia się od razu, kafelki dysków pokazują bieżącą zajętość, a nieaktualna mapa to zgłasza.
+- Rozmiary dysków i kopii liczone po 1000, jak w widoku magazynów Proxmoxa.
+- Karta maszyny: „Wyłącz” czerwony, „Restart” fioletowy, „Zatrzymaj” purpurowy; wszystkie przyciski wyraźniej reagują na kursor.
+- Poprawka: wyłączenie powiadomień o kopiach jest pamiętane po restarcie Baldura.
+- Telefon: przejrzane wszystkie ekrany i okna. Ostatnie zadania, kopie, serwer kopii i pakiety nie rozjeżdżają się i nie są ucięte, pola formularzy mieszczą się w kartach, a przyciski są w zasięgu.
+- Ostatnie zadania: polskie nazwy także dla wgrania pliku, utworzenia, usunięcia i odtworzenia maszyny.
+- Kopie na węższych ekranach komputera: „Zrób kopię” i „Log” nie są już ucięte.
+
 ## 4.8.1 · 26.12.2026
 - Nowy kontener: VLAN ID, tagi, serwery DNS i domena wyszukiwania, kolejność startu, wyłączenie zapory Proxmoxa na karcie i druga karta sieciowa.
 - Kopie: weryfikować da się tylko kopie jeszcze niesprawdzone albo z błędem; „Zweryfikuj niesprawdzone” robi to dla całej maszyny naraz.

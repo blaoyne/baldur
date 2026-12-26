@@ -241,7 +241,7 @@ func quote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + 
 
 func diskScan(ctx context.Context, run func(context.Context, string) ([]string, error), p string) (*DiskReport, error) {
 	r := &DiskReport{Path: p, At: time.Now().UnixMilli(), Disks: []DiskFS{}, Big: []DiskFile{}, Images: []DiskImage{}}
-	l, err := run(ctx, "LC_ALL=C df -B1 -x tmpfs -x devtmpfs -x overlay -x squashfs -x efivarfs -x nfs -x nfs4 -x cifs -x fuse.sshfs --output=source,size,used,avail,target 2>/dev/null | tail -n +2")
+	l, err := run(ctx, dfCmd)
 	if err != nil {
 		return nil, err
 	}
@@ -410,6 +410,35 @@ func under(q, p string) bool {
 	return q == p || strings.HasPrefix(q, strings.TrimSuffix(p, "/")+"/")
 }
 
+const dfCmd = "LC_ALL=C df -B1 -x tmpfs -x devtmpfs -x overlay -x squashfs -x efivarfs -x nfs -x nfs4 -x cifs -x fuse.sshfs --output=source,size,used,avail,target 2>/dev/null | tail -n +2"
+
+// DiskDf – ile jest zajęte teraz (samo df, bez liczenia katalogów)
+func (a *App) DiskDf(target string) ([]DiskFS, error) {
+	spec, _, _, err := a.termTarget(target)
+	if err != nil {
+		return nil, err
+	}
+	cmd := dfCmd
+	if id, ok := strings.CutPrefix(target, "ct:"); ok {
+		cmd = "pct exec " + id + " -- sh -c " + quote(cmd) + " </dev/null"
+	}
+	ctx, cancel := context.WithTimeout(a.ctx, 20*time.Second)
+	defer cancel()
+	var out []string
+	if _, err := a.run.Run(ctx, spec, cmd, nil, func(l string) {
+		if len(out) < 500 {
+			out = append(out, l)
+		}
+	}); err != nil {
+		return nil, err
+	}
+	l := parseDf(out)
+	if len(l) == 0 {
+		return nil, errors.New("maszyna nie podała zajętości dysków")
+	}
+	return l, nil
+}
+
 func parseDf(lines []string) []DiskFS {
 	out, seen := []DiskFS{}, map[string]bool{}
 	for _, l := range lines {
@@ -419,7 +448,7 @@ func parseDf(lines []string) []DiskFS {
 		}
 		m := strings.Join(f[4:], " ")
 		skip := seen[m] || !strings.HasPrefix(m, "/")
-		for _, x := range []string{"/boot", "/dev", "/run", "/proc", "/sys", "/snap", "/var/lib/docker", "/var/lib/lxcfs"} {
+		for _, x := range []string{"/boot", "/dev", "/run", "/proc", "/sys", "/snap", "/var/lib/docker", "/var/lib/lxcfs", "/etc/pve"} {
 			skip = skip || under(m, x)
 		}
 		d := DiskFS{Dev: f[0], Mount: m}

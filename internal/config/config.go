@@ -50,6 +50,8 @@ type Config struct {
 	PveNode   string `json:"PveNode,omitempty"`   // pve1
 	PvePin    string `json:"PvePin,omitempty"`    // odcisk certyfikatu, gdy samopodpisany
 	BackupSto string `json:"BackupSto,omitempty"` // magazyn na ręczne backupy (pbs)
+	// nowe w 4.9
+	ImgCheck string `json:"ImgCheck,omitempty"` // "" = pytaj rejestry o nowsze obrazy Dockera, "0" = nie
 }
 
 // ParseHHMM – "4:00" / "04:00" → godzina, minuta
@@ -128,7 +130,7 @@ func Load() (Config, bool, error) {
 	str("Font", &c.Font)
 	for k, p := range map[string]*string{"TimeZone": &c.TimeZone, "Birthday": &c.Birthday, "Lang": &c.Lang, "Services": &c.Services, "ProxyOn": &c.ProxyOn, "SchedOn": &c.SchedOn, "SchedAt": &c.SchedAt, "NotifyHA": &c.NotifyHA, "NotifyNtfy": &c.NotifyNtfy,
 		"NtfyToken": &c.NtfyToken, "PushToken": &c.PushToken, "PushUser": &c.PushUser,
-		"PveAPI": &c.PveAPI, "PveToken": &c.PveToken, "PveNode": &c.PveNode, "PvePin": &c.PvePin, "BackupSto": &c.BackupSto, "NotifyMode": &c.NotifyMode, "NotifyJobs": &c.NotifyJobs, "NotifyTerm": &c.NotifyTerm, "CtKeys": &c.CtKeys, "PublicURL": &c.PublicURL} {
+		"PveAPI": &c.PveAPI, "PveToken": &c.PveToken, "PveNode": &c.PveNode, "PvePin": &c.PvePin, "BackupSto": &c.BackupSto, "NotifyMode": &c.NotifyMode, "NotifyJobs": &c.NotifyJobs, "NotifyTerm": &c.NotifyTerm, "NotifyBk": &c.NotifyBk, "ImgCheck": &c.ImgCheck, "CtKeys": &c.CtKeys, "PublicURL": &c.PublicURL} {
 		str(k, p)
 	}
 	if _, _, ok := ParseHHMM(c.SchedAt); !ok {

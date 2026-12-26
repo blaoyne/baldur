@@ -24,3 +24,5 @@ func demoProbe(u string) core.Svc {
 	}
 	return s
 }
+
+func demoDigest(c string) string { return "sha256:" + strings.Repeat(c, 64) }

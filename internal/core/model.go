@@ -158,7 +158,7 @@ func (p *parser) feed(l string) {
 				m.LogPath = v
 			case "note":
 				m.Note = v
-			case "free":
+			case "free", "trimmed": // do odzyskania, a po wykonaniu – odzyskane
 				m.Free, _ = strconv.ParseInt(v, 10, 64)
 			}
 		}

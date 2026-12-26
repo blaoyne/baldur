@@ -20,6 +20,7 @@ type jobSave struct {
 	Title   string            `json:"title"`
 	Mode    string            `json:"mode"`
 	Sched   bool              `json:"sched,omitempty"`
+	Win     bool              `json:"win,omitempty"`
 	Stop    bool              `json:"stop,omitempty"`
 	Started int64             `json:"started"`
 	Saved   int64             `json:"saved"`
@@ -61,7 +62,7 @@ func (a *App) saveJob(j *Job, pick []*Machine, mode string, lists map[string]str
 		cp.Log = nil // przebieg wraca z logu na hoście
 		q[i] = &cp
 	}
-	a.js = &jobSave{Kind: j.Kind, Title: j.Title, Mode: mode, Sched: j.Sched, Stop: j.Stop, Started: j.Started,
+	a.js = &jobSave{Kind: j.Kind, Title: j.Title, Mode: mode, Sched: j.Sched, Win: j.Win, Stop: j.Stop, Started: j.Started,
 		Pick: pick, Lists: lists, Queue: q, Done: done, Index: index, Remote: remote, P10K: a.p10k}
 	a.writeJobLocked()
 }
@@ -118,7 +119,7 @@ func (a *App) ResumeJob() bool {
 		return false
 	}
 	a.jobs++
-	j := &Job{ID: a.jobs, Kind: s.Kind, Title: s.Title, Running: true, Started: s.Started, Queue: s.Queue, Lines: []string{}, Sched: s.Sched, Stop: s.Stop}
+	j := &Job{ID: a.jobs, Kind: s.Kind, Title: s.Title, Running: true, Started: s.Started, Queue: s.Queue, Lines: []string{}, Sched: s.Sched, Win: s.Win, Stop: s.Stop}
 	old := time.Since(time.Unix(s.Saved, 0)) > resumeMaxAge
 	cur := s.Pick[s.Index].Key
 	for _, q := range j.Queue {

@@ -23,7 +23,7 @@ import (
 	"github.com/blaoyne/baldur/internal/sshx"
 )
 
-const Version = "4.8.1"
+const Version = "4.10.0"
 
 // Repo – strona projektu (odnośniki „O programie” i zgłoszenie błędu)
 const Repo = "https://github.com/blaoyne/baldur"
@@ -56,6 +56,7 @@ type QItem struct {
 	Started  int64    `json:"started"`
 	Finished int64    `json:"finished"`
 	Count    int      `json:"count"`
+	Plan     int      `json:"plan,omitempty"`   // ile pakietów miało pójść
 	Pre      []string `json:"pre,omitempty"`    // adresy, które odpowiadały przed aktualizacją
 	Broken   []string `json:"broken,omitempty"` // …a po niej już nie
 }
@@ -75,6 +76,7 @@ type Job struct {
 	LogFile  string   `json:"logFile"`
 	Recipe   string   `json:"recipe,omitempty"` // jest wynik przepisu do pokazania (nazwa usługi)
 	Sched    bool     `json:"sched,omitempty"`  // uruchomione przez harmonogram
+	Win      bool     `json:"win,omitempty"`    // kolejka okna serwisowego: po jego granicy nie zaczyna następnej maszyny
 }
 
 // Broken – adresy, które przestały odpowiadać po aktualizacji
@@ -120,6 +122,8 @@ type App struct {
 	recipeRes   *RecipeResult    // wynik ostatniego przepisu, z hasłem – tylko w pamięci
 	NotifyTest  func() error     // próbne powiadomienie z bieżących ustawień
 	pbsReloadAt int64            // kiedy Baldur przeładował usługę kopii (starsze błędy uchwytu już się nie liczą)
+	win         winBox           // okno serwisowe
+	img         imgBox           // nowsze obrazy Dockera
 	watch       watchBox         // kłopoty z kopiami: licznik w menu i powiadomienia
 	apiC        *pveapi.Client
 	apiKey      string
@@ -254,6 +258,8 @@ func (a *App) State() json.RawMessage {
 		"speed":      a.speedState(),
 		"svc":        a.svcStateLocked(),
 		"bkWarn":     a.watchStateLocked(true),
+		"win":        a.winStateLocked(),
+		"imgs":       a.imgStateLocked(),
 		"job":        a.job,
 		"keyOk":      a.keyOk,
 		"targets":    a.cfg.Targets(),
@@ -730,17 +736,31 @@ func (a *App) Machines() []Machine {
 var errNoPve = errors.New("najpierw wpisz adres hosta Proxmox VE w Ustawieniach")
 
 func (a *App) check(sched bool) error {
-	if a.Config().Pve == "" {
-		return errNoPve
-	}
-	j, err := a.startJob("check", "Sprawdzanie aktualizacji")
+	j, err := a.startCheck(sched, false)
 	if err != nil {
 		return err
 	}
-	j.Sched = sched
 	go a.doCheck(j)
 	a.changed()
 	return nil
+}
+
+func (a *App) startCheck(sched, win bool) (*Job, error) {
+	if a.Config().Pve == "" {
+		return nil, errNoPve
+	}
+	title := "Sprawdzanie aktualizacji"
+	if win {
+		title = "Okno serwisowe: sprawdzanie"
+	}
+	j, err := a.startJob("check", title)
+	if err != nil {
+		return nil, err
+	}
+	a.mu.Lock()
+	j.Sched, j.Win = sched, win
+	a.mu.Unlock()
+	return j, nil
 }
 
 func (a *App) doCheck(j *Job) {
@@ -825,6 +845,7 @@ func (a *App) doCheck(j *Job) {
 	if bad > 0 {
 		res += fmt.Sprintf(" · %d z błędem", bad)
 	}
+	a.checkImages()
 	a.CheckServices() // przed końcem zadania – powiadomienie ma wtedy aktualne daty certyfikatów
 	a.endJob(j, bad == 0, res)
 }
@@ -848,16 +869,25 @@ func (a *App) Upgrade(keys []string) error {
 	if len(pick) == 0 {
 		return errors.New("nic nie zaznaczono")
 	}
+	return a.upgradeMachines(pick, false)
+}
+
+func (a *App) upgradeMachines(pick []*Machine, win bool) error {
 	order := map[string]int{"CT": 0, "HOST": 1, "PBS": 2, "PVE": 3}
 	sort.SliceStable(pick, func(i, k int) bool { return order[pick[i].Kind] < order[pick[k].Kind] })
-	j, err := a.startJob("upgrade", "Aktualizacja")
+	title := "Aktualizacja"
+	if win {
+		title = "Okno serwisowe"
+	}
+	j, err := a.startJob("upgrade", title)
 	if err != nil {
 		return err
 	}
 	a.mu.Lock()
+	j.Win = win
 	for _, m := range pick {
 		j.Queue = append(j.Queue, &QItem{Key: m.Key, Kind: m.Kind, ID: m.ID, Name: m.Name, State: "wait",
-			Note: strconv.Itoa(max(0, m.Count)), Steps: []Step{}, Log: []string{}, Count: m.Count})
+			Note: strconv.Itoa(max(0, m.Count)), Steps: []Step{}, Log: []string{}, Count: m.Count, Plan: max(0, m.Count)})
 	}
 	a.mu.Unlock()
 	go a.doUpgrade(j, pick, "upgrade", nil)
@@ -990,6 +1020,19 @@ func (a *App) PlanInstall(sel map[string][]string) ([]PlanItem, error) {
 
 // ---------------------------------------------------------------- narzędzia serwisowe
 
+// sizeGB – rozmiar po ludzku, liczony po 1000 jak w widoku magazynów Proxmoxa
+func sizeGB(b int64) string {
+	switch {
+	case b >= 1e12:
+		return fmt.Sprintf("%.2f TB", float64(b)/1e12)
+	case b >= 1e10:
+		return fmt.Sprintf("%.0f GB", float64(b)/1e9)
+	case b >= 1e9:
+		return fmt.Sprintf("%.1f GB", float64(b)/1e9)
+	}
+	return fmt.Sprintf("%d MB", b/1e6)
+}
+
 // Tools – narzędzia: nazwa → tytuł zadania
 var Tools = map[string]string{
 	"autoremove": "Sprzątanie (autoremove)",
@@ -997,6 +1040,7 @@ var Tools = map[string]string{
 	"fix":        "Naprawa apt i dpkg",
 	"journal":    "Przycinanie dziennika systemd",
 	"ohmyzsh":    "Oh My Zsh z powerlevel10k",
+	"trim":       "Odzyskiwanie miejsca",
 }
 
 // pickMachines – maszyny z ostatniego sprawdzenia (bez błędu i pominiętych), w kolejności aktualizacji
@@ -1190,6 +1234,13 @@ func (a *App) runQueue(j *Job, pick []*Machine, mode string, lists map[string]st
 		m := pick[i]
 		a.mu.Lock()
 		stop := j.Stop
+		if j.Win && !stop && !(i == from && (attach != "" || probe)) && a.winLateLocked() {
+			if q := j.item(m.Key); q != nil {
+				q.State, q.Note = "skip", "okno się skończyło"
+			}
+			a.mu.Unlock()
+			continue
+		}
 		a.mu.Unlock()
 		if stop {
 			stopped = true
@@ -1254,7 +1305,7 @@ func (a *App) runQueue(j *Job, pick []*Machine, mode string, lists map[string]st
 		}
 		if mode == "upgrade" || mode == "install" {
 			for _, x := range r {
-				a.histAdd(x, mode, j.Sched)
+				a.histAdd(x, mode, j.Sched || j.Win)
 			}
 		}
 		a.mu.Unlock()
@@ -1318,6 +1369,15 @@ func (a *App) runQueue(j *Job, pick []*Machine, mode string, lists map[string]st
 	res := fmt.Sprintf("Zaktualizowano %d z %d maszyn", len(done)-bad, len(pick))
 	if mode == "tool" {
 		res = fmt.Sprintf("%s: zrobione na %d z %d maszyn", j.Title, len(done)-bad, len(pick))
+		if j.Title == Tools["trim"] {
+			var sum int64
+			for _, m := range done {
+				if !m.Failed {
+					sum += m.Free
+				}
+			}
+			res += " · odzyskane " + sizeGB(sum)
+		}
 		a.mu.Lock()
 		// pominięte grupami według powodu: „docker, git (już jest)”
 		var order []string
@@ -1361,6 +1421,9 @@ func (a *App) runQueue(j *Job, pick []*Machine, mode string, lists map[string]st
 	broken := j.Broken()
 	if len(broken) > 0 {
 		res += " · nie odpowiadają po aktualizacji: " + a.svcNames(broken)
+	}
+	if j.Win {
+		a.winJobDone(j)
 	}
 	a.endJob(j, bad == 0 && len(broken) == 0, res)
 	go a.Refresh()

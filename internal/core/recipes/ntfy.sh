@@ -25,6 +25,7 @@ listen-http: ":$PORT"
 cache-file: "/var/cache/ntfy/cache.db"
 auth-file: "/var/lib/ntfy/user.db"
 auth-default-access: "deny-all"
+enable-login: true
 attachment-cache-dir: "/var/cache/ntfy/attachments"
 behind-proxy: $PROXIED
 EOF

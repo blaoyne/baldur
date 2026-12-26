@@ -6,7 +6,7 @@
 #   baldur.sh attach ID [OD_LINII]          – podpięcie do zadania (trwającego albo zakończonego): cały przebieg od danej linii
 #   baldur.sh running CEL                   – czy na tej maszynie trwa zadanie ("@= job ID")
 #   baldur.sh run plan|install CEL…         – wybrane pakiety (PKGS="a b c"): plan na sucho / instalacja
-#   baldur.sh run toolplan|tool CEL…        – narzędzie (TOOL=autoremove|clean|fix|journal): plan na sucho / wykonanie
+#   baldur.sh run toolplan|tool CEL…        – narzędzie (TOOL=autoremove|clean|fix|journal|trim): plan na sucho / wykonanie
 #   baldur.sh work check|upgrade|plan|install|toolplan|tool – sama ta maszyna (też wewnątrz kontenera)
 #   baldur.sh reboot ct:ID                 – restart kontenera
 #   baldur.sh snapclean                    – (PVE) usuwa snapshoty Baldura starsze niż 5 dni i ponad 3 na kontener
@@ -33,6 +33,10 @@ tool_work() {
 		fi
 	fi
 	case "$TOOL" in
+	trim) # fstrim robi host (trim_ct), wewnątrz maszyny nie ma czego uruchomić
+		echo "@= skipped tylko kontenery"
+		return 0
+		;;
 	autoremove)
 		out="$(apt-get -s -o Debug::NoLocking=1 autoremove --purge 2>&1)"
 		printf '%s\n' "$out" | sed -nE 's/^(Remv|Purg) ([^ ]+) \[([^]]*)\].*/@p \2|\3||usunięcie/p'
@@ -410,6 +414,77 @@ ct_snapshot() {
 	fi
 }
 
+# ---------------------------------------------------------------- odzyskiwanie miejsca (fstrim)
+# Dysk kontenera na LVM-thin albo w pliku .raw rośnie przy zapisie, ale po skasowaniu plików sam nie maleje.
+
+gb() { awk -v b="$1" 'BEGIN{if (b >= 1e10) printf "%.0f GB", b/1e9; else if (b >= 1e9) printf "%.1f GB", b/1e9; else printf "%.0f MB", b/1e6}'; }
+
+# vol_alloc ŚCIEŻKA – ile dysk naprawdę zajmuje na hoście (bajty); puste, gdy magazyn nie jest „cienki”
+vol_alloc() {
+	if [ -b "$1" ]; then
+		LC_ALL=C lvs --noheadings --units b --nosuffix --separator '|' -o lv_size,data_percent "$1" 2>/dev/null |
+			awk -F'|' '$2 != "" {printf "%.0f\n", $1 * $2 / 100}'
+	elif [ -f "$1" ]; then
+		stat -c '%b %B' "$1" 2>/dev/null | awk '{printf "%.0f\n", $1 * $2}'
+	fi
+}
+
+# trim_vols ID – dyski kontenera: „punkt|ścieżka na hoście” (bez katalogów podpiętych z hosta)
+trim_vols() {
+	local key vol opts mp p
+	while read -r key vol; do
+		opts=",${vol#*,}"
+		vol="${vol%%,*}"
+		case "$vol" in /* | '') continue ;; esac
+		mp=/
+		[ "$key" != rootfs: ] && mp="$(printf '%s' "$opts" | sed -nE 's/.*,mp=([^,]+).*/\1/p')"
+		p="$(pvesm path "$vol" 2>/dev/null)"
+		[ -n "$p" ] && [ -n "$mp" ] && printf '%s|%s\n' "$mp" "$p"
+	done < <(pct config "$1" 2>/dev/null | grep -E '^(rootfs|mp[0-9]+): ')
+}
+
+trim_ct() {
+	local mode="$1" id="$2" mp p al us n=0 free=0 before=0 after=0 rc vols
+	vols="$(trim_vols "$id")"
+	while IFS='|' read -r mp p; do
+		[ -n "$p" ] || continue
+		al="$(vol_alloc "$p")"
+		[ -n "$al" ] || continue
+		us="$(timeout 20 pct exec "$id" -- df -Pk "$mp" </dev/null 2>/dev/null | awk 'NR==2{printf "%.0f\n", $3 * 1024}')"
+		[ -n "$us" ] || continue
+		n=$((n + 1))
+		before=$((before + al))
+		echo "@: $mp: w kontenerze $(gb "$us"), na hoście $(gb "$al")"
+		# system plików sam zajmuje trochę więcej niż pliki – mała różnica to nie jest miejsce do odzyskania
+		[ $((al - us)) -gt $((1000000000 + us / 50)) ] && free=$((free + al - us))
+	done <<<"$vols"
+	if [ "$n" = 0 ]; then
+		echo "@= skipped magazyn dysku nie pozwala odzyskać miejsca"
+		return 0
+	fi
+	echo "@= free $free"
+	[ "$mode" = tool ] || return 0
+	echo "@@ Oddawanie pustego miejsca hostowi (pct fstrim $id)"
+	pct fstrim "$id" </dev/null 2>&1 | sed -u 's/^/@: /'
+	rc=${PIPESTATUS[0]}
+	if [ "$rc" != 0 ]; then
+		echo "@! fstrim się nie udał (kod $rc)"
+		return 1
+	fi
+	echo "@: „trimmed” to całe puste miejsce, także nigdy nieużywane; ile przybyło na hoście, jest niżej"
+	sync
+	sleep "${BALDUR_TRIM_WAIT:-3}" # LVM-thin podaje nową zajętość z małym opóźnieniem
+	while IFS='|' read -r mp p; do
+		al="$(vol_alloc "$p")"
+		after=$((after + ${al:-0}))
+	done <<<"$vols"
+	free=$((before - after))
+	[ "$free" -gt 0 ] || free=0
+	echo "@= trimmed $free"
+	grep -q '^\[' "${BALDUR_PVE_ETC:-/etc/pve}/lxc/$id.conf" 2>/dev/null && echo "@: Kontener ma migawki: część miejsca zwolni się dopiero po ich usunięciu."
+	echo "@= note gotowe – odzyskane $(gb "$free")"
+}
+
 do_ct() {
 	local mode="$1" id="$2" name st
 	name="$(ct_name "$id")"
@@ -418,6 +493,13 @@ do_ct() {
 	if [ "$st" != running ]; then
 		echo "@= skipped zatrzymany"
 		return 0
+	fi
+	if [ "$TOOL" = trim ]; then
+		case "$mode" in toolplan | tool)
+			trim_ct "$mode" "$id"
+			return $?
+			;;
+		esac
 	fi
 	if ! timeout 10 pct exec "$id" -- test -x /usr/bin/apt-get </dev/null >/dev/null 2>&1; then
 		echo "@= skipped brak apt"

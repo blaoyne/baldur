@@ -9,6 +9,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -28,6 +29,7 @@ import (
 	"github.com/blaoyne/baldur/internal/config"
 	"github.com/blaoyne/baldur/internal/core"
 	"github.com/blaoyne/baldur/internal/notify"
+	"github.com/blaoyne/baldur/internal/registry"
 	"github.com/blaoyne/baldur/internal/selfupd"
 	"github.com/blaoyne/baldur/internal/sshx"
 	"github.com/blaoyne/baldur/internal/web"
@@ -91,6 +93,7 @@ func main() {
 		core.FakeAPI = dm.api
 		core.ShellFunc = dm.shell
 		core.FakeProbe = demoProbe
+		core.RegDigest = func(context.Context, registry.Ref) (string, error) { return demoDigest("b"), nil }
 		cfg.Services = demoServices
 		cfg.ProxyOn = "proxy"
 		first = false
@@ -132,6 +135,7 @@ func main() {
 
 	go refreshLoop(app, notify, first)
 	go watchLoop(app)
+	go winLoop(app)
 	if *demo {
 		app.WanSeed(demoWan())
 	}
@@ -221,6 +225,29 @@ func refreshLoop(app *core.App, nt *notifier, first bool) {
 			if watching {
 				app.Ping()
 			}
+		}
+	}
+}
+
+// winLoop – okno serwisowe: początek o czasie, powrót po restarcie Baldura i poranny raport
+func winLoop(app *core.App) {
+	for {
+		time.Sleep(15 * time.Second)
+		r := app.WinTick(time.Now())
+		if r == nil {
+			continue
+		}
+		c := app.Config()
+		t := notifyTargets(c)
+		if !t.Any() {
+			continue
+		}
+		m := notify.Msg{Title: r.Title, Body: r.Body, Prio: 3, Tags: []string{"baldur"}, Click: c.PublicURL}
+		if r.Bad {
+			m.Prio = 4
+		}
+		for _, err := range notify.Send(t, localize(c.Lang, m)) {
+			log.Printf("notification: %v", err)
 		}
 	}
 }
@@ -321,7 +348,7 @@ func cmdKey() {
 func sendJobNotice(app *core.App, j core.Job) {
 	c := app.Config()
 	t := notifyTargets(c)
-	if !t.Any() {
+	if !t.Any() || j.Win { // okno serwisowe ma własny raport
 		return
 	}
 	var m notify.Msg
@@ -332,13 +359,20 @@ func sendJobNotice(app *core.App, j core.Job) {
 		}
 		title, body, prio, todo := core.Summary(app.Machines())
 		certs, due := app.CertNotice()
-		if !todo && !due && c.NotifyMode != "zawsze" {
+		imgs, fresh := app.ImageNotice()
+		if !todo && !due && !fresh && c.NotifyMode != "zawsze" {
 			return
 		}
 		if len(certs) > 0 {
 			body += "\n" + strings.Join(certs, "\n")
 			if !todo {
 				title, prio = "Baldur: kończy się certyfikat", 4
+			}
+		}
+		if len(imgs) > 0 {
+			body += "\n" + strings.Join(imgs, "\n")
+			if !todo && !due {
+				title = "Baldur: nowsze obrazy Dockera"
 			}
 		}
 		m = notify.Msg{Title: title, Body: body, Prio: prio, Tags: []string{"baldur"}}

@@ -1,5 +1,21 @@
 # Changelog
 
+## 4.10.0 · 2026-12-26
+- Host page: storages moved below the charts and show usage over the chosen period (up to a year back). A click opens a large chart with the containers that grew in that time. "Information" sits next to the recent tasks.
+- Host disk: a tile for the LVM-thin pool (e.g. local-lvm) that opens a map of machine disks: used and allocated space, space taken by snapshots, and disks left without a machine.
+- Tools: "Reclaim space" returns space left by deleted files in containers to the host (pct fstrim). It first shows how much can be reclaimed and at the end how much was really gained.
+- Service window: at chosen times Baldur updates the selected containers and other hosts on its own and sends a report in the morning. It never touches the Proxmox VE host or the backup server, never restarts anything, and skips machines where the update would remove packages.
+- Newer Docker images: when checking for updates, Baldur asks the registries whether there is a newer image under the same tag and shows the command to get it. It downloads nothing itself; this can be turned off in Settings.
+- New container from a recipe: Pocket ID, Stirling-PDF, Karakeep and Syncthing. ntfy now has its sign-in button.
+- Job output: machines always in one row, finished ones overlap and spread apart under the cursor. "Summary" shows the steps of the whole job without apt lines.
+- Disk map: narrow tiles no longer overlap, the tooltip appears at once, the disk tiles show current usage, and an outdated map says so.
+- Disk and backup sizes use powers of 1000, like the Proxmox storage view.
+- Machine page: "Shut down" is red, "Restart" violet, "Stop" purple; all buttons react more clearly to the cursor.
+- Fix: turning off backup notifications is now remembered after a Baldur restart.
+- Phone: every screen and window reviewed. Recent tasks, backups, backup server and packages no longer scramble or get cut off, form fields fit their cards, and buttons are within reach.
+- Recent tasks: readable names also for file upload and for creating, removing and restoring a machine.
+- Backups on narrower computer screens: "Back up" and "Log" are no longer cut off.
+
 ## 4.8.1 · 2026-12-26
 - New container: VLAN ID, tags, DNS servers and search domain, start order, turning off the Proxmox firewall on the card, and a second network card.
 - Backups: only backups that are unverified or failed can be verified; "Verify unverified" does it for the whole machine at once.

@@ -6,7 +6,7 @@ var kvNames = map[string]string{
 	"count": "do aktualizacji", "security": "w tym bezpieczeństwa", "reboot": "potrzebny restart",
 	"snapshot": "snapshot", "upgraded": "zaktualizowano", "hostname": "nazwa", "os": "system",
 	"product": "wersja", "skipped": "pominięty", "log": "log na serwerze",
-	"willboot": "po aktualizacji przyda się restart", "note": "wynik", "free": "do zwolnienia (bajty)",
+	"willboot": "po aktualizacji przyda się restart", "note": "wynik", "free": "do zwolnienia (bajty)", "trimmed": "odzyskane (bajty)",
 }
 
 // humanize – linia protokołu baldur.sh → czytelna linia logu.

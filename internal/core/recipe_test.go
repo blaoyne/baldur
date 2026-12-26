@@ -14,7 +14,7 @@ import (
 
 func TestRecipes(t *testing.T) {
 	rs, err := Recipes()
-	if err != nil || len(rs) != 6 || rs[0].ID != "ntfy" || rs[5].ID != "docker" {
+	if err != nil || len(rs) != 10 || rs[0].ID != "ntfy" || rs[9].ID != "docker" {
 		t.Fatalf("%v %v", rs, err)
 	}
 	for _, r := range rs {
@@ -52,6 +52,8 @@ func TestCheckRecipe(t *testing.T) {
 		"nie e-mail":        mk("healthchecks", "admin", 8000, ""),
 		"nie ma":            mk("../x", "admin", 80, ""),
 		"konto baldur":      mk("ntfy", "baldur", 80, ""),
+		"bez https":         mk("pocketid", "", 1411, "http://id.example.com"),
+		"bez adresu":        mk("pocketid", "", 1411, ""),
 	} {
 		if _, err := x.checkRecipe(); err == nil {
 			t.Fatalf("%s: przeszło", name)

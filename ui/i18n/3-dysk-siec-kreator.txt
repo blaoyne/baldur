@@ -12,7 +12,7 @@ Trwa liczenie na innej maszynie ({0}) – jedno naraz. ¦ Another machine is bei
 Tego jeszcze nie liczono. Skan tylko czyta i działa z najniższym priorytetem; pomija dyski sieciowe i warstwy Dockera. ¦ Not measured yet. The scan only reads and runs at the lowest priority; it skips network drives and Docker layers. ¦ Noch nicht berechnet. Der Scan liest nur und läuft mit niedrigster Priorität; Netzlaufwerke und Docker-Layer werden ausgelassen. ¦ Aún sin calcular. El análisis solo lee y va con la prioridad mínima; omite discos de red y capas de Docker.
 wolne {0} · {1} ¦ free {0} · {1} ¦ frei {0} · {1} ¦ libre {0} · {1}
 nic większego tu nie ma ¦ nothing larger here ¦ hier ist nichts Größeres ¦ no hay nada mayor aquí
-brak plików powyżej 50 MiB ¦ no files over 50 MiB ¦ keine Dateien über 50 MiB ¦ no hay archivos de más de 50 MiB
+brak plików powyżej 50 MB ¦ no files over 50 MB ¦ keine Dateien über 50 MB ¦ no hay archivos de más de 50 MB
 nieużywane {0} ¦ unused {0} ¦ ungenutzt {0} ¦ sin usar {0}
 nieużywany ¦ unused ¦ ungenutzt ¦ sin usar
 Obrazy Dockera ¦ Docker images ¦ Docker-Images ¦ Imágenes de Docker
@@ -62,8 +62,8 @@ nie dopisuj ¦ do not add ¦ nicht aufnehmen ¦ no añadir
 numer kontenera zostanie dopisany do listy maszyn tego zadania ¦ the container number is added to this job's machine list ¦ die Containernummer kommt in die Maschinenliste dieses Jobs ¦ el número del contenedor se añade a la lista de máquinas de esta tarea
 aktualizacja i Oh My Zsh wymagają uruchomienia ¦ updating and Oh My Zsh require the container to start ¦ Update und Oh My Zsh brauchen einen gestarteten Container ¦ la actualización y Oh My Zsh requieren iniciarlo
 Dopisz też klucz Baldura ¦ Add Baldur's key too ¦ Auch Baldurs Schlüssel eintragen ¦ Añadir también la clave de Baldur
-{0} rdz. · {1} MB · {2} GB na {3} · {4} na {5} ¦ {0} cores · {1} MB · {2} GB on {3} · {4} on {5} ¦ {0} Kerne · {1} MB · {2} GB auf {3} · {4} an {5} ¦ {0} núcl. · {1} MB · {2} GB en {3} · {4} en {5}
-{0} · {1} rdz. · {2} MB · {3} GB na {4} · {5} na {6} ¦ {0} · {1} cores · {2} MB · {3} GB on {4} · {5} on {6} ¦ {0} · {1} Kerne · {2} MB · {3} GB auf {4} · {5} an {6} ¦ {0} · {1} núcl. · {2} MB · {3} GB en {4} · {5} en {6}
+{0} rdz. · {1} MB · {2} GiB na {3} · {4} na {5} ¦ {0} cores · {1} MB · {2} GiB on {3} · {4} on {5} ¦ {0} Kerne · {1} MB · {2} GiB auf {3} · {4} an {5} ¦ {0} núcl. · {1} MB · {2} GiB en {3} · {4} en {5}
+{0} · {1} rdz. · {2} MB · {3} GiB na {4} · {5} na {6} ¦ {0} · {1} cores · {2} MB · {3} GiB on {4} · {5} on {6} ¦ {0} · {1} Kerne · {2} MB · {3} GiB auf {4} · {5} an {6} ¦ {0} · {1} núcl. · {2} MB · {3} GiB en {4} · {5} en {6}
 Kontener ¦ Container ¦ Container ¦ Contenedor
 Klucze SSH roota ¦ Root SSH keys ¦ SSH-Schlüssel für root ¦ Claves SSH de root
 Jeden klucz w linii (np. z ~/.ssh/id_ed25519.pub na Twoim komputerze); zapamiętane na następny kontener. Logowanie hasłem zostaje wyłączone – bez hasła roota; terminal w Baldurze działa przez pct enter. ¦ One key per line (e.g. from ~/.ssh/id_ed25519.pub on your computer); remembered for the next container. Password login stays off – no root password; Baldur's terminal uses pct enter. ¦ Ein Schlüssel pro Zeile (z. B. aus ~/.ssh/id_ed25519.pub auf deinem Rechner); für den nächsten Container gemerkt. Passwort-Anmeldung bleibt aus – kein root-Passwort; Baldurs Terminal nutzt pct enter. ¦ Una clave por línea (p. ej. de ~/.ssh/id_ed25519.pub de tu ordenador); se recuerda para el siguiente contenedor. El acceso con contraseña queda desactivado (sin contraseña de root); el terminal de Baldur usa pct enter.

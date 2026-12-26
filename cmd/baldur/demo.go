@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -132,6 +133,18 @@ var rePkgs = regexp.MustCompile(`PKGS=('[^']*'|\S+)`)
 var reTool = regexp.MustCompile(`TOOL=(\S+)`)
 
 func (d *demo) Run(ctx context.Context, spec, cmd string, stdin []byte, out func(string)) (int, error) {
+	if strings.Contains(cmd, "docker ps -q") {
+		if strings.Contains(cmd, "pct exec 101 ") {
+			out("C|/jellyfin|jellyfin/jellyfin:latest|i1|/opt/media")
+			out("C|/sonarr|lscr.io/linuxserver/sonarr:latest|i2|/opt/media")
+			out("I|i1|jellyfin/jellyfin@" + demoDigest("a"))
+			out("I|i2|lscr.io/linuxserver/sonarr@" + demoDigest("b"))
+		} else if strings.Contains(cmd, "pct exec 102 ") {
+			out("C|/redis|redis:7|i3|")
+			out("I|i3|redis@" + demoDigest("b"))
+		}
+		return 0, nil
+	}
 	if strings.Contains(cmd, "speed.cloudflare.com") && !strings.Contains(cmd, "pct exec") {
 		// host: udawana Ookla
 		out("@ookla")
@@ -639,6 +652,26 @@ func (d *demo) tool(ctx context.Context, t string, h *demoHost, mode, tool strin
 	d.mu.Unlock()
 	d.sleep(ctx, 400)
 	switch tool {
+	case "trim":
+		n := int64(len(h.name)*len(h.name)) * 1_100_000_000
+		if t == "ct:101" {
+			n = 249_000_000_000
+		}
+		if cleaned || t == "ct:107" {
+			n = 0
+		}
+		out(fmt.Sprintf("@= free %d", n))
+		if mode == "tool" {
+			out("@@ Oddawanie pustego miejsca hostowi (pct fstrim " + strings.TrimPrefix(t, "ct:") + ")")
+			d.sleep(ctx, 900)
+			out("@: /var/lib/lxc/" + strings.TrimPrefix(t, "ct:") + "/rootfs/: 97.7 GiB (104904470528 bytes) trimmed")
+			out(fmt.Sprintf("@= trimmed %d", n))
+			out(fmt.Sprintf("@= note gotowe – odzyskane %d GB", n/1_000_000_000))
+			d.mu.Lock()
+			h.done["tool:trim"] = true
+			d.mu.Unlock()
+			return
+		}
 	case "autoremove":
 		var rm []string
 		switch {
@@ -777,6 +810,19 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 		if step == 0 {
 			step = 60
 		}
+		if strings.Contains(p, "/storage/") { // historia magazynu: powolny przyrost i jeden skok
+			z := map[string][3]float64{"local": {32e9, 269e9, 0.4e9}, "local-lvm": {434e9, 1509e9, 46e9}, "pbs": {3013e9, 6000e9, 120e9}}[parts[3]]
+			var out []map[string]any
+			for i := int64(0); i < n; i++ {
+				f := float64(i) / float64(n)
+				u := z[0] - z[2]*(1-f)*0.35 + z[2]*0.01*math.Sin(float64(i))
+				if i < 44 {
+					u -= z[2] * 0.65
+				}
+				out = append(out, map[string]any{"time": now - (n-i)*step, "used": u, "total": z[1]})
+			}
+			return js(out)
+		}
 		node := len(parts) == 3
 		seed := float64(len(p))
 		var out []map[string]any
@@ -790,6 +836,10 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 				pt["swapused"], pt["swaptotal"], pt["arcsize"] = 2.9e9+0.1e9*w, 12884901888.0, 0.0
 				pt["pressurecpusome"], pt["pressureiosome"], pt["pressurememorysome"] = 1+3*w*w, 0.2+0.5*w, 0.0
 			} else {
+				if len(parts) > 3 && parts[2] == "lxc" {
+					id, _ := strconv.Atoi(parts[3])
+					pt["disk"] = float64(id-98)*6e9 + float64(id%5-1)*x*2.4e8
+				}
 				pt["mem"], pt["maxmem"], pt["diskread"], pt["diskwrite"] = 0.4e9+0.5e9*w, 2147483648.0, 3000*w, 40000+60000*w
 			}
 			out = append(out, pt)
@@ -871,8 +921,10 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 		return js(d.jobs)
 	case p == "/cluster/backup-info/not-backed-up":
 		return js([]map[string]any{{"vmid": 112, "name": "git", "type": "lxc"}, {"vmid": 119, "name": "panel", "type": "lxc"}})
+	case strings.HasSuffix(p, "/lxc") && len(parts) == 3 && method == "GET":
+		return js([]map[string]any{{"vmid": "101", "name": "media"}, {"vmid": 102, "name": "docker"}, {"vmid": 107, "name": "proxy"}, {"vmid": 109, "name": "git"}, {"vmid": 111, "name": "web"}, {"vmid": 119, "name": "panel"}})
 	case strings.HasSuffix(p, "/config") && len(parts) == 5 && method == "GET":
-		cfg := `{"arch":"amd64","cores":2,"features":"nesting=1","hostname":"docker","memory":4096,"swap":512,"net0":"name=eth0,bridge=vmbr0,gw=192.168.50.1,hwaddr=BC:24:11:AA:BB:CC,ip=192.168.50.52/24,type=veth","onboot":1,"rootfs":"local-zfs:subvol-102-disk-0,size=32G","startup":"order=2","tags":"prod","description":"Usługi domowe\n\nkopia co noc\n","unprivileged":1}`
+		cfg := `{"arch":"amd64","cores":2,"features":"nesting=1","hostname":"docker","memory":4096,"swap":512,"net0":"name=eth0,bridge=vmbr0,gw=192.168.50.1,hwaddr=BC:24:11:AA:BB:CC,ip=192.168.50.52/24,type=veth","onboot":1,"rootfs":"local-lvm:vm-102-disk-0,size=32G","startup":"order=2","tags":"prod","description":"Usługi domowe\n\nkopia co noc\n","unprivileged":1}`
 		if parts[3] == "101" { // jedna maszyna z dwiema kartami i dwiema bramami
 			cfg = strings.Replace(cfg, `"onboot":1`, `"net1":"name=eth1,bridge=vmbr1,gw=192.168.60.1,hwaddr=BC:24:11:AA:BB:CD,ip=192.168.60.52/24,type=veth","onboot":1`, 1)
 		}
@@ -958,6 +1010,18 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 			return js(out)
 		}
 		out = append(out, map[string]any{"upid": "UPID:pve1:1:1:1:vzdump::root@pam:", "type": "vzdump", "starttime": now - 3*3600, "endtime": now - 3*3600 + 780, "status": "OK", "user": "root@pam"})
+		if qs.Get("typefilter") == "" {
+			for i, x := range [][3]string{{"vzsnapshot", "OK", "baldur@pve!baldur"}, {"push_file", "OK", "baldur@pve!baldur"}, {"vzstart", "OK", "root@pam"},
+				{"vzstart", "startup for container failed: volume 'local-lvm:vm-101-disk-0' does not exist", "root@pam"}, {"vzshutdown", "OK", "baldur@pve!baldur"},
+				{"imgdel", "OK", "root@pam"}, {"vncproxy", "OK", "root@pam"}, {"vzcreate", "OK", "baldur@pve!baldur"}} {
+				vm := qs.Get("vmid")
+				if vm == "" {
+					vm = strconv.Itoa(101 + i%4)
+				}
+				s := now - int64(5+i*7)*3600
+				out = append(out, map[string]any{"upid": fmt.Sprintf("UPID:pve1:2:%d:1:%s:%s:%s:", i, x[0], vm, x[2]), "type": x[0], "id": vm, "starttime": s, "endtime": s + int64(3+i*4), "status": x[1], "user": x[2]})
+			}
+		}
 		if qs.Get("typefilter") == "vzdump" {
 			out = append(out, map[string]any{"type": "vzdump", "starttime": now - 27*3600, "endtime": now - 27*3600 + 720, "status": "OK", "user": "root@pam"},
 				map[string]any{"type": "vzdump", "id": "109", "starttime": now - 51*3600, "endtime": now - 51*3600 + 120, "status": "job errors", "user": "root@pam"})

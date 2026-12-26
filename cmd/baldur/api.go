@@ -83,6 +83,7 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 		Job      core.BackupJob      `json:"job"`
 		Node     core.NodeOpts       `json:"node"`
 		Report   core.ReportReq      `json:"report"`
+		Win      core.WinCfg         `json:"win"`
 	}
 	if len(raw) > 0 {
 		if err := json.Unmarshal(raw, &arg); err != nil {
@@ -90,6 +91,10 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 		}
 	}
 	switch method {
+	case "winSave":
+		return nil, a.WinSave(arg.Win)
+	case "winRun":
+		return nil, a.WinRun()
 	case "getState":
 		return a.State(), nil
 	case "check":
@@ -274,6 +279,12 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 		return nil, nil
 	case "createCT":
 		return nil, a.CreateCT(arg.CT)
+	case "storageHist":
+		return a.StorageHist(arg.Name, arg.Range, arg.Act == "ct")
+	case "diskPools":
+		return a.DiskPools(arg.Target)
+	case "diskDf":
+		return a.DiskDf(arg.Target)
 	case "diskGet":
 		return a.DiskGet(arg.Target, arg.Path)
 	case "diskStop":
