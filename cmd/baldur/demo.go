@@ -298,6 +298,12 @@ func (d *demo) Run(ctx context.Context, spec, cmd string, stdin []byte, out func
 		out("@@ Restart kontenera")
 		d.sleep(ctx, 800)
 		out("@end 0")
+	case "list":
+		for _, c := range demoCts {
+			out(fmt.Sprintf("@ct %s %s %s", c.id, c.st, c.name))
+		}
+		out("@vm 1001 running homeassistant")
+		out("@end 0")
 	case "run":
 		mode := args[1]
 		fails := 0

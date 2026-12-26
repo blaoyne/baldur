@@ -639,3 +639,43 @@ func TestAPIWithoutURL(t *testing.T) {
 		t.Fatal("brak podpowiedzi adresu w stanie")
 	}
 }
+
+// kilka kontenerów naraz: wszystkie w wyniku, kolejność stała, a zerwane połączenie jest błędem kontenera, nie hosta
+func TestCheckParallel(t *testing.T) {
+	a, r := newTestApp(t)
+	pct := `#!/bin/bash
+case "$1" in
+list) echo "VMID Status Lock Name"; for i in 101 102 103 104 105; do echo "$i running c$i"; done;;
+status) echo "status: running";;
+config) echo "hostname: c$2";;
+exec) [ "$2" = 104 ] && exit 97; [ "$2" = 105 ] && exit 255; echo "@= count 1"; echo "@= security 0"; sleep 0.3;;
+esac`
+	if err := os.WriteFile(filepath.Join(r.bin, "pct"), []byte(pct), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Check(); err != nil {
+		t.Fatal(err)
+	}
+	j := waitJob(t, a)
+	var ids []string
+	for _, q := range j.Queue {
+		if q.Kind == "CT" {
+			ids = append(ids, q.ID+q.State)
+		}
+	}
+	if s := strings.Join(ids, " "); s != "101ok 102ok 103ok 104skip 105err" {
+		t.Fatalf("kolejka: %s\n%s", s, strings.Join(j.Lines, "\n"))
+	}
+	n := 0
+	for _, m := range a.last {
+		if m.Kind == "CT" {
+			n++
+			if m.ID == "105" && (!m.Failed || !strings.Contains(m.Errors[0], "wejść do kontenera")) {
+				t.Fatalf("%+v", m)
+			}
+		}
+	}
+	if n != 5 || j.Ok {
+		t.Fatalf("kontenerów %d, ok %v", n, j.Ok)
+	}
+}

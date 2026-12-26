@@ -1,5 +1,11 @@
 # Dziennik zmian
 
+## 4.10.2 · 26.12.2026
+- Sprawdzanie aktualizacji jest dużo szybsze: trzy kontenery naraz i jedno wejście do kontenera zamiast kilku. Krócej trwa też początek aktualizacji i narzędzi.
+- Kolejka od początku pokazuje wszystkie maszyny.
+- Migawki: przy dłuższym opisie przyciski zostają w jednym wierszu.
+- Aktualizacja kontenera, którego dysk leży na magazynie bez migawek (katalog, NFS): Baldur nie próbuje robić migawki i nie pokazuje ostrzeżenia, tylko odnotowuje to w przebiegu.
+
 ## 4.10.0 · 26.12.2026
 - Karta hosta: magazyny są pod wykresami i pokazują zajętość w wybranym okresie (do roku wstecz). Kliknięcie otwiera duży wykres z listą kontenerów, które w tym czasie urosły. „Informacje” stoją obok ostatnich zadań.
 - Dysk hosta: kafelek puli LVM-thin (np. local-lvm), a po kliknięciu mapa dysków maszyn: ile zajmują, ile mają przydzielone, ile biorą migawki i czy został dysk bez maszyny.

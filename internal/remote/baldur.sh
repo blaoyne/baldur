@@ -378,7 +378,20 @@ work() {
 	return 0
 }
 
-ct_name() { pct config "$1" 2>/dev/null | awk '/^hostname:/{print $2}'; }
+# Każde „pct” to start Perla (na wolnym procesorze ok. 2 s), więc nazwa i stan idą bez niego, gdy się da.
+ct_name() {
+	local n
+	n="$(awk '/^\[/{exit} /^hostname:/{print $2; exit}' "${BALDUR_PVE_ETC:-/etc/pve}/lxc/$1.conf" 2>/dev/null)"
+	[ -n "$n" ] || n="$(pct config "$1" 2>/dev/null | awk '/^hostname:/{print $2}')"
+	echo "$n"
+}
+ct_running() {
+	case "$(lxc-info -n "$1" -sH 2>/dev/null)" in
+	RUNNING | FROZEN) return 0 ;; # zamrożony na chwilę przez kopię
+	STOPPED) return 1 ;;
+	esac
+	[ "$(pct status "$1" 2>/dev/null | awk '{print $2}')" = running ]
+}
 
 # snapshoty Baldura jednego kontenera, od najnowszego (z pliku konfiguracji – bez uruchamiania pct)
 snap_list() {
@@ -401,8 +414,22 @@ snap_prune() {
 	done
 }
 
+# ct_nosnap ID – magazyn, przez który Proxmox nie zrobi migawki kontenera (katalog, NFS, CIFS: dysk w pliku .raw); puste, gdy się da
+ct_nosnap() {
+	local etc="${BALDUR_PVE_ETC:-/etc/pve}" s t
+	for s in $(awk '/^\[/{exit} /^(rootfs|mp[0-9]+): [^\/]/{split($2, a, ":"); print a[1]}' "$etc/lxc/$1.conf" 2>/dev/null); do
+		t="$(awk -v s="$s" '/^[a-z]+:/ && $2 == s {sub(":", "", $1); print $1; exit}' "$etc/storage.cfg" 2>/dev/null)"
+		case "$t" in dir | nfs | cifs | lvm) echo "$s"; return ;; esac
+	done
+}
+
 ct_snapshot() {
-	local id="$1" name
+	local id="$1" name no
+	no="$(ct_nosnap "$id")"
+	if [ -n "$no" ]; then
+		echo "@: bez migawki: dysk leży na magazynie $no, a Proxmox nie robi na nim migawek kontenerów"
+		return
+	fi
 	name="baldur$(date +%Y%m%d%H%M)"
 	echo "@@ Snapshot przed aktualizacją ($name)"
 	if out="$(pct snapshot "$id" "$name" --description 'Baldur: przed aktualizacją' 2>&1)"; then
@@ -410,7 +437,7 @@ ct_snapshot() {
 		echo "@= snapshot $name"
 	else
 		printf '%s\n' "$out" | sed 's/^/@: /'
-		echo "@w snapshot niemożliwy (storage bez snapshotów?) – aktualizuję bez niego"
+		echo "@w migawka się nie udała (powód w przebiegu zadania) – aktualizuję bez niej"
 	fi
 }
 
@@ -486,11 +513,10 @@ trim_ct() {
 }
 
 do_ct() {
-	local mode="$1" id="$2" name st
+	local mode="$1" id="$2" name rc lim=()
 	name="$(ct_name "$id")"
 	echo "@# ct$id ${name:-?}"
-	st="$(pct status "$id" 2>/dev/null | awk '{print $2}')"
-	if [ "$st" != running ]; then
+	if ! ct_running "$id"; then
 		echo "@= skipped zatrzymany"
 		return 0
 	fi
@@ -501,18 +527,30 @@ do_ct() {
 			;;
 		esac
 	fi
-	if ! timeout 10 pct exec "$id" -- test -x /usr/bin/apt-get </dev/null >/dev/null 2>&1; then
+	case "$mode" in
+	upgrade | install)
+		if ! timeout 20 pct exec "$id" -- test -x /usr/bin/apt-get </dev/null >/dev/null 2>&1; then
+			echo "@= skipped brak apt"
+			return 0
+		fi
+		[ "$SNAP" = 1 ] && ct_snapshot "$id"
+		;;
+	check | plan) lim=(timeout 900) ;;
+	esac
+	# jedno wejście do kontenera: skrypt idzie przez stdin, uruchamia się i sprząta po sobie
+	"${lim[@]}" pct exec "$id" -- env AUTOREMOVE="$AUTOREMOVE" PKGS="$PKGS" TOOL="$TOOL" P10K="${P10K:-}" sh -c 'test -x /usr/bin/apt-get || exit 97
+f=/tmp/baldur.sh; { rm -f "$f"; cat >"$f"; } 2>/dev/null; [ -s "$f" ] || exit 98
+bash "$f" work "$1" </dev/null; r=$?; rm -f "$f"; exit $r' sh "$mode" <"$SELF"
+	rc=$?
+	case "$rc" in
+	97)
 		echo "@= skipped brak apt"
 		return 0
-	fi
-	case "$mode" in upgrade | install) [ "$SNAP" = 1 ] && ct_snapshot "$id" ;; esac
-	if ! pct push "$id" "$SELF" /tmp/baldur.sh </dev/null >/dev/null 2>&1; then
-		echo "@! nie udało się skopiować skryptu do kontenera"
-		return 1
-	fi
-	pct exec "$id" -- env AUTOREMOVE="$AUTOREMOVE" PKGS="$PKGS" TOOL="$TOOL" P10K="${P10K:-}" bash /tmp/baldur.sh work "$mode" </dev/null
-	local rc=$?
-	pct exec "$id" -- rm -f /tmp/baldur.sh </dev/null >/dev/null 2>&1
+		;;
+	98) echo "@! nie udało się skopiować skryptu do kontenera" ;;
+	124) echo "@! kontener nie skończył w 15 minut" ;;
+	255) echo "@! nie udało się wejść do kontenera (pct exec)" ;;
+	esac
 	return $rc
 }
 
@@ -700,6 +738,12 @@ list)
 	if command -v qm >/dev/null 2>&1; then
 		qm list 2>/dev/null | awk 'NR>1{print "@vm", $1, $3, $2}'
 	fi
+	echo "@end 0"
+	;;
+list)
+	# same maszyny hosta (sprawdzanie dzieli je potem na kilka naraz)
+	pct list 2>/dev/null | awk 'NR>1{print "@ct", $1, $2, $NF}'
+	command -v qm >/dev/null 2>&1 && qm list 2>/dev/null | awk 'NR>1{print "@vm", $1, $3, $2}'
 	echo "@end 0"
 	;;
 run)

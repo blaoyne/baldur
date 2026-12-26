@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.10.2 · 2026-12-26
+- Checking for updates is much faster: three containers at a time and a single entry into each container instead of several. Updates and tools start sooner too.
+- The queue lists all machines from the start.
+- Snapshots: buttons stay in one row next to a longer description.
+- Updating a container whose disk is on a storage without snapshots (directory, NFS): Baldur no longer tries to take one or shows a warning, it just notes it in the job output.
+
 ## 4.10.0 · 2026-12-26
 - Host page: storages moved below the charts and show usage over the chosen period (up to a year back). A click opens a large chart with the containers that grew in that time. "Information" sits next to the recent tasks.
 - Host disk: a tile for the LVM-thin pool (e.g. local-lvm) that opens a map of machine disks: used and allocated space, space taken by snapshots, and disks left without a machine.

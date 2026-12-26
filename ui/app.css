@@ -913,3 +913,4 @@ body:has(.jobdock:not(.min)) .pbtn{display:none}
 .stgr{grid-template-columns:auto minmax(80px,auto) minmax(0,1fr) auto auto}.stgr .linkbtn{text-align:left}.stgr .bar{margin:0}
 @media (max-width:720px){.stgr{grid-template-columns:auto minmax(0,1fr) auto auto}.stgr .bar{display:none}}
 .stmini{display:block;width:100%;height:40px}
+.snrow{display:flex;align-items:center;gap:8px;font-size:13px}.snt{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:2px 8px}.snrow .btn{flex:none}

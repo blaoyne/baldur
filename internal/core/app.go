@@ -10,6 +10,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -23,7 +24,7 @@ import (
 	"github.com/blaoyne/baldur/internal/sshx"
 )
 
-const Version = "4.10.0"
+const Version = "4.10.2"
 
 // Repo – strona projektu (odnośniki „O programie” i zgłoszenie błędu)
 const Repo = "https://github.com/blaoyne/baldur"
@@ -598,6 +599,10 @@ func (a *App) liveEvents(j *Job, target string, addUnknown bool) Events {
 				q.Log = appendLine(q.Log, time.Now().Format("15:04:05")+"  ▸ "+s, false, logLines)
 			}
 			a.mu.Unlock()
+			if j.Kind == "check" { // kilka maszyn naraz: sama nazwa wystarczy, krok i tak jest jeden
+				a.changed()
+				return
+			}
 			a.jobLine(j, "   "+s)
 		},
 		Line: func(m *Machine, s string) {
@@ -620,6 +625,9 @@ func (a *App) liveEvents(j *Job, target string, addUnknown bool) Events {
 				q.Note = s
 			}
 			a.mu.Unlock()
+			if j.Kind == "check" && m != nil {
+				s = m.Name + ": " + s
+			}
 			a.jobLine(j, "   ✗ "+s)
 		},
 		Done: func(m *Machine) {
@@ -763,6 +771,51 @@ func (a *App) startCheck(sched, win bool) (*Job, error) {
 	return j, nil
 }
 
+// checkParallel – tyle kontenerów naraz. Większość czasu to start narzędzi Proxmoxa i odpowiedzi serwerów pakietów.
+const checkParallel = 3
+
+// checkPve – kontenery po kilka naraz, a obok nich sam host
+func (a *App) checkPve(j *Job, pve string, cts []VM, ex []string, pbsHost string, add func([]*Machine)) {
+	ids, names := make(chan string, len(cts)), map[string]string{}
+	a.mu.Lock()
+	for _, c := range cts {
+		if slices.Contains(ex, c.ID) || pbsHost != "" && c.Name == pbsHost {
+			continue
+		}
+		ids <- c.ID
+		names[c.ID] = c.Name
+		// od razu w kolejce: stała kolejność i prawdziwe „3 z 13”
+		if k := MachineKey("CT", pve, c.ID); j.item(k) == nil {
+			j.Queue = append(j.Queue, &QItem{Key: k, Kind: "CT", ID: c.ID, Name: c.Name, State: "wait", Steps: []Step{}, Log: []string{}, Count: -1})
+		}
+	}
+	a.mu.Unlock()
+	close(ids)
+	a.changed()
+	var wg sync.WaitGroup
+	for range checkParallel {
+		wg.Go(func() {
+			for id := range ids {
+				ev := a.liveEvents(j, pve, true)
+				fail := ev.Error
+				ev.Error = func(m *Machine, s string) {
+					if m != nil && m.Kind != "CT" { // zerwane połączenie parser zgłasza jako host, a to błąd tego kontenera
+						m.Kind, m.ID, m.Name, m.Key = "CT", id, names[id], MachineKey("CT", pve, id)
+					}
+					fail(m, s)
+				}
+				r, _, _ := a.invoke(pve, "PVE", "run check ct:"+id, ev)
+				add(r)
+			}
+		})
+	}
+	wg.Go(func() {
+		r, _, _ := a.invoke(pve, "PVE", "run check self", a.liveEvents(j, pve, true))
+		add(r)
+	})
+	wg.Wait()
+}
+
 func (a *App) doCheck(j *Job) {
 	cfg := a.cfg
 	var mu sync.Mutex
@@ -793,18 +846,13 @@ func (a *App) doCheck(j *Job) {
 		}
 		add(r)
 	}
-	args := "run check auto"
 	ex := cfg.Excluded()
-	for _, e := range ex {
-		args += " x:" + e
-	}
-	if pbsHost != "" {
-		args += " xn:" + shq(pbsHost)
-	}
-	args += " self"
-	r, c, v := a.invoke(cfg.Pve, "PVE", args, a.liveEvents(j, cfg.Pve, true))
-	add(r)
+	r, c, v := a.invoke(cfg.Pve, "PVE", "list", a.liveEvents(j, cfg.Pve, true))
+	add(r) // puste, chyba że host nie odpowiedział
 	cts, vms = c, v
+	if len(r) == 0 {
+		a.checkPve(j, cfg.Pve, cts, ex, pbsHost, add)
+	}
 	wg.Wait()
 	for _, c := range cts {
 		for _, e := range ex {
