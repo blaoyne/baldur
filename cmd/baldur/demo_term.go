@@ -201,7 +201,7 @@ local-lvm|vgname|pve
 		return out, true
 	case strings.Contains(cmd, "find "):
 		return []string{
-			fmt.Sprintf("%d\t/mnt/dane/filmy/Dune.Part.Two.2024.2160p.mkv", 58<<21),
+			fmt.Sprintf("%d\t/mnt/dane/filmy/Holiday.Film.2024.2160p.mkv", 58<<21),
 			fmt.Sprintf("%d\t/root/backup/homeassistant_2026-12-20.tar", 6291456),
 			fmt.Sprintf("%d\t/var/log/journal/system@0001.journal", 128<<11),
 		}, true

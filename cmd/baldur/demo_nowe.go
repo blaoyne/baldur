@@ -52,9 +52,9 @@ func (d *demo) demo413(ctx context.Context, spec, cmd string, stdin []byte, out 
 	switch {
 	case strings.Contains(cmd, "vlan_filtering"):
 		d.sleep(ctx, 900)
-		say(0, "I|eno1|eth|1|10000|3c:ec:ef:00:00:01|spf6|", "I|eno2|eth|0|-1|3c:ec:ef:00:00:02||", "I|eno3|eth|0|-1|3c:ec:ef:00:00:03||", "I|eno4|eth|1|10000|3c:ec:ef:00:00:04|spf9|", "I|enp4s0|eth|0|-1|3c:ec:ef:00:00:05|vmbr1|", "I|enp8s0|eth|1|1000|3c:ec:ef:00:00:09|vmbr0|",
-			"I|spf6|bridge|1|10000|3c:ec:ef:00:00:01||0", "I|spf9|bridge|1|10000|3c:ec:ef:00:00:04||1", "I|vmbr0|bridge|1|1000|3c:ec:ef:00:00:09||1", "I|vmbr1|bridge|0||3c:ec:ef:00:00:05||0", "A|vmbr0|192.168.50.179/24", "R|vmbr0|192.168.50.100")
-		for i, m := range [][4]string{{"101", "media", "spf9", "10"}, {"102", "docker", "spf9", "10"}, {"107", "proxy", "vmbr0", ""}, {"109", "git", "vmbr0", ""}, {"111", "web", "spf9", "20"}, {"119", "panel", "vmbr0", ""}} {
+		say(0, "I|eno1|eth|1|10000|3c:ec:ef:00:00:01|vmbr6|", "I|eno2|eth|0|-1|3c:ec:ef:00:00:02||", "I|eno3|eth|0|-1|3c:ec:ef:00:00:03||", "I|eno4|eth|1|10000|3c:ec:ef:00:00:04|vmbr9|", "I|enp4s0|eth|0|-1|3c:ec:ef:00:00:05|vmbr1|", "I|enp8s0|eth|1|1000|3c:ec:ef:00:00:09|vmbr0|",
+			"I|vmbr6|bridge|1|10000|3c:ec:ef:00:00:01||0", "I|vmbr9|bridge|1|10000|3c:ec:ef:00:00:04||1", "I|vmbr0|bridge|1|1000|3c:ec:ef:00:00:09||1", "I|vmbr1|bridge|0||3c:ec:ef:00:00:05||0", "A|vmbr0|192.168.50.179/24", "R|vmbr0|192.168.50.100")
+		for i, m := range [][4]string{{"101", "media", "vmbr9", "10"}, {"102", "docker", "vmbr9", "10"}, {"107", "proxy", "vmbr0", ""}, {"109", "git", "vmbr0", ""}, {"111", "web", "vmbr9", "20"}, {"119", "panel", "vmbr0", ""}} {
 			t, ip := "", fmt.Sprintf("192.168.50.%d/24", 151+i)
 			if m[3] != "" {
 				t, ip = ",tag="+m[3], fmt.Sprintf("10.10.%s.%d/24", m[3], 21+i)
@@ -65,10 +65,10 @@ func (d *demo) demo413(ctx context.Context, spec, cmd string, stdin []byte, out 
 			}
 			say(0, "M|lxc|"+m[0]+"|"+run+"|"+m[1], fmt.Sprintf("C|net0|name=eth0,bridge=%s,hwaddr=BC:24:11:00:00:%02d,ip=%s%s", m[2], i+10, ip, t))
 			if m[0] == "101" {
-				say(0, "C|net1|name=eth1,bridge=spf6,hwaddr=BC:24:11:00:00:20,ip=dhcp", "L|eth1|192.168.60.52/24")
+				say(0, "C|net1|name=eth1,bridge=vmbr6,hwaddr=BC:24:11:00:00:20,ip=dhcp", "L|eth1|192.168.60.52/24")
 			}
 		}
-		say(0, "M|qemu|1001|1|homeassistant", "C|net0|virtio=BC:24:11:00:00:30,bridge=spf9,tag=20", `J|[{"hardware-address":"bc:24:11:00:00:30","ip-addresses":[{"ip-address":"10.10.20.30","prefix":24}]}]`, "@end")
+		say(0, "M|qemu|1001|1|homeassistant", "C|net0|virtio=BC:24:11:00:00:30,bridge=vmbr9,tag=20", `J|[{"hardware-address":"bc:24:11:00:00:30","ip-addresses":[{"ip-address":"10.10.20.30","prefix":24}]}]`, "@end")
 		return 0, true
 	case strings.Contains(cmd, "@nosmart"):
 		d.sleep(ctx, 500)

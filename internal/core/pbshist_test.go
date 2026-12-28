@@ -28,7 +28,7 @@ func TestParsePbsHist(t *testing.T) {
 }
 
 func TestNetHints(t *testing.T) {
-	l := netHints([]string{"name=eth0,bridge=vmbr3,gw=10.10.10.1,ip=10.10.10.20/24,tag=10,type=veth", "bridge=spf9,gw=10.10.10.1,ip=10.10.10.22/24,tag=10", "bridge=vmbr0,gw=10.0.2.100,ip=10.0.2.160/24",
+	l := netHints([]string{"name=eth0,bridge=vmbr3,gw=10.10.10.1,ip=10.10.10.20/24,tag=10,type=veth", "bridge=vmbr9,gw=10.10.10.1,ip=10.10.10.22/24,tag=10", "bridge=vmbr0,gw=10.0.2.100,ip=10.0.2.160/24",
 		"bridge=vmbr1,ip=dhcp,tag=30", "bridge=vmbr0,ip=10.0.2.254/24", "bridge=x,tag=20,ip=10.0.20.254/24,gw=10.0.20.1"}, map[string]bool{"10.10.10.23": true})
 	if len(l) != 3 {
 		t.Fatalf("sieci: %d", len(l))

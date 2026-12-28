@@ -158,6 +158,8 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 		return map[string]string{"upid": u}, err
 	case "backupSeen":
 		return nil, a.WatchSeen(arg.Key)
+	case "backupNames":
+		return a.BackupNames()
 	case "backupStop":
 		return nil, a.BackupStop(arg.UPID)
 	case "backupLive":

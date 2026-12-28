@@ -3168,6 +3168,7 @@ document.addEventListener('click', e => {
         .catch(e => toast(e.message || String(e))).finally(() => { U.bkRmBusy = false; render(); setTimeout(() => { if (U.view === 'kopie') bkLoad(true); else if (U.guest && +U.guest.id === m.id) guestLoad(['backups'], true); }, 1500); }); break; }
     case 'bkStop': { const u = tlOf(el.dataset.v); if (u && u.src === 'up') { u.abort(); break; } } U.modal = { type: 'bkstop', k: el.dataset.v, pbs: /^(pbs|va)$/.test((tlOf(el.dataset.v) || {}).src) }; render(); break;
     case 'bkStopOk': { const l = tlOf(U.modal.k), pbs = U.modal.pbs; U.modal = null; if (l && (l.j || !l.done)) { l.stop = true; render(); rawCall(l.src === 'va' ? 'verifyAllStop' : pbs ? 'pbsStop' : 'backupStop', { upid: l.upid }).then(() => toast(pbs ? 'Zadanie przerwane' : 'Kopia przerwana', true)).catch(e => { l.stop = false; toast(e.message || String(e)); render(); }); } else render(); break; }
+    case 'bkNames': { const b = U.bk; b.names = true; render(); rawCall('backupNames', {}).then(() => toast('Następne kopie będą miały nazwę maszyny ✓', true)).catch(e => toast(e.message || String(e))).finally(() => { b.names = false; bkLoad(true); render(); }); break; }
     case 'bkNew': bkOpen(''); break;
     case 'bkDel': U.modal = { type: 'bkdel' }; render(); break;
     case 'bkDelOk': { const e = U.bkEd; U.modal = null; if (!e) break; e.busy = true; render(); rawCall('backupDelete', { key: e.id }).then(() => { U.bkEd = null; toast('Zadanie usunięte ✓', true); bkLoad(true); }).catch(x => { e.busy = false; e.err = x.message || String(x); render(); }); break; }
@@ -3855,7 +3856,7 @@ function viewNowy() {
     <div class="setgrid">
     <section class="card col"><div class="lab">Kontener</div><div class="form">
       ${num('id', 'Numer (VMID)', '', 100, 999999999)}
-      ${txt('hostname', 'Nazwa (hostname)', 'np. falun', 'małe litery, cyfry, myślniki')}
+      ${txt('hostname', 'Nazwa (hostname)', 'np. media', 'małe litery, cyfry, myślniki')}
       ${sel('template', 'Szablon', info.templates.map(t => [t.volid, t.volid.replace(/^.*vztmpl\//, '').replace(/\.tar\.\w+$/, '')]), info.templates.length ? 'pobrane w Proxmoxie' : 'brak pobranych szablonów')}
       ${txt('tags', 'Tagi', 'np. prod web', 'rozdzielone spacją')}
     </div></section>
@@ -4124,6 +4125,7 @@ function viewKopie() {
       <div class="card tile"><div class="ti">${I('archive')}</div><div><div class="lab"><span>Miejsce na</span> <span data-nt>${esc(sto ? sto.storage : '?')}</span></div><div class="v" data-nt>${sto && +sto.total ? `${Math.round(sto.used / sto.total * 100)}% <small>${((a, b) => a.split(' ')[1] === b.split(' ')[1] ? a.split(' ')[0] + ' / ' + b : a + ' / ' + b)(tb(sto.used), tb(sto.total))}</small>` : '–'}</div></div></div>
     </section>
     <section class="card col"><div class="row"><div class="lab">Harmonogram</div>${isView() ? '' : '<span data-hint="here">Te same zadania co w Proxmoxie: Centrum danych → Kopia zapasowa.</span>'}<div class="grow"></div><button class="btn sm" data-act="bkNew" ${b.busy ? 'disabled' : ''}>${I('plus', 's')}Nowe zadanie…</button></div>
+      ${(n => n && !isView() ? `<div class="banner info"><span>Kopie z niektórych zadań nie mają nazwy maszyny.</span><span data-hint="here">Baldur dopisze do tych zadań szablon notatki z nazwą i numerem maszyny, taki sam, jaki można ustawić w Proxmoxie. Dotyczy następnych kopii.</span><div class="grow"></div><button class="btn sm go" data-act="bkNames" ${b.names ? 'disabled' : ''}>${b.names ? spin : I('check', 's')}Dodaj nazwy (${n})</button></div>` : '')(jobs.filter(j => !j['notes-template']).length)}
       ${jobs.length ? `<div class="lgrid bkjobs">${jobs.map(jobRow).join('')}</div>` : '<div class="mut" style="font-size:13px">W Proxmoxie nie ma jeszcze żadnego zadania kopii.</div>'}</section>
     <div class="grid2 bkgrid"><section class="card col"><div class="row"><div class="lab">Maszyny</div><div class="grow"></div>${verBtn(ms, cp)}</div>
       <table class="tbl phc"><thead><tr><th style="width:80px"></th><th>Maszyna</th><th>Ostatnia kopia</th><th>Rozmiar</th><th>Kopii</th><th>Zadanie</th><th></th></tr></thead><tbody>${ms.map(mrow).join('')}</tbody></table></section>

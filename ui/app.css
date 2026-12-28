@@ -1101,7 +1101,7 @@ body:has(.jobdock:not(.full)) .main{padding-bottom:calc(var(--bn,62px) + var(--d
 tr.ropen .kind:not([class*="k-"]){background:color-mix(in srgb,var(--tx) 12%,transparent)}
 /* róg okna iPada (uchwyt zmiany rozmiaru) nachodził na ostatni przycisk zwiniętego okienka */
 @media (pointer:coarse) and (min-width:721px){.jobdock.min .dockhead{padding-right:36px}}
-.mrow{grid-template-columns:76px max-content minmax(40px,1fr)}
+.mrow{grid-template-columns:60px max-content minmax(20px,1fr)}:lang(en) .mrow{grid-template-columns:74px max-content minmax(20px,1fr)}
 :root[data-mw] .top>.pwr:has(>.btn:only-child) .btn{flex:0 0 auto}
 @media (min-width:721px){.dockhead>.grow{flex:1 1 0!important}}
 .quay.nar2 .hname{font-size:12.5px;letter-spacing:-.02em;padding:0}.quay.nar2 .hlab{font-size:10.5px;letter-spacing:-.02em;padding-inline:1px}

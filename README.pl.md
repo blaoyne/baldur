@@ -9,6 +9,24 @@ i inne maszyny z Debianem albo Ubuntu. Baldur łączy się po SSH i nie instaluj
 
 ![Pulpit](docs/img/dashboard.png)
 
+| Układ Nabrzeże | Monitoring |
+|---|---|
+| ![Układ Nabrzeże](docs/img/quayside.png) | ![Monitoring](docs/img/monitoring.png) |
+
+| Karta maszyny z kontenerami Dockera | Sieć hosta: mosty, VLAN-y, maszyny |
+|---|---|
+| ![Karta maszyny z kontenerami Dockera](docs/img/machine.png) | ![Sieć hosta: mosty, VLAN-y, maszyny](docs/img/network.png) |
+
+| Kopie z przebiegiem na żywo | Przepisy na kontenery |
+|---|---|
+| ![Kopie z przebiegiem na żywo](docs/img/backups.png) | ![Przepisy na kontenery](docs/img/new-container.png) |
+
+| Mapa dysku | Aktualizacja na żywo |
+|---|---|
+| ![Mapa dysku](docs/img/disk.png) | ![Aktualizacja na żywo](docs/img/update.png) |
+
+<p align="center"><img src="docs/img/phone.png" width="760" alt="Baldur na telefonie"></p>
+
 ## Co robi
 
 - **Aktualizacje:** sprawdzenie, plan na sucho, snapshot przed każdym kontenerem, przebieg na żywo, wybrane pakiety, historia
@@ -18,7 +36,7 @@ i inne maszyny z Debianem albo Ubuntu. Baldur łączy się po SSH i nie instaluj
 - **Podgląd:** zużycie na żywo, historia z API Proxmoxa, migawki, backupy, opcje kontenerów i hosta
 - **Narzędzia:** sprzątanie, odzyskiwanie miejsca, naprawa apt, dziennik, Oh My Zsh, terminal, mapa dysku, testy prędkości, kreator kontenera
 - **Okno serwisowe:** samodzielne aktualizacje wybranych kontenerów i hostów, z raportem
-- **Co gdzie działa:** kontenery Dockera i usługi każdej maszyny, z portami i adresami
+- **Co gdzie działa:** kontenery Dockera i usługi każdej maszyny, z portami i adresami; uruchamianie, restart i zatrzymywanie kontenerów
 - **Obrazy Dockera:** wykrywa nowsze obrazy i na polecenie aktualizuje usługi z plikiem compose, z migawką przed zmianą
 - **Dyski i pliki:** stan S.M.A.R.T. maszyn fizycznych, wgrywanie plików przeciągnięciem na maszynę
 - **Powiadomienia:** Home Assistant, ntfy, Pushover

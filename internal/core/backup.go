@@ -22,7 +22,7 @@ import (
 
 // pola, które idą do przeglądarki (zadania mają też np. adresy e-mail powiadomień – te zostają na serwerze)
 var (
-	bkJobKeys  = []string{"id", "enabled", "schedule", "next-run", "storage", "all", "vmid", "exclude", "pool", "prune-backups", "mode", "compress", "comment"}
+	bkJobKeys  = []string{"id", "enabled", "schedule", "next-run", "storage", "all", "vmid", "exclude", "pool", "prune-backups", "mode", "compress", "comment", "notes-template"}
 	bkTaskKeys = []string{"type", "id", "status", "starttime", "endtime", "upid"} // upid tylko dla administratora – zawiera nazwę użytkownika
 	bkStoKeys  = []string{"storage", "type", "active", "used", "total"}
 	bkResKeys  = []string{"vmid", "name", "type", "status", "template"}
@@ -342,12 +342,44 @@ func (a *App) pveCall(ctx context.Context, method, path string, f url.Values) (j
 	return nil, err
 }
 
+// bkNote – opis każdej kopii: nazwa i numer maszyny. Bez niego kopie w Proxmoxie i na serwerze kopii są bezimienne
+const bkNote = "{{guestname}} {{vmid}}"
+
+// BackupNames – dopisuje nazwę maszyny do kopii ze wszystkich zadań, które jej nie mają; zwraca liczbę poprawionych zadań
+func (a *App) BackupNames() (int, error) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(a.ctx), 60*time.Second)
+	defer cancel()
+	c := a.api()
+	if c == nil {
+		return 0, errors.New("brak API Proxmoxa – wpisz adres i token w Ustawieniach")
+	}
+	raw, err := c.Get(ctx, "/cluster/backup")
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, j := range pickList(raw, []string{"id", "notes-template"}) {
+		id, _ := j["id"].(string)
+		if t, _ := j["notes-template"].(string); t != "" || !reJobID.MatchString(id) {
+			continue
+		}
+		if _, err := a.pveCall(ctx, http.MethodPut, "/cluster/backup/"+url.PathEscape(id), url.Values{"notes-template": {bkNote}}); err != nil {
+			log.Printf("backup job %s: notes failed: %v", id, err)
+			return n, err
+		}
+		log.Printf("backup job %s: guest name added to notes", id)
+		n++
+	}
+	return n, nil
+}
+
 // BackupCreate – nowe zadanie kopii w Proxmoxie (numer nadaje Proxmox)
 func (a *App) BackupCreate(j BackupJob) error {
 	f, err := backupFields(j, true)
 	if err != nil {
 		return err
 	}
+	f.Set("notes-template", bkNote)
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(a.ctx), 40*time.Second)
 	defer cancel()
 	if _, err = a.pveCall(ctx, http.MethodPost, "/cluster/backup", f); err != nil {
@@ -439,6 +471,9 @@ func (a *App) BackupRun(id string) (upid, note string, err error) {
 				form.Set(k, strings.Join(p, ","))
 			}
 		}
+	}
+	if form.Get("notes-template") == "" {
+		form.Set("notes-template", bkNote)
 	}
 	if form.Get("all") == "0" {
 		form.Del("all")

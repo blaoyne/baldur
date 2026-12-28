@@ -1,6 +1,7 @@
 # Dziennik zmian
 
-## 4.12.4 · 28.12.2026
+## 4.12.5 · 28.12.2026
+- Poprawka: kopie z zadań utworzonych w Baldurze nie miały nazwy maszyny. Nowe zadania ją zapisują, a do istniejących dopisuje ją przycisk „Dodaj nazwy” na ekranie Kopie.
 - Docker: kontener można uruchomić, zrestartować i zatrzymać z karty maszyny. Baldur sprawdza, czy naprawdę wstał, a gdy nie, pokazuje ostatnią linię jego logu.
 - iPad: strona nie zjeżdża już pod menu, a domki na Nabrzeżu nie są ucięte z boku.
 - Nabrzeże: wszystkie domki stoją w jednym rzędzie, dopóki się mieszczą. Następny rząd powstaje dopiero na węższym ekranie albo przy wielu maszynach, i wtedy rzędy są równo wypełnione. Dom hosta jest mniejszy.

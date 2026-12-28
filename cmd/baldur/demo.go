@@ -227,11 +227,11 @@ func (d *demo) Run(ctx context.Context, spec, cmd string, stdin []byte, out func
 		for _, l := range []string{
 			`@j nextid "120"`,
 			`@j rstore [{"storage":"local-lvm","type":"lvmthin","avail":1029654839296,"total":1497295290368,"active":1},{"storage":"pve-store","type":"dir","avail":812345678900,"total":2000000000000,"active":1}]`,
-			`@j bridges [{"iface":"spf9","type":"bridge","comments":"spf9-eth9 speedtest docker\n"},{"iface":"vmbr0","type":"bridge","cidr":"192.168.50.179/24","gateway":"192.168.50.100","comments":"eth5 pve console\n"},{"iface":"vmbr1","type":"bridge","comments":"eth1\n"}]`,
+			`@j bridges [{"iface":"vmbr9","type":"bridge","comments":"servers, 10 Gb\n"},{"iface":"vmbr0","type":"bridge","cidr":"192.168.50.179/24","gateway":"192.168.50.100","comments":"home network\n"},{"iface":"vmbr1","type":"bridge","comments":"eth1\n"}]`,
 			`@j jobs [{"id":"backup-a1","schedule":"tue *-*-1..7,15..21 07:05","vmid":"101,102,109","storage":"pbs","enabled":1},{"id":"backup-c3","schedule":"1:01","vmid":"111,107,112,119","storage":"pbs","enabled":1}]`,
 			`@j res [{"name":"media"},{"name":"docker"},{"name":"panel"}]`,
 			`@j tmpl [{"volid":"local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst","size":126000000},{"volid":"local:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst","size":131000000},{"volid":"local:vztmpl/ubuntu-24.04-standard_24.04-2_amd64.tar.zst","size":141000000}]`,
-			"@net name=eth0,bridge=vmbr0,gw=192.168.50.100,ip=192.168.50.161/24,type=veth", "@net name=eth0,bridge=spf9,gw=10.10.10.1,ip=10.10.10.21/24,tag=10,type=veth", "@net name=eth0,bridge=spf9,gw=10.10.10.1,ip=10.10.10.24/24,tag=10,type=veth",
+			"@net name=eth0,bridge=vmbr0,gw=192.168.50.100,ip=192.168.50.161/24,type=veth", "@net name=eth0,bridge=vmbr9,gw=10.10.10.1,ip=10.10.10.21/24,tag=10,type=veth", "@net name=eth0,bridge=vmbr9,gw=10.10.10.1,ip=10.10.10.24/24,tag=10,type=veth",
 			"@ip 192.168.50.161", "@ip 192.168.50.162", "@ip 192.168.50.165", "@ip 192.168.50.170",
 		} {
 			out(l)
@@ -942,7 +942,7 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 					id, _ := strconv.Atoi(parts[3])
 					pt["disk"] = float64(id-98)*6e9 + float64(id%5-1)*x*2.4e8
 				}
-				pt["mem"], pt["maxmem"], pt["diskread"], pt["diskwrite"] = 0.4e9+0.5e9*w, 2147483648.0, 3000*w, 40000+60000*w
+				pt["mem"], pt["maxmem"], pt["diskread"], pt["diskwrite"] = 0.4e9+0.5e9*w, 2147483648.0, 3000+3000*math.Abs(w), 40000+60000*math.Abs(w)
 			}
 			out = append(out, pt)
 		}
@@ -959,7 +959,7 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 			_ = i
 			l = append(l, map[string]any{"iface": n, "type": "eth", "active": 1})
 		}
-		for i, b := range [][4]string{{"spf6", "eno1", "", "spf6-eth6"}, {"spf9", "eno4", "", "spf9-eth9 speedtest docker"}, {"vmbr0", "enp8s0", "192.168.50.179/24", "eth5 pve console"}, {"vmbr1", "enp4s0", "", "eth1"}} {
+		for i, b := range [][4]string{{"vmbr6", "eno1", "", "camera network"}, {"vmbr9", "eno4", "", "servers, 10 Gb"}, {"vmbr0", "enp8s0", "192.168.50.179/24", "home network"}, {"vmbr1", "enp4s0", "", "eth1"}} {
 			m := map[string]any{"iface": b[0], "type": "bridge", "active": 1, "autostart": 1, "bridge_ports": b[1], "comments": b[3] + "\n"}
 			if b[2] != "" {
 				m["cidr"], m["gateway"] = b[2], "192.168.50.100"
@@ -973,9 +973,9 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 	case p == "/cluster/backup" || strings.HasPrefix(p, "/cluster/backup/") && len(parts) == 3:
 		if d.jobs == nil {
 			d.jobs = []map[string]any{
-				{"id": "backup-c3", "enabled": 1, "schedule": "1:01", "storage": "pbs", "vmid": "101,102,107,111", "mode": "snapshot", "compress": "zstd", "prune-backups": "keep-daily=7,keep-last=14,keep-weekly=1", "mailto": "admin@example.com"},
+				{"id": "backup-c3", "enabled": 1, "schedule": "1:01", "storage": "pbs", "vmid": "101,102,107,111", "mode": "snapshot", "compress": "zstd", "prune-backups": "keep-daily=7,keep-last=14,keep-weekly=1", "mailto": "admin@example.com", "notes-template": "{{guestname}}"},
 				{"id": "backup-a1", "enabled": 1, "schedule": "sun 03:30", "storage": "pbs", "all": 1, "exclude": "109", "mode": "snapshot", "compress": "zstd", "prune-backups": "keep-weekly=4,keep-monthly=6"},
-				{"id": "backup-b2", "enabled": 0, "schedule": "Tue *-*-1..7,15..21 07:05:00", "storage": "pbs", "vmid": "1001", "mode": "stop", "prune-backups": "keep-monthly=12", "comment": "haos co miesiąc"},
+				{"id": "backup-b2", "enabled": 0, "schedule": "Tue *-*-1..7,15..21 07:05:00", "storage": "pbs", "vmid": "1001", "mode": "stop", "prune-backups": "keep-monthly=12", "comment": "monthly"},
 			}
 		}
 		if method == "POST" && len(parts) == 2 {

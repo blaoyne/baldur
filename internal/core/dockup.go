@@ -292,7 +292,7 @@ func (a *App) dockOne(j *Job, q *QItem, t *dockTodo, safe bool) error {
 			q.Steps = append(q.Steps[:len(q.Steps)-1:len(q.Steps)-1], Step{Text: "Kopia zapasowa zamiast migawki", State: "run"})
 			a.mu.Unlock()
 			a.jobLine(j, t.m.Name+": Kopia zapasowa zamiast migawki")
-			if err := run("vzdump "+t.m.ID+" --storage "+quote(sto)+" --mode snapshot --notes-template 'Baldur: przed aktualizacją' </dev/null 2>&1", nil, 6*time.Hour); err != nil {
+			if err := run("vzdump "+t.m.ID+" --storage "+quote(sto)+" --mode snapshot --notes-template '{{guestname}} {{vmid}}, przed aktualizacją' </dev/null 2>&1", nil, 6*time.Hour); err != nil {
 				return errors.New("ani migawka, ani kopia się nie udała – nic nie zostało zmienione")
 			}
 		}

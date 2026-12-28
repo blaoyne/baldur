@@ -49,7 +49,7 @@ func TestBackupCreateDeleteStop(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := calls[len(calls)-1]
-	for _, want := range []string{"POST /cluster/backup ", "vmid=101%2C102", "enabled=1", "mode=snapshot", "prune-backups=keep-daily%3D7", "storage=pbs"} {
+	for _, want := range []string{"POST /cluster/backup ", "vmid=101%2C102", "enabled=1", "mode=snapshot", "prune-backups=keep-daily%3D7", "storage=pbs", "notes-template=%7B%7Bguestname%7D%7D+%7B%7Bvmid%7D%7D"} {
 		if !strings.Contains(c, want) {
 			t.Fatalf("brak %q w %q", want, c)
 		}
@@ -437,5 +437,21 @@ func TestWatchSeen(t *testing.T) {
 	}
 	if v["list"].([]Problem)[0].Key != "" {
 		t.Fatal("podgląd dostał klucz")
+	}
+}
+
+func TestBackupNames(t *testing.T) {
+	a, _ := newTestApp(t)
+	var puts []string
+	FakeAPI = func(method, path string, form url.Values) (json.RawMessage, error) {
+		if method == "PUT" {
+			puts = append(puts, path+" "+form.Get("notes-template"))
+		}
+		return json.RawMessage(`[{"id":"backup-a1"},{"id":"backup-b2","notes-template":"moje"},{"id":"backup-c3","notes-template":""}]`), nil
+	}
+	defer func() { FakeAPI = nil }()
+	n, err := a.BackupNames()
+	if err != nil || n != 2 || len(puts) != 2 || puts[0] != "/cluster/backup/backup-a1 {{guestname}} {{vmid}}" || !strings.Contains(puts[1], "backup-c3") {
+		t.Fatalf("%d %v %q", n, err, puts)
 	}
 }

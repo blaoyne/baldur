@@ -93,7 +93,7 @@ func TestBackupAPI(t *testing.T) {
 		t.Fatal(err, put)
 	}
 	// „Uruchom teraz” bierze maszyny i ustawienia z zadania, bez harmonogramu i pól samego zadania
-	if _, _, err := a.BackupRun("backup-a1"); err != nil || post.Encode() != "mailto=ktos%40example.com&mode=snapshot&prune-backups=keep-last%3D3&storage=pbs&vmid=101%2C102" {
+	if _, _, err := a.BackupRun("backup-a1"); err != nil || post.Encode() != "mailto=ktos%40example.com&mode=snapshot&notes-template=%7B%7Bguestname%7D%7D+%7B%7Bvmid%7D%7D&prune-backups=keep-last%3D3&storage=pbs&vmid=101%2C102" {
 		t.Fatal(err, post.Encode())
 	}
 	if _, _, err := a.BackupRun("../x"); err == nil {

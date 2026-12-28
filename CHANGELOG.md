@@ -1,6 +1,7 @@
 # Changelog
 
-## 4.12.4 · 2026-12-28
+## 4.12.5 · 2026-12-28
+- Fix: backups from jobs created in Baldur had no machine name. New jobs now store it, and "Add names" on the Backups screen adds it to existing ones.
 - Docker: containers can be started, restarted and stopped from the machine page. Baldur checks that the container really came up, and shows the last line of its log if it did not.
 - iPad: the page no longer slides under the menu, and the houses on the Quayside are no longer cut off.
 - Quayside: all houses stand in one row as long as they fit. Another row only appears on a narrower screen or with many machines, and then the rows are evenly filled. The host house is smaller.

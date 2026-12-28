@@ -9,9 +9,23 @@ and other Debian or Ubuntu machines. Baldur connects over SSH and installs no ag
 
 ![Dashboard](docs/img/dashboard.png)
 
-| Monitoring | Quayside layout |
+| Quayside layout | Monitoring |
 |---|---|
-| ![Monitoring](docs/img/monitoring.png) | ![Quayside](docs/img/quayside.png) |
+| ![Quayside layout](docs/img/quayside.png) | ![Monitoring](docs/img/monitoring.png) |
+
+| Machine page with Docker containers | Host network: bridges, VLANs, machines |
+|---|---|
+| ![Machine page with Docker containers](docs/img/machine.png) | ![Host network: bridges, VLANs, machines](docs/img/network.png) |
+
+| Backups with live output | Container recipes |
+|---|---|
+| ![Backups with live output](docs/img/backups.png) | ![Container recipes](docs/img/new-container.png) |
+
+| Disk map | Update with live output |
+|---|---|
+| ![Disk map](docs/img/disk.png) | ![Update with live output](docs/img/update.png) |
+
+<p align="center"><img src="docs/img/phone.png" width="760" alt="Baldur on a phone"></p>
 
 ## What it does
 
@@ -22,7 +36,7 @@ and other Debian or Ubuntu machines. Baldur connects over SSH and installs no ag
 - **Monitoring:** live usage, history from the Proxmox API, snapshots, backups, container and host options
 - **Tools:** cleanup, reclaiming disk space, apt repair, journal, Oh My Zsh, web terminal, disk map, speed tests, new container wizard
 - **Service window:** unattended updates of selected containers and hosts, with a report
-- **What runs where:** Docker containers and services of every machine, with ports and addresses
+- **What runs where:** Docker containers and services of every machine, with ports and addresses; start, restart and stop containers
 - **Docker images:** finds newer images and, when you ask, updates compose services with a snapshot taken first
 - **Disks and files:** S.M.A.R.T. health of physical machines, file upload by dropping on a machine
 - **Notifications:** Home Assistant, ntfy, Pushover

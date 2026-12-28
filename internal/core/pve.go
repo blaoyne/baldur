@@ -238,7 +238,7 @@ func (a *App) GuestAction(kind string, id int, act, snap string, start bool) (st
 		}
 		// remove=0: ręczny backup niczego starszego nie usuwa
 		path = n + "/vzdump"
-		form = url.Values{"vmid": {strconv.Itoa(id)}, "storage": {bs}, "mode": {"snapshot"}, "remove": {"0"}, "notes-template": {"{{guestname}}, z Baldura"}}
+		form = url.Values{"vmid": {strconv.Itoa(id)}, "storage": {bs}, "mode": {"snapshot"}, "remove": {"0"}, "notes-template": {bkNote + ", z Baldura"}}
 	case "snapshot", "rollback", "delsnapshot":
 		if !reSnap.MatchString(snap) || snap == "current" {
 			return "", errors.New("nazwa migawki: zaczyna się literą, 2–40 znaków – litery bez polskich znaków, cyfry, - i _")

@@ -869,3 +869,7 @@ Krótka przerwa w działaniu tego kontenera. ¦ This container will be down for 
 Docker odmówił: {0} ¦ Docker refused: {0} ¦ Docker hat abgelehnt: {0} ¦ Docker lo ha rechazado: {0}
 kontener nie wstał (kod {0}): {1} ¦ the container did not come up (code {0}): {1} ¦ der Container ist nicht gestartet (Code {0}): {1} ¦ el contenedor no arrancó (código {0}): {1}
 kontener dalej działa ¦ the container is still running ¦ der Container läuft noch ¦ el contenedor sigue en marcha
+Kopie z niektórych zadań nie mają nazwy maszyny. ¦ Backups from some jobs lack the machine name. ¦ Sicherungen aus einigen Aufträgen haben keinen Maschinennamen. ¦ Las copias de algunas tareas no llevan el nombre de la máquina.
+Baldur dopisze do tych zadań szablon notatki z nazwą i numerem maszyny, taki sam, jaki można ustawić w Proxmoxie. Dotyczy następnych kopii. ¦ Baldur adds a note template with the machine name and number to these jobs, the same one you can set in Proxmox. It applies to future backups. ¦ Baldur ergänzt diese Aufträge um eine Notizvorlage mit Name und Nummer der Maschine, wie man sie auch in Proxmox setzen kann. Gilt für künftige Sicherungen. ¦ Baldur añade a estas tareas una plantilla de nota con el nombre y el número de la máquina, igual que la de Proxmox. Se aplica a las próximas copias.
+Dodaj nazwy ({0}) ¦ Add names ({0}) ¦ Namen ergänzen ({0}) ¦ Añadir nombres ({0})
+Następne kopie będą miały nazwę maszyny ✓ ¦ Future backups will carry the machine name ✓ ¦ Künftige Sicherungen tragen den Maschinennamen ✓ ¦ Las próximas copias llevarán el nombre de la máquina ✓
