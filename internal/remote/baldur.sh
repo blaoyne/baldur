@@ -6,7 +6,7 @@
 #   baldur.sh attach ID [OD_LINII]          – podpięcie do zadania (trwającego albo zakończonego): cały przebieg od danej linii
 #   baldur.sh running CEL                   – czy na tej maszynie trwa zadanie ("@= job ID")
 #   baldur.sh run plan|install CEL…         – wybrane pakiety (PKGS="a b c"): plan na sucho / instalacja
-#   baldur.sh run toolplan|tool CEL…        – narzędzie (TOOL=autoremove|clean|fix|journal|trim): plan na sucho / wykonanie
+#   baldur.sh run toolplan|tool CEL…        – narzędzie (TOOL=autoremove|clean|fix|journal|trim|progs): plan na sucho / wykonanie
 #   baldur.sh work check|upgrade|plan|install|toolplan|tool – sama ta maszyna (też wewnątrz kontenera)
 #   baldur.sh reboot ct:ID                 – restart kontenera
 #   baldur.sh snapclean                    – (PVE) usuwa snapshoty Baldura starsze niż 5 dni i ponad 3 na kontener
@@ -106,11 +106,67 @@ tool_work() {
 	ohmyzsh)
 		omz_work "$phase" "$root" || return $?
 		;;
+	progs)
+		progs_work "$phase" || return $?
+		;;
 	*)
 		echo "@! nieznane narzędzie: $TOOL"
 		return 2
 		;;
 	esac
+	return 0
+}
+
+# progs_work – brakujące programy (PKGS) bez pakietów zalecanych i bez pytań; APT i opt daje tool_work.
+# Gdyby apt chciał przy tym coś usunąć, nic nie robi. Czego nie ma w repozytorium, to tylko zaznacza.
+progs_work() {
+	local phase="$1" p sim rem err n want=()
+	case "$PKGS" in
+	'' | *[!a-z0-9+.:\ -]*)
+		echo "@! zła lista pakietów"
+		return 2
+		;;
+	esac
+	if [ "$phase" = tool ]; then
+		echo "@@ Odświeżanie list pakietów (apt-get update)"
+		"${APT[@]}" update </dev/null 2>&1 | sed -u 's/^/@: /'
+	fi
+	for p in $PKGS; do
+		if [ -n "$(apt-cache policy "$p" 2>/dev/null | sed -nE 's/^ *Candidate: ([^(].*)/\1/p')" ]; then
+			want+=("$p")
+		else
+			echo "@w $p: nie ma w repozytorium tej maszyny"
+		fi
+	done
+	if [ ${#want[@]} = 0 ]; then
+		echo "@= note nic do zainstalowania"
+		return 0
+	fi
+	sim="$(apt-get -s -o Debug::NoLocking=1 --no-install-recommends install "${want[@]}" 2>&1)"
+	printf '%s\n' "$sim" | grep '^Inst ' | sed -E 's/^Inst ([^ ]+) (\[([^]]*)\] )?\(([^ ]+) ?([^[)]*).*/@p \1|\3|\4|\5/'
+	n=$(printf '%s\n' "$sim" | grep -c '^Inst ')
+	echo "@= count $n"
+	rem="$(printf '%s\n' "$sim" | sed -nE 's/^(Remv|Purg) ([^ ]+).*/\2/p' | sort -u | paste -sd' ' -)"
+	if [ -n "$rem" ]; then
+		echo "@! apt usunąłby przy tym: $rem – nic nie zmieniam"
+		return 1
+	fi
+	err="$(printf '%s\n' "$sim" | sed -n 's/^E: /@! E: /p')"
+	if [ -n "$err" ]; then
+		printf '%s\n' "$err" | sed -n 1,3p
+		return 1
+	fi
+	[ "$phase" = tool ] || return 0
+	echo "@@ Instalacja: ${want[*]}"
+	if ! (
+		set -o pipefail
+		"${APT[@]}" "${opt[@]}" --no-install-recommends install "${want[@]}" </dev/null 2>&1 | sed -u 's/^/@: /'
+	); then
+		echo "@! apt-get install nie powiódł się"
+		return 1
+	fi
+	echo "@= upgraded $n"
+	echo "@= note zainstalowane: ${want[*]}"
 	return 0
 }
 
@@ -908,9 +964,9 @@ prepare)
 	u="$(id -un)"
 	if [ "$u" = root ]; then echo "@= prepared root"; echo "@end 0"; exit 0; fi
 	f="$(mktemp)"
-	printf '%s\n' "# Baldur: aktualizacje bez hasła – tylko apt-get" \
+	printf '%s\n' "# Baldur: aktualizacje bez hasła – apt-get i sam odczyt stanu dysków" \
 		"Defaults:$u env_keep += \"DEBIAN_FRONTEND NEEDRESTART_MODE APT_LISTCHANGES_FRONTEND\"" \
-		"$u ALL=(root) NOPASSWD: /usr/bin/apt-get" > "$f"
+		"$u ALL=(root) NOPASSWD: /usr/bin/apt-get, /usr/sbin/smartctl -j -a -n standby /dev/sd[a-z], /usr/sbin/smartctl -j -a -n standby /dev/nvme[0-9]n[0-9]" > "$f"
 	echo "Baldur dopisze regułę sudo (/etc/sudoers.d/baldur):"
 	sed 's/^/    /' "$f"
 	echo "sudo zapyta o hasło użytkownika $u:"

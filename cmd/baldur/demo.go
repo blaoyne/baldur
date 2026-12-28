@@ -32,11 +32,24 @@ type demo struct {
 	tlog  []map[string]any     // ostatnie zadania
 	jobs  []map[string]any     // zadania kopii
 	tvm   map[string][]string  // UPID kopii → maszyny
+	dock  map[string]string    // kontener Dockera → stan po kliknięciu
 	tstop map[string]time.Time // UPID → kiedy przerwano
 	gone  map[string]bool      // usunięte kopie
 }
 
 // vzdumpLog – udawany przebieg kopii: sześć linii na maszynę, jedna co 700 ms
+// backing – czy trwa kopia tej maszyny (zakłada d.mu)
+func (d *demo) backing(id string) bool {
+	for u, ids := range d.tvm {
+		if slices.Contains(ids, id) {
+			if l, run := d.vzdumpLog(u); run && strings.Contains(strings.Join(l, "\n"), "Starting Backup of VM "+id+" ") && !strings.Contains(strings.Join(l, "\n"), "Finished Backup of VM "+id+" ") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func (d *demo) vzdumpLog(u string) (lines []string, running bool) {
 	ids := d.tvm[u]
 	if len(ids) == 0 {
@@ -45,7 +58,8 @@ func (d *demo) vzdumpLog(u string) (lines []string, running bool) {
 	all := []string{"INFO: starting new backup job: vzdump " + strings.Join(ids, " ") + " --storage pbs --mode snapshot"}
 	for _, id := range ids {
 		all = append(all, "INFO: Starting Backup of VM "+id+" (lxc)", "INFO: status = running", "INFO: create storage snapshot 'vzdump'",
-			"INFO: creating Proxmox Backup Server archive 'ct/"+id+"/2026-12-24T20:40:00Z'", "INFO: root.pxar: had to backup 312 MiB of 8.0 GiB (compressed 96 MiB) in 6.1 s",
+			"INFO: creating Proxmox Backup Server archive 'ct/"+id+"/2026-12-24T20:40:00Z'", "INFO:   4% (1.3 GiB of 32.0 GiB) in 3s, read: 444.0 MiB/s, write: 124.0 MiB/s", "INFO:  38% (12.2 GiB of 32.0 GiB) in 9s, read: 78.0 MiB/s, write: 44.4 MiB/s",
+			"INFO: root.pxar: had to backup 312 MiB of 8.0 GiB (compressed 96 MiB) in 6.1 s",
 			"INFO: cleanup temporary 'vzdump' snapshot", "INFO: Finished Backup of VM "+id+" (00:00:04)")
 	}
 	all = append(all, "INFO: Backup job finished successfully", "TASK OK")
@@ -53,13 +67,13 @@ func (d *demo) vzdumpLog(u string) (lines []string, running bool) {
 	if st, ok := d.tstop[u]; ok {
 		el = st.Sub(d.tasks[u])
 	}
-	n := int(el/(700*time.Millisecond)) + 1
+	n := int(el/(2*time.Second)) + 1
 	if n >= len(all) {
 		return all, false
 	}
 	lines = all[:n]
 	if _, ok := d.tstop[u]; ok {
-		return append(lines, "ERROR: Backup of VM "+ids[min(len(ids)-1, max(0, (n-1)/7))]+" failed - interrupted by signal", "INFO: Backup job finished with errors", "TASK ERROR: interrupted by signal"), false
+		return append(lines, "ERROR: Backup of VM "+ids[min(len(ids)-1, max(0, (n-1)/9))]+" failed - interrupted by signal", "INFO: Backup job finished with errors", "TASK ERROR: interrupted by signal"), false
 	}
 	return lines, true
 }
@@ -131,12 +145,15 @@ func (d *demo) sleep(ctx context.Context, ms int) {
 var reArgs = regexp.MustCompile(`bash ~/\.baldur/baldur\.sh (.*)$`)
 var rePkgs = regexp.MustCompile(`PKGS=('[^']*'|\S+)`)
 var reTool = regexp.MustCompile(`TOOL=(\S+)`)
+var reDemoPk = regexp.MustCompile(`PKGS=('[^']*'|\S+)`)
 
 func (d *demo) Run(ctx context.Context, spec, cmd string, stdin []byte, out func(string)) (int, error) {
+	if c, ok := d.demo413(ctx, spec, cmd, stdin, out); ok {
+		return c, nil
+	}
 	if strings.Contains(cmd, "docker ps -q") {
 		if strings.Contains(cmd, "pct exec 101 ") {
-			out("C|/jellyfin|jellyfin/jellyfin:latest|i1|/opt/media")
-			out("C|/sonarr|lscr.io/linuxserver/sonarr:latest|i2|/opt/media")
+			demoImgs(out)
 			out("I|i1|jellyfin/jellyfin@" + demoDigest("a"))
 			out("I|i2|lscr.io/linuxserver/sonarr@" + demoDigest("b"))
 		} else if strings.Contains(cmd, "pct exec 102 ") {
@@ -190,7 +207,7 @@ func (d *demo) Run(ctx context.Context, spec, cmd string, stdin []byte, out func
 		out("@end")
 		return 0, nil
 	}
-	if strings.Contains(cmd, "proxmox-backup-debug") || strings.Contains(cmd, "proxmox-backup-manager") && strings.Contains(cmd, " update ") {
+	if strings.Contains(cmd, "proxmox-backup-debug") || strings.Contains(cmd, "proxmox-backup-manager") && (strings.Contains(cmd, " update ") || strings.Contains(cmd, "task stop")) {
 		demoPBS(cmd, out)
 		return 0, nil
 	}
@@ -214,6 +231,7 @@ func (d *demo) Run(ctx context.Context, spec, cmd string, stdin []byte, out func
 			`@j jobs [{"id":"backup-a1","schedule":"tue *-*-1..7,15..21 07:05","vmid":"101,102,109","storage":"pbs","enabled":1},{"id":"backup-c3","schedule":"1:01","vmid":"111,107,112,119","storage":"pbs","enabled":1}]`,
 			`@j res [{"name":"media"},{"name":"docker"},{"name":"panel"}]`,
 			`@j tmpl [{"volid":"local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst","size":126000000},{"volid":"local:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst","size":131000000},{"volid":"local:vztmpl/ubuntu-24.04-standard_24.04-2_amd64.tar.zst","size":141000000}]`,
+			"@net name=eth0,bridge=vmbr0,gw=192.168.50.100,ip=192.168.50.161/24,type=veth", "@net name=eth0,bridge=spf9,gw=10.10.10.1,ip=10.10.10.21/24,tag=10,type=veth", "@net name=eth0,bridge=spf9,gw=10.10.10.1,ip=10.10.10.24/24,tag=10,type=veth",
 			"@ip 192.168.50.161", "@ip 192.168.50.162", "@ip 192.168.50.165", "@ip 192.168.50.170",
 		} {
 			out(l)
@@ -258,6 +276,61 @@ func (d *demo) Run(ctx context.Context, spec, cmd string, stdin []byte, out func
 			d.sleep(ctx, 500)
 			out(l)
 		}
+		return 0, nil
+	}
+	if m := reDemoDock.FindStringSubmatch(cmd); m != nil {
+		d.sleep(ctx, 2500)
+		d.mu.Lock()
+		if d.dock == nil {
+			d.dock = map[string]string{}
+		}
+		st := map[bool]string{true: "exited", false: "running"}[m[2] == "stop"]
+		d.dock[m[1]] = st
+		d.mu.Unlock()
+		out("@st " + st + " 0")
+		return 0, nil
+	}
+	if strings.Contains(cmd, "docker ps -aq --no-trunc") {
+		d.sleep(ctx, 500)
+		if strings.Contains(cmd, "ip -o -4 addr") {
+			out("N|eno1|192.168.50." + map[bool]string{true: "20", false: "30"}[strings.Contains(spec, "pbs")] + "/24|0")
+			out("G|eno1|192.168.50.1")
+		}
+		for _, l := range demoApps(spec, cmd) {
+			if f := strings.Split(l, "|"); f[0] == "C" && len(f) > 8 {
+				d.mu.Lock()
+				if st := d.dock[strings.TrimPrefix(f[2], "/")]; st != "" {
+					f[3], f[4], f[5], f[6], f[7] = st, "0", time.Now().UTC().Format(time.RFC3339Nano), time.Now().UTC().Format(time.RFC3339Nano), ""
+					l = strings.Join(f, "|")
+				}
+				d.mu.Unlock()
+			}
+			out(l)
+		}
+		return 0, nil
+	}
+	if strings.Contains(cmd, "@noapt") {
+		key := "self:" + spec
+		if m := regexp.MustCompile(`pct exec (\d+)`).FindStringSubmatch(cmd); m != nil {
+			key = "ct:" + m[1]
+			out("@virt lxc")
+		} else {
+			out("@virt none")
+		}
+		for _, p := range []string{"curl", "jq", "tmux", "lsof", "ethtool"} {
+			out("@have " + p)
+		}
+		out("@none s-tui")
+		d.mu.Lock()
+		if h := d.hosts[key]; h != nil {
+			for k := range h.done {
+				if p, ok := strings.CutPrefix(k, "prog:"); ok {
+					out("@have " + p)
+				}
+			}
+		}
+		d.mu.Unlock()
+		out("@end")
 		return 0, nil
 	}
 	if l, ok := demoDisk(cmd); ok {
@@ -367,7 +440,7 @@ func (d *demo) Run(ctx context.Context, spec, cmd string, stdin []byte, out func
 				if tm := reTool.FindStringSubmatch(cmd); tm != nil {
 					tool = tm[1]
 				}
-				d.tool(ctx, t, h, mode, tool, out)
+				d.tool(ctx, t, h, mode, tool, strings.Trim(strings.TrimPrefix(reDemoPk.FindString(cmd), "PKGS="), "'"), out)
 				out("@done")
 				continue
 			}
@@ -647,7 +720,7 @@ func (d *demo) pick(ctx context.Context, t string, h *demoHost, mode string, wan
 }
 
 // tool – narzędzia serwisowe w pokazie (stare jądra na PVE/PBS i w części kontenerów)
-func (d *demo) tool(ctx context.Context, t string, h *demoHost, mode, tool string, out func(string)) {
+func (d *demo) tool(ctx context.Context, t string, h *demoHost, mode, tool, progs string, out func(string)) {
 	out("@= hostname " + h.name)
 	out("@= os " + h.os)
 	d.mu.Lock()
@@ -658,6 +731,23 @@ func (d *demo) tool(ctx context.Context, t string, h *demoHost, mode, tool strin
 	d.mu.Unlock()
 	d.sleep(ctx, 400)
 	switch tool {
+	case "progs":
+		want := strings.Fields(progs)
+		out("@@ Odświeżanie list pakietów (apt-get update)")
+		out("@: Hit:1 http://deb.debian.org/debian trixie InRelease")
+		d.sleep(ctx, 500)
+		out("@@ Instalacja: " + strings.Join(want, " "))
+		for _, p := range want {
+			d.sleep(ctx, 400)
+			out("@: Unpacking " + p + " ...")
+			out("@: Setting up " + p + " ...")
+			d.mu.Lock()
+			h.done["prog:"+p] = true
+			d.mu.Unlock()
+		}
+		out(fmt.Sprintf("@= upgraded %d", len(want)))
+		out("@= note zainstalowane: " + strings.Join(want, ", "))
+		return
 	case "trim":
 		n := int64(len(h.name)*len(h.name)) * 1_100_000_000
 		if t == "ct:101" {
@@ -757,6 +847,12 @@ func (d *demo) resources() string {
 	d.mu.Lock()
 	d.monN++
 	n := float64(d.monN)
+	lock := map[string]bool{}
+	for _, ids := range d.tvm {
+		for _, id := range ids {
+			lock[id] = d.backing(id)
+		}
+	}
 	d.mu.Unlock()
 	t := float64(time.Now().Unix())
 	wave := func(seed, base, amp float64) float64 { return base + amp*(0.5+0.5*math.Sin(t/37+seed)) }
@@ -780,7 +876,7 @@ func (d *demo) resources() string {
 			continue
 		}
 		items = append(items, fmt.Sprintf(`{"vmid":%s,"name":"%s","type":"lxc","node":"pve1","status":"running"%s,"cpu":%.4f,"maxcpu":%.0f,"mem":%.0f,"maxmem":%.0f,"disk":%.0f,"maxdisk":%.0f,"netin":%.0f,"netout":%.0f,"diskread":%.0f,"diskwrite":%.0f,"uptime":%d}`,
-			c.id, c.name, map[bool]string{true: `,"lock":"backup"`}[c.id == "102"]+map[string]string{"101": `,"tags":"docker;media;prod;torrent;vlan10"`, "102": `,"tags":"docker;test"`, "107": `,"tags":"nginx;proxy"`}[c.id], wave(f, 0.005*f, 0.04*f), z[0], wave(f*2, z[1]*1073741824*0.3, z[1]*1073741824*0.2), z[1]*1073741824, z[2]*1073741824*(0.15+0.05*f), z[2]*1073741824,
+			c.id, c.name, map[bool]string{true: `,"lock":"backup"`}[lock[c.id]]+fmt.Sprintf(`,"tags":%q`, demoTags("lxc:"+c.id, map[string]string{"107": "nginx;proxy"}[c.id])), wave(f, 0.005*f, 0.04*f), z[0], wave(f*2, z[1]*1073741824*0.3, z[1]*1073741824*0.2), z[1]*1073741824, z[2]*1073741824*(0.15+0.05*f), z[2]*1073741824,
 			n*f*180000, n*f*60000, n*f*20000, n*f*90000, 86400*int(f)))
 	}
 	items = append(items, `{"type":"storage","storage":"pbs","plugintype":"pbs","node":"pve1","status":"available","disk":780000000000,"maxdisk":1000000000000}`)
@@ -932,7 +1028,7 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 	case strings.HasSuffix(p, "/config") && len(parts) == 5 && method == "GET":
 		cfg := `{"arch":"amd64","cores":2,"features":"nesting=1","hostname":"docker","memory":4096,"swap":512,"net0":"name=eth0,bridge=vmbr0,gw=192.168.50.1,hwaddr=BC:24:11:AA:BB:CC,ip=192.168.50.52/24,type=veth","onboot":1,"rootfs":"local-lvm:vm-102-disk-0,size=32G","startup":"order=2","tags":"prod","description":"Usługi domowe\n\nkopia co noc\n","unprivileged":1}`
 		if parts[3] == "101" { // jedna maszyna z dwiema kartami i dwiema bramami
-			cfg = strings.Replace(cfg, `"onboot":1`, `"net1":"name=eth1,bridge=vmbr1,gw=192.168.60.1,hwaddr=BC:24:11:AA:BB:CD,ip=192.168.60.52/24,type=veth","onboot":1`, 1)
+			cfg = strings.Replace(cfg, `"onboot":1`, `"net1":"name=eth1,bridge=vmbr1,tag=10,gw=192.168.60.1,hwaddr=BC:24:11:AA:BB:CD,ip=192.168.60.52/24,type=veth","onboot":1`, 1)
 		}
 		return json.RawMessage(cfg), nil
 	case strings.HasSuffix(p, "/dns"):
@@ -942,7 +1038,14 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 	case strings.HasSuffix(p, "/config") && len(parts) == 3 && method == "GET":
 		return js(map[string]string{"description": "Główny host domowy", "digest": "x"})
 	case strings.HasSuffix(p, "/status/current"):
-		return js(map[string]any{"status": "running"})
+		st := map[string]any{"status": "running", "uptime": 86400, "tags": demoTags(map[string]string{"qemu": "qemu:", "lxc": "lxc:"}[parts[2]]+parts[3], "")}
+		if parts[3] == "112" {
+			st = map[string]any{"status": "stopped"}
+		}
+		if d.backing(parts[3]) {
+			st["lock"] = "backup"
+		}
+		return js(st)
 	case strings.HasSuffix(p, "/storage") && method == "GET":
 		return js([]map[string]any{{"storage": "local", "type": "dir", "active": 1, "used": 32e9, "total": 269e9}, {"storage": "local-lvm", "type": "lvmthin", "active": 1, "used": 434e9, "total": 1509e9}, {"storage": "pbs", "type": "pbs", "active": 1, "used": 3013e9, "total": 6000e9}})
 	case strings.HasSuffix(p, "/feature") && method == "GET":
@@ -968,6 +1071,9 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 			ids = []string{"101", "102", "107", "109", "111", "112", "1001"}
 		}
 		for n, id := range ids {
+			if d.backing(id) { // kopia, która właśnie powstaje, nie ma jeszcze rozmiaru
+				out = append(out, map[string]any{"volid": demoBk(id, now-10), "vmid": id, "ctime": now - 10})
+			}
 			for i := 0; i < 6; i++ {
 				age := int64(86400*i + 3600*3)
 				if id == "112" && len(ids) > 1 {

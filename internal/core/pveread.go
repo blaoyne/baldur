@@ -74,3 +74,37 @@ func (a *App) pveRead(parts []pvePart) ([]string, error) {
 	_, err := a.run.Run(ctx, a.cfg.Pve, pveshCmd(ssh), nil, func(l string) { lines = append(lines, l) })
 	return lines, err
 }
+
+// nodeNetFull – Proxmox nie pokazuje mostów tokenowi bez uprawnienia SDN.Audit. Host bez żadnego mostu prawie się nie
+// zdarza, więc wtedy pytamy jeszcze raz przez SSH; wynik starcza na 10 minut.
+func (a *App) nodeNetFull(got any) json.RawMessage {
+	b, _ := json.Marshal(got)
+	var l []struct{ Type string }
+	if json.Unmarshal(b, &l) == nil {
+		for _, x := range l {
+			if strings.HasSuffix(strings.ToLower(x.Type), "bridge") {
+				return nil
+			}
+		}
+	}
+	a.mu.Lock()
+	raw, at := a.netC, a.netAt
+	a.mu.Unlock()
+	if raw != nil && time.Since(at) < 10*time.Minute {
+		return raw
+	}
+	ctx, cancel := context.WithTimeout(a.ctx, 15*time.Second)
+	defer cancel()
+	raw = nil
+	_, _ = a.run.Run(ctx, a.Config().Pve, pveshCmd([]pvePart{{name: "network", path: "/network"}}), nil, func(s string) {
+		if j, ok := strings.CutPrefix(s, "@j network "); ok && json.Valid([]byte(j)) && strings.HasPrefix(j, "[") {
+			raw = json.RawMessage(j)
+		}
+	})
+	a.mu.Lock()
+	if raw != nil {
+		a.netC, a.netAt = raw, time.Now()
+	}
+	a.mu.Unlock()
+	return raw
+}

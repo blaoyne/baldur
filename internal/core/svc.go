@@ -37,6 +37,7 @@ type Svc struct {
 	Dest    string `json:"dest"`              // to, co wpisano jako cel (maszyna, IP albo adres z reverse proxy)
 	Machine string `json:"machine,omitempty"` // dopasowana maszyna („” = tylko podgląd)
 	Key     string `json:"key,omitempty"`
+	Port    int    `json:"port,omitempty"` // z celu: po nim adres trafia do kontenera albo usługi na maszynie
 	OK      bool   `json:"ok"`
 	Code    int    `json:"code,omitempty"`
 	Ms      int64  `json:"ms,omitempty"`
@@ -143,6 +144,7 @@ func (a *App) servicesLocked() []Svc {
 	var own map[string]bool
 	for i := range list {
 		s := &list[i]
+		s.Port = destPort(s.Dest)
 		if d := destHost(s.Dest); d != "" {
 			m := byName[d]
 			if m == nil && net.ParseIP(d) != nil {

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"github.com/blaoyne/baldur/internal/web"
@@ -53,6 +54,7 @@ func dispatchView(a *core.App, method string, raw []byte) (any, error) {
 func dispatch(a *core.App, method string, raw []byte) (any, error) {
 	var arg struct {
 		Keys     []string            `json:"keys"`
+		Ver      []core.VerItem      `json:"ver"`
 		Key      string              `json:"key"`
 		Confirm  string              `json:"confirm"`
 		Password string              `json:"password"`
@@ -169,6 +171,46 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 		return map[string]string{"upid": u}, err
 	case "pbsReload":
 		return nil, a.PbsReload()
+	case "apps":
+		return a.Apps(arg.Target)
+	case "dockCtl":
+		return a.DockCtl(arg.Target, arg.Name, arg.Act)
+	case "progs":
+		return a.Progs(arg.Target)
+	case "progsInstall":
+		return nil, a.ProgsInstall(arg.Target, arg.Keys)
+	case "hostNet":
+		return a.HostNet(arg.Start)
+	case "dockUp":
+		return nil, a.DockUp(arg.Sel, arg.Start)
+	case "putChunk": // okno na Windows nie ma serwera www – kawałki idą tą drogą
+		b, err := base64.StdEncoding.DecodeString(arg.Data)
+		if err != nil {
+			return nil, errors.New("złe polecenie")
+		}
+		return nil, a.PutChunk(arg.TID, arg.From, b)
+	case "smart":
+		return a.Smart(arg.Target, arg.Start)
+	case "tags":
+		return a.Tags()
+	case "tagSave":
+		return nil, a.TagSave(arg.Key, arg.Name, arg.Data, arg.Act)
+	case "tagPut":
+		return nil, a.TagPut(arg.Kind, arg.ID, arg.Name, arg.Start)
+	case "putStart":
+		return a.PutStart(arg.Target, arg.Path, arg.Name, arg.From, arg.Start, arg.Range, arg.Snap)
+	case "putEnd":
+		return nil, a.PutEnd(arg.TID, arg.Act == "abort")
+	case "pbsHist":
+		return a.PbsHist(arg.Range)
+	case "verifyAll":
+		return nil, a.VerifyAll(arg.Ver)
+	case "verifyAllGet":
+		return a.VerifyAllGet(), nil
+	case "verifyAllStop":
+		return nil, a.VerifyAllStop()
+	case "pbsStop":
+		return nil, a.PbsStop(arg.UPID)
 	case "pbsTask":
 		return a.PbsTask(arg.UPID)
 	case "backupRun":

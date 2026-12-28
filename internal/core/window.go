@@ -20,11 +20,13 @@ import (
 
 // WinCfg – ustawienia okna serwisowego
 type WinCfg struct {
-	On       bool     `json:"on"`
-	Schedule string   `json:"schedule"` // zapis jak w Proxmoxie, np. „sun 03:00”
-	Until    string   `json:"until"`    // po tej godzinie nie zaczyna się kolejna maszyna
-	Report   string   `json:"report"`   // o której wysłać raport
-	Keys     []string `json:"keys"`     // klucze maszyn
+	On       bool            `json:"on"`
+	Schedule string          `json:"schedule"`          // zapis jak w Proxmoxie, np. „sun 03:00”
+	Until    string          `json:"until"`             // po tej godzinie nie zaczyna się kolejna maszyna
+	Report   string          `json:"report"`            // o której wysłać raport
+	Keys     []string        `json:"keys"`              // klucze maszyn
+	Docker   bool            `json:"docker"`            // także obrazy Dockera
+	DockSet  map[string]bool `json:"dockSet,omitempty"` // „klucz nazwa” → wybór inny niż domyślny
 }
 
 // WinReport – raport z ostatniego przebiegu
@@ -48,6 +50,8 @@ type winBox struct {
 
 	loaded bool
 	active bool // przebieg pilnuje gorutyna w tym procesie
+	pkg    *Job // kolejka pakietów i kolejka obrazów z tego przebiegu
+	dock   *Job
 }
 
 func winFile() string { return filepath.Join(config.Dir(), "okno-serwisowe.json") }
@@ -128,6 +132,11 @@ func (a *App) WinSave(c WinCfg) error {
 		}
 	}
 	c.Keys = keys
+	for k := range c.DockSet {
+		if len(k) > 600 || len(c.DockSet) > 500 {
+			return errors.New("złe polecenie")
+		}
+	}
 	if c.On && len(keys) == 0 {
 		return errors.New("okno serwisowe: wybierz przynajmniej jedną maszynę")
 	}
@@ -265,7 +274,7 @@ func (a *App) winRun() {
 		}
 	}
 	if len(pick) == 0 {
-		a.winFinishLocked(nil, "")
+		a.winNextLocked(nil)
 		a.mu.Unlock()
 		a.changed()
 		return
@@ -326,7 +335,7 @@ func (a *App) winLateLocked() bool {
 // winJobDone – kolejka okna serwisowego się skończyła
 func (a *App) winJobDone(j *Job) {
 	a.mu.Lock()
-	a.winFinishLocked(j, "")
+	a.winNextLocked(j)
 	a.mu.Unlock()
 	a.changed()
 }
@@ -336,6 +345,10 @@ func (a *App) winFinishLocked(j *Job, why string) {
 	w := &a.win
 	w.load()
 	r := winReport(j, a.last, w.Keys, why)
+	if w.dock != nil {
+		r.addDocker(j, w.dock)
+	}
+	w.pkg, w.dock = nil, nil
 	r.Start, r.End = w.Start, time.Now().Unix()
 	r.Due = r.End
 	if w.End > 0 {
@@ -419,18 +432,48 @@ func winReport(j *Job, last []*Machine, keys []string, why string) *WinReport {
 		lines = append(lines, "czeka na restart: "+strings.Join(rb, ", "))
 	}
 	r.Bad = len(bad) > 0
-	switch {
-	case ok > 0 && !r.Bad:
-		r.Title = fmt.Sprintf("Baldur: okno serwisowe – zaktualizowano %d %s ✓", ok, plMaszyn(ok))
-	case ok > 0:
-		r.Title = fmt.Sprintf("Baldur: okno serwisowe – zaktualizowano %d %s, są błędy", ok, plMaszyn(ok))
-	case r.Bad:
-		r.Title = "Baldur: okno serwisowe – nie udało się"
-	default:
-		r.Title = "Baldur: okno serwisowe – nic do aktualizacji ✓"
-	}
+	r.Title = winTitle(ok, r.Bad)
 	r.Body = strings.Join(lines, "\n")
 	return r
+}
+
+func winTitle(ok int, bad bool) string {
+	switch {
+	case ok > 0 && !bad:
+		return fmt.Sprintf("Baldur: okno serwisowe – zaktualizowano %d %s ✓", ok, plMaszyn(ok))
+	case ok > 0:
+		return fmt.Sprintf("Baldur: okno serwisowe – zaktualizowano %d %s, są błędy", ok, plMaszyn(ok))
+	case bad:
+		return "Baldur: okno serwisowe – nie udało się"
+	}
+	return "Baldur: okno serwisowe – nic do aktualizacji ✓"
+}
+
+// addDocker – dopisuje do raportu obrazy Dockera; maszyna z pakietami i obrazami liczy się raz
+func (r *WinReport) addDocker(pkg, dock *Job) {
+	done := map[string]bool{}
+	if pkg != nil {
+		for _, q := range pkg.Queue {
+			if q.State == "ok" {
+				done[q.Key] = true
+			}
+		}
+	}
+	var l []string
+	for _, q := range dock.Queue {
+		switch q.State {
+		case "ok":
+			done[q.Key] = true
+			l = append(l, "obrazy na "+q.Name+": "+q.Note)
+		case "skip":
+			l = append(l, "pominięte: "+q.Name+" – "+q.Note)
+		default:
+			r.Bad = true
+			l = append(l, "błąd: "+q.Name+" – "+q.Note)
+		}
+	}
+	r.Title = winTitle(len(done), r.Bad)
+	r.Body = strings.TrimSpace(strings.Join(l, "\n") + "\n" + r.Body)
 }
 
 // winCount – ile pakietów poszło na tej maszynie (Count w kolejce po zakończeniu bywa zerem)

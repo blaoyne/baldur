@@ -107,7 +107,7 @@ func (a *App) StateView() json.RawMessage {
 			res = viewErr
 		}
 		job = map[string]any{"id": j.ID, "kind": j.Kind, "title": j.Title, "running": j.Running, "started": j.Started, "finished": j.Finished,
-			"queue": q, "lines": []string{}, "stop": j.Stop, "result": res, "ok": j.Ok, "logFile": "", "sched": j.Sched}
+			"queue": q, "lines": []string{}, "stop": j.Stop, "result": res, "ok": j.Ok, "logFile": "", "sched": j.Sched, "old": j.Old}
 	}
 	// adresy usług bez adresów: konto podglądu widzi, ile ich jest i czy odpowiadają, ale nie zna domen
 	svcs := []map[string]any{}
@@ -205,10 +205,40 @@ func (a *App) View(method, kind string, id int, rng, part, target string) (any, 
 		return hide(m, err)
 	case "backupLive":
 		return hide(a.BackupLive("", false))
+	case "smart":
+		a.mu.Lock()
+		for t, n := range a.viewAliasLocked() {
+			if target == "host:"+n {
+				target = "host:" + t
+				break
+			}
+		}
+		a.mu.Unlock()
+		r, err := a.Smart(target, false)
+		if err != nil {
+			return hide(nil, err)
+		}
+		return hide(viewSmart(r), nil)
+	case "pbsHist":
+		return hide(a.PbsHist(rng))
 	case "pbsInfo":
 		return hide(a.PbsInfo(false))
 	case "history":
 		return hide(a.History(), nil)
+	case "apps":
+		a.mu.Lock()
+		for t, n := range a.viewAliasLocked() {
+			if target == "host:"+n {
+				target = "host:" + t
+				break
+			}
+		}
+		a.mu.Unlock()
+		r, err := a.Apps(target)
+		if err != nil {
+			return hide(nil, err)
+		}
+		return hide(viewApps(r), nil)
 	case "speedGet":
 		a.mu.Lock()
 		for t, n := range a.viewAliasLocked() {

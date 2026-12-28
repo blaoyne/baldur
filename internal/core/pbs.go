@@ -159,7 +159,36 @@ func (a *App) PbsTask(upid string) (map[string]any, error) {
 	return map[string]any{"status": sec["status"], "log": lg}, nil
 }
 
+// PbsStop – przerywa na serwerze kopii zadanie, które da się bezpiecznie przerwać: sprawdzanie, synchronizację, usuwanie
+// starych kopii albo zwalnianie miejsca. Kopii, którą właśnie wysyła Proxmox, nie dotyka.
+func (a *App) PbsStop(upid string) error {
+	spec := a.Config().Pbs
+	if spec == "" {
+		return errors.New("brak serwera kopii – wpisz adres PBS w Ustawieniach")
+	}
+	if p := strings.Split(upid, ":"); !rePbsUPID.MatchString(upid) || len(p) < 7 || !rePbsStop.MatchString(p[6]) {
+		return errors.New("tego zadania nie da się stąd przerwać")
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(a.ctx), 40*time.Second)
+	defer cancel()
+	last := ""
+	code, err := a.run.Run(ctx, spec, "sh -c "+shq("proxmox-backup-manager task stop "+shq(upid)+" 2>&1"), nil, func(l string) {
+		if l = strings.TrimSpace(l); l != "" {
+			last = l
+		}
+	})
+	if err != nil {
+		return err
+	}
+	if code != 0 {
+		return errors.New("serwer kopii nie przerwał zadania: " + last)
+	}
+	log.Printf("backup server: task stopped by user")
+	return nil
+}
+
 var (
+	rePbsStop  = regexp.MustCompile(`^(verif[a-z_]*|sync[a-z]*|prune[a-z]*|garbage_collection)$`)
 	rePbsJob   = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]{2,63}$`)
 	rePbsStore = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]{1,31}$`)
 	rePbsFind  = regexp.MustCompile(`UPID:[A-Za-z0-9:._@!\\-]{10,400}`)

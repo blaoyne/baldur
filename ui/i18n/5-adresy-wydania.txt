@@ -537,7 +537,7 @@ nie udało się sprawdzić: ¦ could not check: ¦ nicht prüfbar: ¦ no se pudo
 nowsze obrazy na {0}: {1} ¦ newer images on {0}: {1} ¦ neuere Images auf {0}: {1} ¦ imágenes más nuevas en {0}: {1}
 Baldur: nowsze obrazy Dockera ¦ Baldur: newer Docker images ¦ Baldur: neuere Docker-Images ¦ Baldur: imágenes de Docker más nuevas
 szukaj nowszych obrazów Dockera ¦ look for newer Docker images ¦ nach neueren Docker-Images suchen ¦ buscar imágenes de Docker más nuevas
-Przy każdym sprawdzaniu aktualizacji Baldur pyta rejestry (Docker Hub, ghcr.io i inne), czy pod tym samym znacznikiem jest nowszy obraz. Niczego nie pobiera. ¦ On every update check Baldur asks the registries (Docker Hub, ghcr.io and others) whether there is a newer image under the same tag. It downloads nothing. ¦ Bei jeder Update-Prüfung fragt Baldur die Registries (Docker Hub, ghcr.io und andere), ob es unter demselben Tag ein neueres Image gibt. Heruntergeladen wird nichts. ¦ En cada comprobación Baldur pregunta a los registros (Docker Hub, ghcr.io y otros) si hay una imagen más nueva con la misma etiqueta. No descarga nada.
+Przy każdym sprawdzaniu aktualizacji Baldur pyta rejestry (Docker Hub, ghcr.io i inne), czy pod tym samym znacznikiem jest nowszy obraz. Sam ich nie pobiera; zaktualizujesz je na karcie maszyny albo w oknie serwisowym. ¦ On every update check Baldur asks the registries (Docker Hub, ghcr.io and others) whether there is a newer image under the same tag. It does not download them by itself; update them on the machine page or in the service window. ¦ Bei jeder Update-Prüfung fragt Baldur die Registries (Docker Hub, ghcr.io und andere), ob es unter demselben Tag ein neueres Image gibt. Von selbst lädt er nichts herunter; aktualisieren Sie auf der Maschinenseite oder im Wartungsfenster. ¦ En cada comprobación Baldur pregunta a los registros (Docker Hub, ghcr.io y otros) si hay una imagen más nueva con la misma etiqueta. No las descarga por su cuenta; actualízalas en la ficha de la máquina o en la ventana de mantenimiento.
 ta usługa działa tylko pod adresem https – podaj adres publiczny ¦ this service only works under an https address – enter the public address ¦ dieser Dienst funktioniert nur unter einer https-Adresse – öffentliche Adresse angeben ¦ este servicio solo funciona con una dirección https: indica la dirección pública
 Pierwsze konto ¦ First account ¦ Erstes Konto ¦ Primera cuenta
 Załóż je od razu – kto wejdzie tu pierwszy, zostaje administratorem. ¦ Create it right away – whoever gets here first becomes the administrator. ¦ Lege es sofort an – wer zuerst hierherkommt, wird Administrator. ¦ Créala enseguida: quien entre aquí primero será el administrador.
@@ -596,3 +596,276 @@ Kontenery w tym okresie ¦ Containers in this period ¦ Container in diesem Zeit
 żaden kontener nie zmienił zajętości ¦ no container changed its usage ¦ kein Container hat seine Belegung geändert ¦ ningún contenedor cambió su ocupación
 Zmiana zajętości głównego dysku od początku do końca wybranego okresu. Miejsce po skasowanych plikach wraca na magazyn dopiero po odzyskaniu (Narzędzia → Odzyskaj miejsce). ¦ Change in root disk usage from the start to the end of the selected period. Space left by deleted files returns to the storage only after reclaiming it (Tools → Reclaim space). ¦ Änderung der Belegung der Hauptfestplatte vom Anfang bis zum Ende des gewählten Zeitraums. Der Platz gelöschter Dateien kehrt erst nach der Freigabe in den Speicher zurück (Werkzeuge → Platz freigeben). ¦ Cambio de ocupación del disco principal desde el inicio hasta el final del periodo elegido. El espacio de los archivos borrados vuelve al almacenamiento solo tras recuperarlo (Herramientas → Recuperar espacio).
 Zajętość w okresie wybranym nad wykresami. Kliknij magazyn, żeby zobaczyć duży wykres i kontenery, które w tym czasie urosły. ¦ Usage in the period chosen above the charts. Click a storage for a large chart and the containers that grew in that time. ¦ Belegung im über den Diagrammen gewählten Zeitraum. Klicke auf einen Speicher für ein großes Diagramm und die Container, die in dieser Zeit gewachsen sind. ¦ Ocupación en el periodo elegido encima de los gráficos. Haz clic en un almacenamiento para ver un gráfico grande y los contenedores que crecieron en ese tiempo.
+Wstecz ¦ Back ¦ Zurück ¦ Atrás
+Wstecz: {0} ¦ Back: {0} ¦ Zurück: {0} ¦ Atrás: {0}
+Przebieg ostatniego zadania ¦ Log of the last job ¦ Protokoll der letzten Aufgabe ¦ Registro de la última tarea
+Pełny log ¦ Full log ¦ Vollständiges Protokoll ¦ Registro completo
+na żywo ¦ live ¦ live ¦ en vivo
+Czytelny opis kroków. Wyłączone: pełny log w oryginale ¦ A readable summary of the steps. Off: the full original log ¦ Verständliche Zusammenfassung der Schritte. Aus: vollständiges Originalprotokoll ¦ Resumen legible de los pasos. Desactivado: el registro original completo
+Przerwać zadanie? ¦ Stop the task? ¦ Aufgabe abbrechen? ¦ ¿Interrumpir la tarea?
+Serwer kopii przerwie je od razu. To, co już zrobił, zostaje; resztę dokończy przy następnym uruchomieniu. ¦ The backup server stops it right away. What it has already done stays; it finishes the rest on the next run. ¦ Der Backup-Server bricht sie sofort ab. Was schon erledigt ist, bleibt; den Rest holt er beim nächsten Lauf nach. ¦ El servidor de copias la detiene de inmediato. Lo ya hecho se conserva; el resto lo termina en la próxima ejecución.
+Zadanie przerwane ¦ Task stopped ¦ Aufgabe abgebrochen ¦ Tarea interrumpida
+tego zadania nie da się stąd przerwać ¦ this task cannot be stopped from here ¦ diese Aufgabe lässt sich von hier aus nicht abbrechen ¦ esta tarea no se puede detener desde aquí
+serwer kopii nie przerwał zadania: {0} ¦ the backup server did not stop the task: {0} ¦ der Backup-Server hat die Aufgabe nicht abgebrochen: {0} ¦ el servidor de copias no detuvo la tarea: {0}
+gotowe, z ostrzeżeniami ¦ done, with warnings ¦ fertig, mit Warnungen ¦ listo, con advertencias
+pominięta: {0}, kopia z {1} – sprawdzona niedawno ¦ skipped: {0}, backup from {1} – verified recently ¦ ausgelassen: {0}, Backup vom {1} – kürzlich geprüft ¦ omitida: {0}, copia del {1} – verificada hace poco
+{0}: kopii do sprawdzenia {1} ¦ {0}: backups to verify: {1} ¦ {0}: zu prüfende Backups: {1} ¦ {0}: copias por verificar: {1}
+── {0}, kopia z {1} ¦ ── {0}, backup from {1} ¦ ── {0}, Backup vom {1} ¦ ── {0}, copia del {1}
+odczytane {0} w {1}, {2}, bez błędów ¦ read {0} in {1}, {2}, no errors ¦ {0} gelesen in {1}, {2}, ohne Fehler ¦ leídos {0} en {1}, {2}, sin errores
+odczytane {0}, uszkodzone części: {1} ¦ read {0}, damaged chunks: {1} ¦ {0} gelesen, beschädigte Teile: {1} ¦ leídos {0}, fragmentos dañados: {1}
+sprawdzam {0} ¦ checking {0} ¦ prüfe {0} ¦ comprobando {0}
+postęp {#0}% ({#1} z {#2}) ¦ progress {0}% ({1} of {2}) ¦ Fortschritt {0}% ({1} von {2}) ¦ progreso {0}% ({1} de {2})
+postęp {#0}% ¦ progress {0}% ¦ Fortschritt {0}% ¦ progreso {0}%
+kopia z {0} ¦ backup from {0} ¦ Backup vom {0} ¦ copia del {0}
+przesyłam {0} ¦ transferring {0} ¦ übertrage {0} ¦ transfiriendo {0}
+usunięta: {0}, kopia z {1} ¦ removed: {0}, backup from {1} ¦ gelöscht: {0}, Backup vom {1} ¦ eliminada: {0}, copia del {1}
+zostaje: {0}, kopia z {1} ¦ kept: {0}, backup from {1} ¦ bleibt: {0}, Backup vom {1} ¦ se conserva: {0}, copia del {1}
+── krok 1: zaznaczam części używane przez kopie ¦ ── step 1: marking chunks used by backups ¦ ── Schritt 1: von Backups genutzte Teile markieren ¦ ── paso 1: marcando los fragmentos que usan las copias
+── krok 2: usuwam części, których nikt nie używa ¦ ── step 2: removing chunks nobody uses ¦ ── Schritt 2: ungenutzte Teile entfernen ¦ ── paso 2: eliminando los fragmentos que nadie usa
+zaznaczone {#0}% ({#1} z {#2}) ¦ marked {0}% ({1} of {2}) ¦ markiert {0}% ({1} von {2}) ¦ marcado {0}% ({1} de {2})
+przejrzane {#0}% ¦ scanned {0}% ¦ durchsucht {0}% ¦ revisado {0}%
+zwolnione: {0} ¦ freed: {0} ¦ freigegeben: {0} ¦ liberado: {0}
+czeka na usunięcie: {0} ¦ waiting for removal: {0} ¦ wartet auf Löschung: {0} ¦ pendiente de eliminar: {0}
+zajęte na dysku: {0} ¦ used on disk: {0} ¦ auf der Festplatte belegt: {0} ¦ ocupado en disco: {0}
+deduplikacja: {0} ¦ deduplication: {0} ¦ Deduplizierung: {0} ¦ deduplicación: {0}
+koniec, bez błędów ¦ finished, no errors ¦ beendet, ohne Fehler ¦ terminado, sin errores
+koniec, ostrzeżeń: {#0} ¦ finished, warnings: {0} ¦ beendet, Warnungen: {0} ¦ terminado, advertencias: {0}
+sprawdzanie wykryło uszkodzone kopie ¦ verification found damaged backups ¦ die Prüfung hat beschädigte Backups gefunden ¦ la verificación encontró copias dañadas
+Pełne Nabrzeże ¦ Full quay ¦ Ganzer Kai ¦ Muelle completo
+Zwiń do paska ¦ Collapse to a strip ¦ Zu einer Leiste einklappen ¦ Contraer a una franja
+Zatrzymaj kulki ruchu ¦ Stop the traffic dots ¦ Verkehrspunkte anhalten ¦ Detener los puntos de tráfico
+Pokaż kulki ruchu ¦ Show the traffic dots ¦ Verkehrspunkte zeigen ¦ Mostrar los puntos de tráfico
+klik w switch: włącza i wyłącza kulki ¦ click the switch: turns the dots on and off ¦ Klick auf den Switch: schaltet die Punkte ein und aus ¦ clic en el switch: activa y desactiva los puntos
+Powiększ ¦ Enlarge ¦ Vergrößern ¦ Ampliar
+Zmniejsz ¦ Shrink ¦ Verkleinern ¦ Reducir
+Usługi ¦ Services ¦ Dienste ¦ Servicios
+Systemowe ({#0}) ¦ System ({0}) ¦ System ({0}) ¦ Del sistema ({0})
+żadnych poza systemowymi ¦ none besides system ones ¦ keine außer Systemdiensten ¦ ninguno aparte de los del sistema
+inne adresy ¦ other addresses ¦ andere Adressen ¦ otras direcciones
+brak kontenerów ¦ no containers ¦ keine Container ¦ sin contenedores
+Docker nie odpowiada temu użytkownikowi. ¦ Docker does not answer this user. ¦ Docker antwortet diesem Benutzer nicht. ¦ Docker no responde a este usuario.
+maszyna nie odpowiedziała ¦ the machine did not answer ¦ die Maschine hat nicht geantwortet ¦ la máquina no respondió
+stoi {0} ¦ down for {0} ¦ steht seit {0} ¦ parado hace {0}
+kod {#0} ¦ code {0} ¦ Code {0} ¦ código {0}
+nie działa ¦ not running ¦ läuft nicht ¦ no funciona
+wstrzymany ¦ paused ¦ pausiert ¦ en pausa
+nieuruchomiony ¦ never started ¦ nie gestartet ¦ sin iniciar
+restartuje się w kółko ¦ keeps restarting ¦ startet immer wieder neu ¦ se reinicia sin parar
+startuje ¦ starting ¦ startet ¦ iniciando
+działa, ale zgłasza błąd ¦ running, but reports an error ¦ läuft, meldet aber einen Fehler ¦ funciona, pero informa de un error
+nieobsługiwane ¦ not supported ¦ nicht unterstützt ¦ no compatible
+dawno nie było ¦ none for a while ¦ lange keins ¦ hace tiempo que no hay
+magazyn ¦ storage ¦ Speicher ¦ almacenamiento
+Instalacja programów ¦ Installing programs ¦ Programme installieren ¦ Instalación de programas
+Instalacja: {0} ¦ Installing: {0} ¦ Installation: {0} ¦ Instalando: {0}
+zainstalowane: {0} ¦ installed: {0} ¦ installiert: {0} ¦ instalados: {0}
+nic do zainstalowania ¦ nothing to install ¦ nichts zu installieren ¦ nada que instalar
+{0}: nie ma w repozytorium tej maszyny ¦ {0}: not in this machine's repository ¦ {0}: nicht im Repository dieser Maschine ¦ {0}: no está en el repositorio de esta máquina
+apt usunąłby przy tym: {0} – nic nie zmieniam ¦ apt would remove: {0} – nothing changed ¦ apt würde dabei entfernen: {0} – nichts geändert ¦ apt eliminaría: {0} – no se cambia nada
+maszyna nie odpowiedziała na sprawdzenie programów ¦ the machine did not answer the program check ¦ die Maschine hat auf die Programmprüfung nicht geantwortet ¦ la máquina no respondió a la comprobación de programas
+Sprawdza, których programów nie ma, i doinstalowuje zaznaczone ¦ Checks which programs are missing and installs the ticked ones ¦ Prüft, welche Programme fehlen, und installiert die angehakten ¦ Comprueba qué programas faltan e instala los marcados
+Podstawowe ¦ Basic ¦ Grundlegend ¦ Básicos
+Sprzęt ¦ Hardware ¦ Hardware ¦ Hardware
+jest ¦ present ¦ vorhanden ¦ instalado
+brak w repozytorium ¦ not in the repository ¦ nicht im Repository ¦ no está en el repositorio
+Zainstaluj ({#0}) ¦ Install ({0}) ¦ Installieren ({0}) ¦ Instalar ({0})
+Ten użytkownik nie może uruchomić apt-get bez hasła. W Ustawieniach jest „Przygotuj host”. ¦ This user cannot run apt-get without a password. See “Prepare host” in Settings. ¦ Dieser Benutzer kann apt-get nicht ohne Passwort ausführen. In den Einstellungen gibt es „Host vorbereiten“. ¦ Este usuario no puede ejecutar apt-get sin contraseña. En Ajustes está «Preparar host».
+procesor, pamięć i procesy na żywo ¦ live CPU, memory and processes ¦ Prozessor, Speicher und Prozesse live ¦ CPU, memoria y procesos en vivo
+co zajmuje miejsce ¦ what takes up space ¦ was Platz belegt ¦ qué ocupa el espacio
+menedżer plików ¦ file manager ¦ Dateimanager ¦ gestor de archivos
+sesje, które zostają po rozłączeniu ¦ sessions that survive a disconnect ¦ Sitzungen, die nach dem Trennen bleiben ¦ sesiones que siguen tras desconectarse
+kto trzyma otwarty plik albo port ¦ who holds a file or port open ¦ wer eine Datei oder einen Port offen hält ¦ quién tiene abierto un archivo o puerto
+pobieranie i sprawdzanie adresów ¦ downloading and checking addresses ¦ Adressen abrufen und prüfen ¦ descargar y comprobar direcciones
+czytanie JSON ¦ reading JSON ¦ JSON lesen ¦ leer JSON
+trasa i straty pakietów ¦ route and packet loss ¦ Route und Paketverluste ¦ ruta y pérdida de paquetes
+dig, pytania do DNS ¦ dig, DNS queries ¦ dig, DNS-Abfragen ¦ dig, consultas DNS
+szybkie szukanie w plikach ¦ fast search in files ¦ schnelle Suche in Dateien ¦ búsqueda rápida en archivos
+jaki sprzęt siedzi w środku ¦ what hardware is inside ¦ welche Hardware verbaut ist ¦ qué hardware hay dentro
+stan dysków (SMART) ¦ disk health (SMART) ¦ Zustand der Festplatten (SMART) ¦ estado de los discos (SMART)
+stan dysków NVMe ¦ NVMe disk health ¦ Zustand der NVMe-Laufwerke ¦ estado de los discos NVMe
+temperatury i wentylatory ¦ temperatures and fans ¦ Temperaturen und Lüfter ¦ temperaturas y ventiladores
+temperatura i zegary pod obciążeniem ¦ temperature and clocks under load ¦ Temperatur und Takt unter Last ¦ temperatura y frecuencias bajo carga
+kto obciąża dysk ¦ what loads the disk ¦ was die Festplatte belastet ¦ qué carga el disco
+ruch na kartach sieciowych ¦ traffic on network cards ¦ Verkehr auf den Netzwerkkarten ¦ tráfico en las tarjetas de red
+ruch według programu ¦ traffic by program ¦ Verkehr nach Programm ¦ tráfico por programa
+ustawienia karty sieciowej ¦ network card settings ¦ Einstellungen der Netzwerkkarte ¦ ajustes de la tarjeta de red
+pomiar łącza między maszynami ¦ link speed between machines ¦ Messung der Verbindung zwischen Maschinen ¦ medir el enlace entre máquinas
+serwer kopii: synchronizacja – błąd · {0} ¦ backup server: sync failed · {0} ¦ Sicherungsserver: Synchronisierung fehlgeschlagen · {0} ¦ servidor de copias: sincronización fallida · {0}
+serwer kopii: weryfikacja – błąd · {0} ¦ backup server: verification failed · {0} ¦ Sicherungsserver: Überprüfung fehlgeschlagen · {0} ¦ servidor de copias: verificación fallida · {0}
+serwer kopii: usuwanie starych kopii – błąd · {0} ¦ backup server: removing old backups failed · {0} ¦ Sicherungsserver: Entfernen alter Sicherungen fehlgeschlagen · {0} ¦ servidor de copias: eliminación de copias antiguas fallida · {0}
+serwer kopii: zwalnianie miejsca – błąd · {0} ¦ backup server: freeing space failed · {0} ¦ Sicherungsserver: Speicherfreigabe fehlgeschlagen · {0} ¦ servidor de copias: liberación de espacio fallida · {0}
+serwer kopii: kończy się miejsce · {0} ¦ backup server: running out of space · {0} ¦ Sicherungsserver: Speicherplatz wird knapp · {0} ¦ servidor de copias: se acaba el espacio · {0}
+Aktualizacja obrazów ¦ Image update ¦ Images aktualisieren ¦ Actualización de imágenes
+Aktualizacja obrazów Dockera ¦ Docker image update ¦ Docker-Images aktualisieren ¦ Actualización de imágenes de Docker
+Okno serwisowe: obrazy Dockera ¦ Service window: Docker images ¦ Wartungsfenster: Docker-Images ¦ Ventana de mantenimiento: imágenes de Docker
+Baldur pobiera nowe obrazy, podmienia kontenery i sprawdza, czy wstały. Reszta usług z tego samego pliku compose działa dalej. Udaną aktualizację kończy usunięcie starego obrazu. ¦ Baldur pulls the new images, replaces the containers and checks that they came up. Other services from the same compose file keep running. After a successful update the old image is removed. ¦ Baldur lädt die neuen Images, ersetzt die Container und prüft, ob sie laufen. Andere Dienste aus derselben Compose-Datei laufen weiter. Nach einem erfolgreichen Update wird das alte Image entfernt. ¦ Baldur descarga las imágenes nuevas, sustituye los contenedores y comprueba que arrancan. Los demás servicios del mismo archivo compose siguen funcionando. Si todo va bien, borra la imagen antigua.
+Baldur łączy się z tą maszyną po SSH. Nie ma jej w Proxmoxie, więc nie ma też wykresów, migawek ani kopii. ¦ Baldur connects to this machine over SSH. It is not in Proxmox, so there are no charts, snapshots or backups. ¦ Baldur verbindet sich per SSH mit dieser Maschine. Sie ist nicht in Proxmox, daher gibt es keine Diagramme, Snapshots oder Sicherungen. ¦ Baldur se conecta a esta máquina por SSH. No está en Proxmox, así que no hay gráficos, instantáneas ni copias.
+Baldur: dysk wymaga uwagi ¦ Baldur: a disk needs attention ¦ Baldur: Eine Festplatte braucht Aufmerksamkeit ¦ Baldur: un disco requiere atención
+Brak zgody na odczyt stanu dysków. Uruchom jeszcze raz „Przygotuj host” w Ustawieniach. ¦ No permission to read disk health. Run “Prepare host” in Settings again. ¦ Keine Berechtigung, den Zustand der Laufwerke zu lesen. Führen Sie „Host vorbereiten“ in den Einstellungen erneut aus. ¦ Sin permiso para leer el estado de los discos. Ejecuta de nuevo «Preparar host» en Ajustes.
+Stan dysków odczyta program smartctl. Zainstalujesz go w Narzędziach (smartmontools). ¦ Disk health is read by smartctl. You can install it in Tools (smartmontools). ¦ Den Zustand der Laufwerke liest smartctl. Sie können es unter Werkzeuge installieren (smartmontools). ¦ El estado de los discos lo lee smartctl. Puedes instalarlo en Herramientas (smartmontools).
+Odczyt raz na dobę i po otwarciu karty; uśpionych dysków nie budzi. Powiadomienie przychodzi, gdy stan dysku się pogorszy. ¦ Read once a day and when the card is opened; sleeping disks are not woken. You get a notification when a disk gets worse. ¦ Wird einmal täglich und beim Öffnen der Karte gelesen; schlafende Laufwerke werden nicht geweckt. Eine Benachrichtigung kommt, wenn sich der Zustand verschlechtert. ¦ Se lee una vez al día y al abrir la ficha; no despierta los discos dormidos. Llega un aviso cuando un disco empeora.
+Odczytaj ponownie ¦ Read again ¦ Erneut lesen ¦ Leer de nuevo
+Dyski ¦ Disks ¦ Laufwerke ¦ Discos
+Błędy odczytu ¦ Read errors ¦ Lesefehler ¦ Errores de lectura
+Czas pracy ¦ Power-on time ¦ Betriebszeit ¦ Tiempo encendido
+Zapisane ¦ Written ¦ Geschrieben ¦ Escrito
+Zużycie ¦ Wear ¦ Abnutzung ¦ Desgaste
+Numer seryjny ¦ Serial number ¦ Seriennummer ¦ Número de serie
+Oznaczenie ¦ Device ¦ Gerät ¦ Dispositivo
+Sektory zastąpione ¦ Reallocated sectors ¦ Ersetzte Sektoren ¦ Sectores reasignados
+Sektory do sprawdzenia ¦ Pending sectors ¦ Schwebende Sektoren ¦ Sectores pendientes
+Uruchomienia ¦ Power cycles ¦ Einschaltvorgänge ¦ Encendidos
+Temperatura ¦ Temperature ¦ Temperatur ¦ Temperatura
+Temperatury ¦ Temperatures ¦ Temperaturen ¦ Temperaturas
+dobry ¦ good ¦ gut ¦ bueno
+uwaga ¦ warning ¦ Warnung ¦ atención
+awaria ¦ failing ¦ Ausfall ¦ fallo
+uśpiony ¦ sleeping ¦ schläft ¦ en reposo
+brak odczytu ¦ no reading ¦ keine Daten ¦ sin lectura
+zastąpione sektory: {#0} ¦ reallocated sectors: {#0} ¦ ersetzte Sektoren: {#0} ¦ sectores reasignados: {#0}
+sektory do sprawdzenia: {#0} ¦ pending sectors: {#0} ¦ schwebende Sektoren: {#0} ¦ sectores pendientes: {#0}
+błędy odczytu: {#0} ¦ read errors: {#0} ¦ Lesefehler: {#0} ¦ errores de lectura: {#0}
+zużycie nośnika od 90% ¦ wear at 90% or more ¦ Abnutzung ab 90 % ¦ desgaste del 90% o más
+kończy się zapas komórek ¦ spare cells are running out ¦ Reservezellen gehen zur Neige ¦ se agotan las celdas de reserva
+dysk sam zgłasza awarię ¦ the disk itself reports a failure ¦ das Laufwerk meldet selbst einen Ausfall ¦ el propio disco avisa de un fallo
+dysk zgłasza ostrzeżenie krytyczne ¦ the disk reports a critical warning ¦ das Laufwerk meldet eine kritische Warnung ¦ el disco avisa de un problema crítico
+dysk {0} na {1} – zastąpione sektory: {#2} ¦ disk {0} on {1} – reallocated sectors: {#2} ¦ Laufwerk {0} auf {1} – ersetzte Sektoren: {#2} ¦ disco {0} en {1} – sectores reasignados: {#2}
+dysk {0} na {1} – sektory do sprawdzenia: {#2} ¦ disk {0} on {1} – pending sectors: {#2} ¦ Laufwerk {0} auf {1} – schwebende Sektoren: {#2} ¦ disco {0} en {1} – sectores pendientes: {#2}
+dysk {0} na {1} – błędy odczytu: {#2} ¦ disk {0} on {1} – read errors: {#2} ¦ Laufwerk {0} auf {1} – Lesefehler: {#2} ¦ disco {0} en {1} – errores de lectura: {#2}
+dysk {0} na {1} – zużycie nośnika od 90% ¦ disk {0} on {1} – wear at 90% or more ¦ Laufwerk {0} auf {1} – Abnutzung ab 90 % ¦ disco {0} en {1} – desgaste del 90% o más
+dysk {0} na {1} – kończy się zapas komórek ¦ disk {0} on {1} – spare cells are running out ¦ Laufwerk {0} auf {1} – Reservezellen gehen zur Neige ¦ disco {0} en {1} – se agotan las celdas de reserva
+dysk {0} na {1} – dysk sam zgłasza awarię ¦ disk {0} on {1} – the disk itself reports a failure ¦ Laufwerk {0} auf {1} – meldet selbst einen Ausfall ¦ disco {0} en {1} – el propio disco avisa de un fallo
+dysk {0} na {1} – dysk zgłasza ostrzeżenie krytyczne ¦ disk {0} on {1} – critical warning ¦ Laufwerk {0} auf {1} – kritische Warnung ¦ disco {0} en {1} – aviso crítico
+dyski widać tylko na maszynach fizycznych ¦ disks are visible only on physical machines ¦ Laufwerke sind nur auf physischen Maschinen sichtbar ¦ los discos solo se ven en máquinas físicas
+Dalej ¦ Continue ¦ Weiter ¦ Continuar
+Dodaj ¦ Add ¦ Hinzufügen ¦ Añadir
+Znacznik ¦ Tag ¦ Tag ¦ Etiqueta
+Dodaj znacznik ¦ Add tag ¦ Tag hinzufügen ¦ Añadir etiqueta
+Kolor ¦ Color ¦ Farbe ¦ Color
+Własny kolor ¦ Custom color ¦ Eigene Farbe ¦ Color propio
+Usuń z tej maszyny ¦ Remove from this machine ¦ Von dieser Maschine entfernen ¦ Quitar de esta máquina
+Zmiana obejmie wszystkie maszyny z tym znacznikiem: ¦ This changes every machine with this tag: ¦ Betrifft alle Maschinen mit diesem Tag: ¦ Afecta a todas las máquinas con esta etiqueta:
+Taki znacznik już jest; oba się połączą. ¦ This tag already exists; the two will be merged. ¦ Diesen Tag gibt es schon; beide werden zusammengeführt. ¦ Esa etiqueta ya existe; se unirán las dos.
+Litery bez polskich znaków, cyfry oraz _ - . + (bez spacji). ¦ Plain letters, digits and _ - . + (no spaces). ¦ Buchstaben ohne Umlaute, Ziffern und _ - . + (ohne Leerzeichen). ¦ Letras sin acentos, cifras y _ - . + (sin espacios).
+znacznik: litery bez polskich znaków, cyfry, _ - . + (bez spacji) ¦ tag: plain letters, digits, _ - . + (no spaces) ¦ Tag: Buchstaben ohne Umlaute, Ziffern, _ - . + (ohne Leerzeichen) ¦ etiqueta: letras sin acentos, cifras, _ - . + (sin espacios)
+znacznik: małe litery ¦ tag: lowercase letters ¦ Tag: Kleinbuchstaben ¦ etiqueta: letras minúsculas
+nieprawidłowy kolor ¦ invalid color ¦ ungültige Farbe ¦ color no válido
+Proxmox nie odpowiedział ¦ Proxmox did not answer ¦ Proxmox hat nicht geantwortet ¦ Proxmox no respondió
+Do tej maszyny wirtualnej Baldur nie ma dostępu przez SSH. ¦ Baldur has no SSH access to this virtual machine. ¦ Baldur hat keinen SSH-Zugang zu dieser virtuellen Maschine. ¦ Baldur no tiene acceso SSH a esta máquina virtual.
+Ta maszyna jest wyłączona. ¦ This machine is off. ¦ Diese Maschine ist ausgeschaltet. ¦ Esta máquina está apagada.
+Trwa już wgrywanie plików. ¦ Files are already being uploaded. ¦ Es werden bereits Dateien hochgeladen. ¦ Ya se están subiendo archivos.
+Folder najpierw spakuj, np. do pliku zip. ¦ Pack the folder first, for example into a zip file. ¦ Packen Sie den Ordner zuerst, z. B. als ZIP-Datei. ¦ Comprime antes la carpeta, por ejemplo en un zip.
+Upuść plik na maszynę, na którą ma trafić. ¦ Drop the file on the machine it should go to. ¦ Legen Sie die Datei auf der Zielmaschine ab. ¦ Suelta el archivo sobre la máquina de destino.
+Upuść plik na maszynę, na którą ma trafić ¦ Drop the file on the machine it should go to ¦ Datei auf der Zielmaschine ablegen ¦ Suelta el archivo sobre la máquina de destino
+Upuść plik na maszynę albo paczkę Baldura, żeby go zaktualizować ¦ Drop a file on a machine, or a Baldur package to update it ¦ Datei auf einer Maschine ablegen oder ein Baldur-Paket, um ihn zu aktualisieren ¦ Suelta un archivo sobre una máquina, o un paquete de Baldur para actualizarlo
+Upuść, żeby wgrać na ¦ Drop to upload to ¦ Ablegen zum Hochladen auf ¦ Suelta para subir a
+Wgraj na ¦ Upload to ¦ Hochladen auf ¦ Subir a
+Wgraj plik ¦ Upload ¦ Upload ¦ Subir
+Wgraj pliki ¦ Upload files ¦ Dateien hochladen ¦ Subir archivos
+Wgraj pliki na tę maszynę; można je też upuścić na stronę ¦ Upload files to this machine; you can also drop them on the page ¦ Dateien auf diese Maschine hochladen; Sie können sie auch auf der Seite ablegen ¦ Sube archivos a esta máquina; también puedes soltarlos en la página
+Wgrywanie plików ¦ File upload ¦ Datei-Upload ¦ Subida de archivos
+Pliki zapisuje root, dlatego wpisz hasło do Baldura. Przez 15 minut na tym urządzeniu nie zapyta ponownie. ¦ Files are written as root, so enter your Baldur password. This device won't ask again for 15 minutes. ¦ Dateien werden als root geschrieben, geben Sie daher Ihr Baldur-Passwort ein. Auf diesem Gerät wird 15 Minuten lang nicht erneut gefragt. ¦ Los archivos los escribe root, así que introduce tu contraseña de Baldur. En este dispositivo no volverá a pedirla durante 15 minutos.
+Katalog ¦ Directory ¦ Verzeichnis ¦ Directorio
+Właściciel ¦ Owner ¦ Eigentümer ¦ Propietario
+Prawa ¦ Permissions ¦ Rechte ¦ Permisos
+domyślne ¦ default ¦ Standard ¦ por defecto
+zwykły plik (644) ¦ regular file (644) ¦ normale Datei (644) ¦ archivo normal (644)
+wykonywalny (755) ¦ executable (755) ¦ ausführbar (755) ¦ ejecutable (755)
+tylko właściciel (600) ¦ owner only (600) ¦ nur Eigentümer (600) ¦ solo el propietario (600)
+Nadpisz ¦ Overwrite ¦ Überschreiben ¦ Sobrescribir
+Pomiń ¦ Skip ¦ Überspringen ¦ Omitir
+Pomiń istniejące ¦ Skip existing ¦ Vorhandene überspringen ¦ Omitir los existentes
+już tam jest ¦ already there ¦ schon vorhanden ¦ ya está ahí
+razem: ¦ total: ¦ gesamt: ¦ total:
+są błędy ¦ there are errors ¦ es gibt Fehler ¦ hay errores
+nieprawidłowa nazwa pliku ¦ invalid file name ¦ ungültiger Dateiname ¦ nombre de archivo no válido
+nieprawidłowy właściciel albo prawa ¦ invalid owner or permissions ¦ ungültiger Eigentümer oder ungültige Rechte ¦ propietario o permisos no válidos
+nie ma takiego katalogu: {0} ¦ no such directory: {0} ¦ Verzeichnis nicht gefunden: {0} ¦ no existe el directorio: {0}
+nie ma katalogu {0} ¦ no directory {0} ¦ kein Verzeichnis {0} ¦ no existe el directorio {0}
+jest już katalog o nazwie {0} ¦ there is already a directory named {0} ¦ es gibt schon ein Verzeichnis namens {0} ¦ ya hay un directorio llamado {0}
+brak prawa zapisu w tym katalogu ¦ no permission to write to this directory ¦ keine Schreibrechte in diesem Verzeichnis ¦ sin permiso de escritura en este directorio
+nie ma takiego użytkownika albo grupy: {0} ¦ no such user or group: {0} ¦ Benutzer oder Gruppe nicht gefunden: {0} ¦ no existe ese usuario o grupo: {0}
+za mało miejsca: wolne {0} ¦ not enough space: {0} free ¦ zu wenig Platz: {0} frei ¦ no hay espacio suficiente: {0} libres
+wgrywanie przerwane – zacznij od nowa ¦ upload interrupted – start again ¦ Upload abgebrochen – bitte neu beginnen ¦ subida interrumpida: empieza de nuevo
+nie udało się zapisać: {0} ¦ could not write: {0} ¦ Schreiben fehlgeschlagen: {0} ¦ no se pudo escribir: {0}
+nie udało się zapisać pliku {0} ¦ could not save the file {0} ¦ Datei {0} konnte nicht gespeichert werden ¦ no se pudo guardar el archivo {0}
+nie udało się odebrać kawałka pliku ¦ could not receive a part of the file ¦ ein Teil der Datei kam nicht an ¦ no se pudo recibir una parte del archivo
+serwer pośredni nie przepuszcza tak dużych kawałków (limit rozmiaru zapytania) ¦ the reverse proxy rejects parts this large (request size limit) ¦ der Reverse Proxy lässt so große Teile nicht durch (Größenlimit für Anfragen) ¦ el proxy inverso no admite partes tan grandes (límite de tamaño de la petición)
+Przeciągnij, żeby zmienić wysokość. Dwuklik przywraca domyślną. ¦ Drag to change the height. Double-click restores the default. ¦ Ziehen, um die Höhe zu ändern. Doppelklick stellt den Standard wieder her. ¦ Arrastra para cambiar la altura. Doble clic restaura la predeterminada.
+Wysokość okienka ¦ Panel height ¦ Höhe des Fensters ¦ Altura del panel
+Przestoje ¦ Stalls ¦ Wartezeiten ¦ Esperas
+Odpowiedź ¦ Response ¦ Antwortzeit ¦ Respuesta
+historia z serwera kopii ¦ history from the backup server ¦ Verlauf vom Sicherungsserver ¦ historial del servidor de copias
+Serwer kopii czyta każdą kopię od początku do końca i porównuje sumy kontrolne. Duża maszyna to nawet kilka godzin. Rozmiary są sprzed kompresji. ¦ The backup server reads each backup from start to end and compares checksums. A large machine can take several hours. Sizes are before compression. ¦ Der Sicherungsserver liest jede Sicherung vollständig und vergleicht Prüfsummen. Eine große Maschine kann mehrere Stunden dauern. Größen vor der Komprimierung. ¦ El servidor de copias lee cada copia de principio a fin y compara las sumas de verificación. Una máquina grande puede tardar varias horas. Tamaños sin comprimir.
+Weryfikacja kopii ¦ Backup verification ¦ Sicherungen prüfen ¦ Verificación de copias
+Inne kontenery w tej sieci mają adresy z {0}. ¦ Other containers on this network use addresses from {0}. ¦ Andere Container in diesem Netz haben Adressen aus {0}. ¦ Los demás contenedores de esta red usan direcciones de {0}.
+W VLAN {#0} nie ma jeszcze kontenera ze stałym adresem. Wpisz adres albo wybierz DHCP. ¦ VLAN {#0} has no container with a static address yet. Enter an address or choose DHCP. ¦ In VLAN {#0} gibt es noch keinen Container mit fester Adresse. Geben Sie eine Adresse ein oder wählen Sie DHCP. ¦ En la VLAN {#0} aún no hay ningún contenedor con dirección fija. Escribe una dirección o elige DHCP.
+nowszy obraz ¦ newer image ¦ neueres Image ¦ imagen más nueva
+Zaktualizuj ({#0}) ¦ Update ({#0}) ¦ Aktualisieren ({#0}) ¦ Actualizar ({#0})
+Zaktualizuj obrazy ({#0}) ¦ Update images ({#0}) ¦ Images aktualisieren ({#0}) ¦ Actualizar imágenes ({#0})
+najpierw migawka ¦ snapshot first ¦ vorher Snapshot ¦ antes, una instantánea
+Gdy magazyn nie umie migawek, Baldur zrobi zamiast niej kopię zapasową. ¦ If the storage has no snapshots, Baldur makes a backup instead. ¦ Wenn der Speicher keine Snapshots kann, macht Baldur stattdessen eine Sicherung. ¦ Si el almacenamiento no admite instantáneas, Baldur hace una copia de seguridad.
+Bazy danych i Immich nie są zaznaczone: nowa wersja może wymagać ręcznych kroków. Zajrzyj najpierw do opisu wydania. ¦ Databases and Immich are not selected: a new version may need manual steps. Read the release notes first. ¦ Datenbanken und Immich sind nicht ausgewählt: Eine neue Version kann manuelle Schritte erfordern. Lesen Sie zuerst die Versionshinweise. ¦ Las bases de datos e Immich no están marcadas: una versión nueva puede requerir pasos manuales. Lee antes las notas de la versión.
+bez pliku compose, tylko ręcznie ¦ no compose file, manual only ¦ ohne Compose-Datei, nur manuell ¦ sin archivo compose, solo a mano
+z Portainera, zaktualizuj go tam ¦ from Portainer, update it there ¦ aus Portainer, dort aktualisieren ¦ de Portainer, actualízalo allí
+docker compose · na żywo ¦ docker compose · live ¦ docker compose · live ¦ docker compose · en directo
+aktualizuj też obrazy Dockera ¦ also update Docker images ¦ auch Docker-Images aktualisieren ¦ actualizar también las imágenes de Docker
+Na wybranych maszynach nie ma kontenerów z plikiem compose. ¦ The selected machines have no containers with a compose file. ¦ Auf den gewählten Maschinen gibt es keine Container mit Compose-Datei. ¦ Las máquinas elegidas no tienen contenedores con archivo compose.
+Po pakietach Baldur pobierze nowe obrazy, podmieni kontenery i sprawdzi, czy wstały. Wcześniej robi migawkę albo kopię. Bazy danych i Immich są domyślnie pominięte. ¦ After the packages Baldur pulls new images, replaces the containers and checks that they came up. It takes a snapshot or a backup first. Databases and Immich are skipped by default. ¦ Nach den Paketen lädt Baldur neue Images, ersetzt die Container und prüft, ob sie laufen. Vorher macht er einen Snapshot oder eine Sicherung. Datenbanken und Immich werden standardmäßig übersprungen. ¦ Después de los paquetes, Baldur descarga las imágenes nuevas, sustituye los contenedores y comprueba que arrancan. Antes hace una instantánea o una copia. Las bases de datos e Immich se omiten por defecto.
+Migawka ¦ Snapshot ¦ Snapshot ¦ Instantánea
+Sprawdzenie ¦ Check ¦ Prüfung ¦ Comprobación
+Kopia zapasowa zamiast migawki ¦ Backup instead of a snapshot ¦ Sicherung statt Snapshot ¦ Copia en lugar de instantánea
+Pobieranie: {0} ¦ Pulling: {0} ¦ Herunterladen: {0} ¦ Descargando: {0}
+{0}: Migawka ¦ {0}: Snapshot ¦ {0}: Snapshot ¦ {0}: Instantánea
+{0}: Sprawdzenie ¦ {0}: Check ¦ {0}: Prüfung ¦ {0}: Comprobación
+{0}: Kopia zapasowa zamiast migawki ¦ {0}: Backup instead of a snapshot ¦ {0}: Sicherung statt Snapshot ¦ {0}: Copia en lugar de instantánea
+{0}: Pobieranie: {1} ¦ {0}: Pulling: {1} ¦ {0}: Herunterladen: {1} ¦ {0}: Descargando: {1}
+{0}: Uruchamianie: {1} ¦ {0}: Starting: {1} ¦ {0}: Starten: {1} ¦ {0}: Iniciando: {1}
+Uruchamianie: {0} ¦ Starting: {0} ¦ Starten: {0} ¦ Iniciando: {0}
+na tej maszynie nie ma docker compose ¦ docker compose is not installed on this machine ¦ docker compose ist auf dieser Maschine nicht installiert ¦ docker compose no está instalado en esta máquina
+nie udało się pobrać obrazu; nic nie zostało zmienione ¦ could not pull the image; nothing was changed ¦ Image konnte nicht geladen werden; nichts wurde geändert ¦ no se pudo descargar la imagen; no se ha cambiado nada
+docker compose nie uruchomił usługi ¦ docker compose did not start the service ¦ docker compose hat den Dienst nicht gestartet ¦ docker compose no inició el servicio
+nie wstało po aktualizacji: {0} ¦ did not come up after the update: {0} ¦ läuft nach dem Update nicht: {0} ¦ no arrancó tras la actualización: {0}
+jeszcze startuje: {0} ¦ still starting: {0} ¦ startet noch: {0} ¦ aún arrancando: {0}
+stary obraz usunięty ¦ old image removed ¦ altes Image entfernt ¦ imagen antigua borrada
+nie ma czego aktualizować – sprawdź aktualizacje jeszcze raz ¦ nothing to update – check for updates again ¦ nichts zu aktualisieren – suchen Sie erneut nach Updates ¦ nada que actualizar: busca actualizaciones de nuevo
+migawka się nie udała, a magazyn kopii nie jest ustawiony – nic nie zostało zmienione ¦ the snapshot failed and no backup storage is set – nothing was changed ¦ der Snapshot ist fehlgeschlagen und kein Sicherungsspeicher ist eingestellt – nichts wurde geändert ¦ la instantánea falló y no hay almacenamiento de copias configurado: no se ha cambiado nada
+ani migawka, ani kopia się nie udała – nic nie zostało zmienione ¦ both the snapshot and the backup failed – nothing was changed ¦ Snapshot und Sicherung sind fehlgeschlagen – nichts wurde geändert ¦ fallaron la instantánea y la copia: no se ha cambiado nada
+Zaktualizowane obrazy: {#0} ¦ Updated images: {#0} ¦ Aktualisierte Images: {#0} ¦ Imágenes actualizadas: {#0}
+obrazy na {0}: {1} ¦ images on {0}: {1} ¦ Images auf {0}: {1} ¦ imágenes en {0}: {1}
+Kontener będzie uprzywilejowany: root w nim to root na hoście. iVentoy nie ma logowania, a po naciśnięciu Start w trybie „Internal” sam rozdaje adresy; gdy robi to router, najpierw zmień w iVentoy tryb serwera DHCP. ¦ The container will be privileged: root inside is root on the host. iVentoy has no login, and pressing Start in “Internal” mode makes it hand out addresses; if your router does that, change the DHCP server mode in iVentoy first. ¦ Der Container wird privilegiert: root darin ist root auf dem Host. iVentoy hat keine Anmeldung und verteilt nach Start im Modus „Internal“ selbst Adressen; macht das Ihr Router, ändern Sie zuerst den DHCP-Modus in iVentoy. ¦ El contenedor será privilegiado: root dentro es root en el host. iVentoy no tiene inicio de sesión y, al pulsar Start en modo «Internal», reparte direcciones; si eso lo hace tu router, cambia antes el modo del servidor DHCP en iVentoy.
+ta usługa ma stały port {#0} ¦ this service has a fixed port {#0} ¦ dieser Dienst hat den festen Port {#0} ¦ este servicio tiene el puerto fijo {#0}
+filmy, seriale i muzyka ¦ movies, series and music ¦ Filme, Serien und Musik ¦ películas, series y música
+instalacja systemów przez sieć (PXE) ¦ install systems over the network (PXE) ¦ Systeme über das Netz installieren (PXE) ¦ instalar sistemas por red (PXE)
+pilnuje, czy usługi działają ¦ watches whether services are up ¦ überwacht, ob Dienste laufen ¦ vigila si los servicios funcionan
+pobieranie filmów z sieci ¦ download videos from the web ¦ Videos aus dem Netz laden ¦ descargar vídeos de la web
+pobieranie torrentów ¦ torrent client ¦ Torrents laden ¦ descarga de torrents
+pobrane pliki: {0} ¦ downloads: {0} ¦ Downloads: {0} ¦ descargas: {0}
+katalog na filmy: {0} ¦ media directory: {0} ¦ Medienverzeichnis: {0} ¦ directorio de medios: {0}
+obrazy ISO: {0} ¦ ISO images: {0} ¦ ISO-Abbilder: {0} ¦ imágenes ISO: {0}
+zdjęcia: {0} ¦ photos: {0} ¦ Fotos: {0} ¦ fotos: {0}
+wydanie {0} ¦ release {0} ¦ Version {0} ¦ versión {0}
+Usługa ¦ Service ¦ Dienst ¦ Servicio
+Zadania ¦ Tasks ¦ Aufgaben ¦ Tareas
+Harmonogram kopii ¦ Backup schedule ¦ Sicherungsplan ¦ Programación de copias
+brama ¦ gateway ¦ Gateway ¦ puerta de enlace
+bez adresu ¦ no address ¦ keine Adresse ¦ sin dirección
+Kopiuj adres ¦ Copy address ¦ Adresse kopieren ¦ Copiar dirección
+brak łącza ¦ no link ¦ kein Link ¦ sin enlace
+bez karty ¦ no network card ¦ ohne Netzwerkkarte ¦ sin tarjeta
+bez maszyn ¦ no machines ¦ keine Maschinen ¦ sin máquinas
+Wolne karty ¦ Unused cards ¦ Freie Netzwerkkarten ¦ Tarjetas libres
+Bez mostu na tym hoście ¦ No bridge on this host ¦ Keine Bridge auf diesem Host ¦ Sin puente en este host
+host nie odpowiedział ¦ the host did not answer ¦ der Host hat nicht geantwortet ¦ el host no respondió
+Trwa kopia tej maszyny. Do jej końca Proxmox nie pozwala nic w niej zmieniać. ¦ This machine is being backed up. Proxmox allows no changes to it until the backup ends. ¦ Diese Maschine wird gerade gesichert. Bis dahin lässt Proxmox keine Änderungen zu. ¦ Se está haciendo una copia de esta máquina. Hasta que termine, Proxmox no permite cambios en ella.
+Proxmox wykonuje właśnie inne zadanie na tej maszynie. Spróbuj, gdy się skończy. ¦ Proxmox is running another task on this machine. Try again when it ends. ¦ Proxmox führt gerade eine andere Aufgabe auf dieser Maschine aus. Versuche es danach erneut. ¦ Proxmox está ejecutando otra tarea en esta máquina. Inténtalo cuando termine.
+niedokończona ¦ incomplete ¦ unvollständig ¦ incompleta
+zakończone z błędami ¦ finished with errors ¦ mit Fehlern beendet ¦ terminado con errores
+działa, jeszcze niesprawdzona ¦ running, not checked yet ¦ läuft, noch nicht geprüft ¦ en marcha, aún sin comprobar
+niesprawdzona ¦ not checked ¦ nicht geprüft ¦ sin comprobar
+Karta ¦ Card ¦ Karte ¦ Tarjeta
+Kontener będzie stał, dopóki go nie uruchomisz. ¦ The container stays down until you start it. ¦ Der Container bleibt gestoppt, bis du ihn startest. ¦ El contenedor seguirá parado hasta que lo inicies.
+Krótka przerwa w działaniu tego kontenera. ¦ This container will be down for a moment. ¦ Dieser Container ist kurz nicht erreichbar. ¦ Este contenedor dejará de funcionar un momento.
+Docker odmówił: {0} ¦ Docker refused: {0} ¦ Docker hat abgelehnt: {0} ¦ Docker lo ha rechazado: {0}
+kontener nie wstał (kod {0}): {1} ¦ the container did not come up (code {0}): {1} ¦ der Container ist nicht gestartet (Code {0}): {1} ¦ el contenedor no arrancó (código {0}): {1}
+kontener dalej działa ¦ the container is still running ¦ der Container läuft noch ¦ el contenedor sigue en marcha

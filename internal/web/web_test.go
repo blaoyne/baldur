@@ -243,6 +243,9 @@ func TestTerminalNeedsPassword(t *testing.T) {
 	if b := apiBody(c, ts.URL, "termOpen", `{"target":"ct:101"}`); !strings.Contains(b, `"elevate":"1"`) {
 		t.Fatalf("terminal bez hasła: %s", b)
 	}
+	if b := apiBody(c, ts.URL, "putStart", `{"target":"ct:101"}`); !strings.Contains(b, `"elevate":"1"`) {
+		t.Fatal("wgrywanie bez hasła", b)
+	}
 	if b := apiBody(c, ts.URL, "elevate", `{"password":"złe"}`); !strings.Contains(b, "złe hasło") {
 		t.Fatalf("złe hasło: %s", b)
 	}

@@ -170,11 +170,17 @@ func (a *App) Guest(kind string, id int, rng, part string) (map[string]any, erro
 		})
 	case "info":
 		if kind == "node" {
-			return gather(a.ctx, c, [][3]string{
+			m, err := gather(a.ctx, c, [][3]string{
 				{"tasks", n + "/tasks?limit=20&source=all", "opt"},
 				{"node", n + "/status", "opt"},
 				{"network", n + "/network", "opt"},
 			})
+			if err == nil {
+				if raw := a.nodeNetFull(m["network"]); raw != nil {
+					m["network"] = raw
+				}
+			}
+			return m, err
 		}
 		return gather(a.ctx, c, [][3]string{
 			{"status", g + "/status/current", "opt"},
@@ -182,6 +188,15 @@ func (a *App) Guest(kind string, id int, rng, part string) (map[string]any, erro
 			{"snapFeature", g + "/feature?feature=snapshot", "opt"}, // czy Proxmox w ogóle pozwala zrobić tej maszynie migawkę
 			{"tasks", fmt.Sprintf("%s/tasks?limit=12&source=all&vmid=%d", n, id), "opt"},
 		})
+	case "net":
+		if kind == "node" {
+			return map[string]any{}, nil
+		}
+		l, err := a.guestNets(c, g, kind, id)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"nets": l}, nil
 	case "backups":
 		if kind == "node" {
 			return gather(a.ctx, c, [][3]string{

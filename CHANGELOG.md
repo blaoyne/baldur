@@ -1,5 +1,40 @@
 # Changelog
 
+## 4.12.4 · 2026-12-28
+- Docker: containers can be started, restarted and stopped from the machine page. Baldur checks that the container really came up, and shows the last line of its log if it did not.
+- iPad: the page no longer slides under the menu, and the houses on the Quayside are no longer cut off.
+- Quayside: all houses stand in one row as long as they fit. Another row only appears on a narrower screen or with many machines, and then the rows are evenly filled. The host house is smaller.
+- A machine that was off during the check is no longer shown as up to date. It can be started from the expanded row, and once running it is shown as waiting for a check.
+- A running backup and other Proxmox tasks come back after the page is reloaded. While a backup runs, the power buttons of that machine are locked, also when the backup was started elsewhere.
+- A backup started from the machine page shows a percentage and a progress bar, and can be stopped.
+- "Tasks" on the machine page: click a row to open its log.
+- A backup still being written is marked as running and cannot be deleted or verified. An interrupted one is marked as incomplete.
+- Monitoring: a stopped machine can be opened and started. Restarting the Proxmox host is on its own page, and "Restarts" only shows up when something is waiting for one.
+- Phone: the job panel sits above the bottom menu and no longer hides the end of the log, the pills show machine names, and Dashboard rows are lower and open the machine page.
+- Tags: while a backup runs, Baldur says so at once instead of showing a Proxmox error.
+- The machine page shows the IP address, VLAN, gateway, bridge and MAC of every network card, also with DHCP. A click on the address copies it.
+- Host page, "Network": for every physical card and bridge you can see which machines use it, with VLAN, address and MAC, plus link speed and unused cards.
+- Monitoring: "Service addresses" moved to the very bottom and can be collapsed.
+- Machine, host and backup server pages redone: a strip of charts (a click enlarges one) and one panel with tabs. A red dot on a tab means something needs attention.
+- The backup server has its own charts: CPU, memory, network, disk, load and storage usage.
+- Disk health (S.M.A.R.T.) on the Proxmox host, the backup server and other physical machines: temperature, wear, power-on time, bad sectors. You get a notification when a disk gets worse. On hosts where Baldur does not log in as root, run "Prepare host" once more.
+- Docker images can be updated from Baldur: first a snapshot or a backup, then the new image and a check that the service came up. The service window can do it too. Databases and Immich are skipped by default, and containers without a compose file are left alone.
+- File upload: drop a file on a machine or use "Upload file" on its page. Baldur asks before overwriting, and an interrupted upload leaves nothing behind.
+- Tags: a click on the machine page changes the name and color, "+" adds another one. Colors are shared with Proxmox.
+- Backups: "Verify unchecked" for all containers at once.
+- New container: recipes for Immich, Jellyfin, MeTube, qBittorrent, iVentoy and Uptime Kuma; entering a VLAN ID fills in the address and gateway.
+- The output window has a grip for changing its height; a double-click restores the default.
+- iPad and other tablets: the page fits the browser window, tables and headers are no longer cut off, and the menu starts collapsed.
+- Menu: Backups come before Network.
+- Fix: "Stop" on backup server tasks now really stops them.
+- One output window for everything: tasks of Proxmox and the backup server now open at the bottom, just like updates, with a pill for every backup or machine, a readable summary of the steps and the full original log. Two jobs at once get tabs. Verification, synchronization and clean-up on the backup server can be stopped from there.
+- "Log" button on the dashboard: brings back the output of the last job after it closed, also after a Baldur restart.
+- Docker containers and services: an expanded machine in Monitoring and the machine page show what runs there, with ports and the addresses from "Service addresses". Stopped containers come first. Read only when a machine is opened.
+- Terminal: "Tools" checks which handy programs are missing on the machine and installs the ticked ones, without recommended packages and only if apt would not remove anything.
+- Quay: can be collapsed to a narrow strip; the legend moved to (i); a click on the switch turns the moving dots off and on.
+- The back button is just an arrow.
+- Phone: Terminal, Disk, Speed and Options fit in one row on the machine page.
+
 ## 4.10.2 · 2026-12-26
 - Checking for updates is much faster: three containers at a time and a single entry into each container instead of several. Updates and tools start sooner too.
 - The queue lists all machines from the start.

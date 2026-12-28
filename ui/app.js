@@ -7,14 +7,16 @@ const IMG = { wl: '__WORD_L__', wd: '__WORD_D__', bl: '__B_L__', bd: '__B_D__', 
 const ZMIANY = __ZMIANY__, CHANGELOG = __CHANGELOG__;
 
 const call = (method, args) => rawCall(method, args).catch(e => { if (e.message !== 'potwierdź hasło') errAdd(method, e.message || e); throw e; });
+// odmowy Proxmoxa z powodu blokady maszyny – po ludzku
+const niceErr = t => { const m = /(?:VM|CT)[\s\d]*is locked \(([\w-]+)\)/i.exec(t || ''); return m ? (m[1] === 'backup' ? LOCKTXT.backup : LOCKTXT.x) : t; };
 const rawCall = (method, args) => {
   if (typeof window.baldurCall === 'function') {
-    return window.baldurCall(method, JSON.stringify(args || {})).then(r => r);
+    return window.baldurCall(method, JSON.stringify(args || {})).catch(e => { throw new Error(niceErr(e && e.message || String(e))); });
   }
   return fetch('/api/' + method, { method: 'POST', headers: { 'X-Baldur': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}), credentials: 'same-origin' })
     .then(r => r.json()).then(r => {
       if (r.login) { location.href = '/login'; throw new Error(r.error); }
-      if (r.error) throw new Error(r.error); return r.result;
+      if (r.error) throw new Error(niceErr(r.error)); return r.result;
     });
 };
 // ostatnie błędy interfejsu (do raportu) – tylko w tej przeglądarce, najwyżej 50, powtórki zliczane
@@ -33,7 +35,7 @@ const isWeb = () => S && S.mode === 'web';
 const isWindow = () => S && S.mode === 'window';
 // konto tylko do podglądu: serwer i tak odrzuci wszystko inne – tu chodzi o to, żeby nie pokazywać martwych przycisków
 const isView = () => !!(S && S.role === 'podglad');
-const VIEW_OK = new Set(('allChanges changePw close dense dockMin fold font grange hideJob histMore histOpen jobDock jobFull jobPick lang layout logout monLay monRow monSort more noop '
+const VIEW_OK = new Set(('allChanges changePw close dense dockMin fold font grange hideJob histMore histOpen jobDock jobFull jobPick lang layout logout monLay monRow monSort more noop chBig svcFold sysOpen smOpen cardTab storNo logTog netTog quaySize '
   + 'bkReload bkRow bkTab bkHide bkFull dockSwap openGuest openJob pal palSel pkgGo pkgGroup pkgHost pkgQ pkgSec pw repo revoke rowOpen shade sideTog spClose spPick tbl tfBegin tfCancel tfCopy tfDisable tfDone tfEnable tfOff theme themeTog tile view wanRange wxLoc wxTog').split(' '));
 const VIEW_SCREENS = ['pulpit', 'monitoring', 'maszyna', 'pakiety', 'siec', 'kopie', 'ustawienia', 'o'];
 // z gotowego widoku znika każdy element z działaniem spoza listy; pigułka z informacją zostaje jako napis
@@ -60,18 +62,41 @@ const store = {
 };
 // przełączniki przebiegu zadania są pamiętane w przeglądarce
 // kolejka w jednym rzędzie: gdy się nie mieści, pastylki zachodzą na siebie; zostaje zapas na rozsunięcie jednej pod kursorem
+// wysokość okienka z przebiegiem: uchwyt na górnej krawędzi, zapamiętana na urządzeniu
+const DOCKH = 'baldur-okienko-h';
+function dockSize(px, keep) {
+  const el = document.querySelector('.jobdock:not(.full):not(.min)'), t = el && el.querySelector('.term'), rest = (el && t ? el.offsetHeight - t.offsetHeight : 120) + (isPhone() ? 100 : 0);
+  if (px) px = Math.round(Math.max(60, Math.min(px, innerHeight - rest - 8)));
+  document.documentElement.style.setProperty('--dockh', px ? px + 'px' : ''); if (!px) document.documentElement.style.removeProperty('--dockh');
+  if (keep) store.set(DOCKH, px ? String(px) : '');
+  dockRoom(document);
+  if (t && U.follow !== false) t.scrollTop = t.scrollHeight;
+  termPlace();
+}
+addEventListener('pointerdown', e => {
+  const g = e.target.closest && e.target.closest('.dockgrip'); if (!g || e.button) return;
+  e.preventDefault(); g.focus();
+  if (Date.now() - (U.gripAt || 0) < 450) { U.gripAt = 0; dockSize(0, true); return; } // dwuklik, także palcem
+  U.gripAt = Date.now();
+  const t = g.closest('.jobdock').querySelector('.term'), y0 = e.clientY, h0 = t.offsetHeight; let h = 0;
+  const mv = ev => { if (!h && Math.abs(y0 - ev.clientY) < 4) return; U.gripAt = 0; h = h0 + y0 - ev.clientY; dockSize(h); }, up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); document.body.classList.remove('gripping'); if (h) dockSize(h, true); };
+  document.body.classList.add('gripping'); addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+});
+addEventListener('keydown', e => { const g = e.target.closest && e.target.closest('.dockgrip'); if (!g || !['ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); dockSize(g.closest('.jobdock').querySelector('.term').offsetHeight + (e.key === 'ArrowUp' ? 24 : -24), true); });
 function queueFit(root) {
   const q = root.querySelector('.queue.dom'); if (!q || !q.clientWidth) return;
   const it = [...q.children], cs = getComputedStyle(q), W = q.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), gap = parseFloat(cs.columnGap) || 0;
   const w = it.map(e => e.offsetWidth), hid = i => i + 1 < it.length && it[i + 1].classList.contains('cov'); // i chowa się pod i+1
   const width = v => w.reduce((a, x, i) => a + (hid(i) ? Math.min(x + gap, v) : x + (i + 1 < w.length ? gap : 0)), 0), room = Math.max(0, ...w.filter((x, i) => hid(i)));
   let v = 1e4;
-  if (width(v) + 6 > W) { for (v = 150; v > 24 && width(v) + room - v + 6 > W; v -= 2); }
+  if (width(v) + 6 > W) { for (v = 150; v > (isPhone() ? 84 : matchMedia('(pointer:coarse)').matches ? 46 : 24) && width(v) + room - v + 6 > W; v -= 2); }
   const m = {}; let diff = false;
   it.forEach((e, i) => { const ov = hid(i) ? Math.max(0, Math.round(w[i] + gap - v)) : 0; m[e.dataset.k] = ov; if (((U.qm || {})[e.dataset.k] || 0) !== ov) diff = true; });
-  if (!diff) return;
+  // wybrana pastylka ma być widoczna; pozycję mierzy się po rozsunięciu (margines ma animację 0,16 s)
+  const pk = q.querySelector('.pick'), k1 = pk ? pk.dataset.k : '', k0 = q._pk, see = () => { q._pk = k1; clearTimeout(q._t); q._t = setTimeout(() => { const c = q.querySelector('.pick'); if (c && q.scrollWidth > q.clientWidth + 2) q.scrollLeft = c.offsetLeft + c.offsetWidth - q.clientWidth + 12; }, 200); };
+  if (!diff) { if (k1 !== k0) see(); return; }
   U.qm = m; it.forEach((e, i) => { if (i) e.style.setProperty('--ov', m[it[i - 1].dataset.k] + 'px'); });
-  const pick = q.querySelector('.pick'); if (pick && q.scrollWidth > q.clientWidth + 2) q.scrollLeft = pick.offsetLeft + pick.offsetWidth - q.clientWidth + 12;
+  see();
 }
 function logPrefs() { U.allLines = store.get('baldur-log-wszystko') === '1'; U.onlyWarn = store.get('baldur-log-bledy') === '1'; U.follow = store.get('baldur-log-stoi') !== '1'; }
 function theme() {
@@ -88,6 +113,7 @@ function setTheme(t) {
   applyTheme(); applyPal(); render();
 }
 applyTheme();
+if (+store.get('baldur-okienko-h')) document.documentElement.style.setProperty('--dockh', +store.get('baldur-okienko-h') + 'px');
 // motywy kolorów: przebieg i logi („output”) oraz terminal – każde urządzenie swoje
 // a: 16 kolorów ANSI (czarny, czerwony, zielony, żółty, niebieski, magenta, cyjan, biały, potem jasne)
 const PALS = {
@@ -142,7 +168,7 @@ function uiVars(k) {
   for (const n in c) { const b = tint(c[n]); v[n] = legible(c[n], [...bgs, b], 4.5, l); v[n + 'bg'] = b; }
   return Object.assign(v, { bg, side: l ? card : mix(p.bg, '#000000', .16), card, card2, hover: mix(card, card2, .6), line: mix(card, p.fg2, .13), line2: mix(card, p.fg2, .22), sep: mix(card, p.fg2, .1),
     tx: t(p.step, 9), tx2: t(p.fg2, 7), mut: t(p.fg, 4.6), dim: t(p.dim, 4.5), acc, acc2: mix(acc, end, .25), accbg: tint(acc), accline: mix(acc, card, .35),
-    go1: mix(go, '#FFFFFF', .06), go2: mix(go, '#000000', .06), gotx, danger: t(a[1 + o], 4.5), ctbg: card2, cttx: t(p.fg2, 7) });
+    go1: mix(go, '#FFFFFF', .06), go2: mix(go, '#000000', .06), gotx, danger: legible(a[1 + o], ['#FFFFFF'], 4.5, true), ctbg: card2, cttx: t(p.fg2, 7) });
 }
 let uiSet = [];
 function applyUI() {
@@ -164,7 +190,7 @@ const palOut = mode => palGet('out', mode), palTerm = mode => palGet('term', mod
 function applyPal() {
   applyUI();
   const p = PALS[palOut()], st = document.documentElement.style, a = p.a, o = p.nb ? 0 : 8;
-  const v = { bg: p.bg, fg: p.fg, fg2: p.fg2, step: p.step, dim: p.dim, t: p.t, line: p.line, line2: p.line2, btn: p.btn, orange: p.orange,
+  const v = { bg: p.bg, fg: p.fg, fg2: p.fg2, step: p.step, dim: legible(p.dim, [p.bg], 4.5, !!p.l), t: p.t, line: p.line, line2: p.line2, btn: p.btn, orange: p.orange,
     red: a[1 + o], bred: a[1 + o], green: a[2 + o], yellow: a[3 + o], blue: a[4 + o], magenta: a[5 + o], cyan: a[6 + o] };
   for (const k in v) st.setProperty('--o-' + k, v[k]);
   const pt = palTerm();
@@ -531,7 +557,7 @@ function totals() {
 }
 const busy = () => !!(S && S.job && S.job.running);
 const hasAPI = () => !!(S && (S.cfg.PveToken || S.api)) || !!(S && S.demoAPI);
-function jobVisible() { const j = S && S.job; return j && (j.running || j.id !== U.hideJob) && j.kind !== 'key' && j.kind !== 'prepare' ? j : null; }
+function jobVisible() { const j = S && S.job; return j && (j.running || j.id !== U.hideJob && (!j.old || U.openJob)) && j.kind !== 'key' && j.kind !== 'prepare' ? j : null; }
 const isPhone = () => window.matchMedia && matchMedia('(max-width: 720px)').matches;
 
 // pastylka stanu maszyny
@@ -546,9 +572,13 @@ function restartLine(m) {
 const upSnaps = id => { const st = statusOf(S.cfg.Pve); return (st && st.snaps && st.snaps[id]) || []; };
 const snapWhen = n => { const d = /^baldur(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)$/.exec(n); return d ? `${d[3]}.${d[2]}, ${d[4]}:${d[5]}` : n; };
 const undoBtn = (id, name, s) => `<button class="btn sm" data-act="upUndo" data-id="${esc(id)}" data-name="${esc(name)}" data-s="${esc(s)}">Cofnij do…</button>`;
+// maszyna wyłączona podczas sprawdzania mogła już wstać – liczy się stan z Proxmoxa
+const isOff = m => { const x = m.kind === 'CT' && U.mon && U.mon.items.find(i => i.type === 'lxc' && String(i.id) === String(m.id)); return x ? x.status !== 'running' : m.skipped === 'zatrzymany'; };
+const skipTxt = m => m.skipped !== 'zatrzymany' ? 'pominięty (' + esc(m.skipped) + ')' : isOff(m) ? 'wyłączona' : 'działa, jeszcze niesprawdzona';
+const osShort = v => String(v || '').replace(/ GNU\/Linux/, '').replace(/\s*\(.*\)/, '');
 function statePills(m) {
   if (m.failed) return `<span class="pill bad" title="${esc(m.errors.join(' | '))}">${I('x')}błąd</span> <span class="bad" style="font-size:12.5px;white-space:normal">${esc(m.errors[0] || '')}</span>`;
-  if (m.skipped) return `<span class="mut" style="font-size:12.5px">${m.skipped === 'zatrzymany' ? 'zatrzymany – pomijam' : 'pominięty (' + esc(m.skipped) + ')'}</span>`;
+  if (m.skipped) return `<span class="mut" style="font-size:12.5px">${skipTxt(m)}</span>`;
   if (m.count < 0) return '<span class="mut">?</span>';
   if (m.count === 0) return `<span class="pill ok">${I('check')}aktualny</span>`;
   return `<span class="pill up">${I('up')}${pk(m.count)}</span>${m.security ? ` <span class="pill sec">${I('shield')}${m.security} bezp.</span>` : ''}`;
@@ -592,22 +622,20 @@ function render() {
   let body = mainView(phone);
   let dj = !U.jobShown && jobVisible();
   if (dj && !(dj.running || U.openJob || dj.kind !== 'check')) dj = null;
-  if (dj && dj.id !== U.dockJobId) { U.dockJobId = dj.id; if (dj.running) U.dockSel = 'job'; } // nowe zadanie Baldura wychodzi na wierzch
-  const bj = bkJobVisible();
-  // jedno miejsce na dole: pokazuje to, co ruszyło później; drugie jest pod pastylką w belce
-  const pickBk = bj && (!dj || (U.dockSel ? U.dockSel === 'bk' : bj.started >= dj.started));
-  if (bj && pickBk) body += viewJob(bj, true, dj ? dj.title : '');
-  else if (dj) body += viewJob(dj, true, bj ? bj.title : ''); // okienko przebiegu na dole 
+  if (dj && dj.id !== U.dockJobId) { U.dockJobId = dj.id; if (dj.running) U.dockSel = 'job'; U.dockMin = false; } // nowe zadanie Baldura wychodzi na wierzch
+  // jedno miejsce na dole: przy kilku zadaniach naraz są zakładki, na wierzchu to, co wybrano albo co ruszyło ostatnie
+  const dl = dockList(dj), dk = dl.find(x => x.k === U.dockSel) || dl.slice().sort((x, y) => (y.j.started || 0) - (x.j.started || 0))[0];
+  if (dk || U.dockHad) { U.dockHad = !!dk; try { sessionStorage.setItem('baldur-dock', dk && !U.dockMin ? '1' : ''); } catch (_) {} }
+  if (dk) body += viewJob(dk.j, true, dl, dk.k);
   if (!['terminal', 'dysk'].includes(U.view)) body += '<footer class="copy" data-key="copy" data-nt>© Blaoyne 2026</footer>'; // terminal i mapa dysku biorą całą wysokość
   const lay = S.cfg.Layout || 'lista';
+  mainSize(lay);
   let html = '';
   if (phone) html = `<div class="app">${phead()}<main class="main">${body}</main>${bnav()}</div>${U.more ? moreSheet() : ''}`;
   else if (lay === 'karty' && !U.jobShown) html = `<div class="app"><main class="main">${headerB()}${body}</main></div>`;
   else html = `<div class="app">${side()}<main class="main">${body}</main></div>`;
-  html += taskPanel();
-  html += optsWin() + speedWin() + bkWin() + pbsEdWin() + winWin() + bkLogWin();
+  html += optsWin() + speedWin() + bkWin() + pbsEdWin() + winWin();
   if (U.modal) html += modal();
-  if (U.drop) html += dropOverlay();
   if (U.toast) html += `<div class="toast ${U.toast.ok ? 'ok' : ''}" role="status">${esc(U.toast.msg)}${U.toast.ok ? '' : ' <button class="linkbtn" data-act="repOpen">Zgłoś błąd</button>'}</div>`;
   const tpl = document.createElement('div');
   tpl.innerHTML = html;
@@ -618,21 +646,28 @@ function render() {
   if (tipOn && (!tipOn.isConnected || tipStale(tipOn))) tipHide();
   // kręciołki i kursor zgrane z zegarem strony – nowy element nie zaczyna obrotu od zera
   for (const el of root.querySelectorAll('.spin,.cursor')) { try { for (const an of el.getAnimations()) an.startTime = 0; } catch (_) {} }
-  for (const el of root.querySelectorAll('.ptlog:not(.full)')) el.scrollTop = el.scrollHeight; // przebieg zadania: zawsze ostatnie linie
   termPlace();
-  queueFit(root);
+  queueFit(root); dockRoom(root);
+  if (!tip.line.hidden && tip.svg) { const q = tip.svg.isConnected && tip.svg.getBoundingClientRect(); if (!q || Math.abs(q.top - tip.top) > 1) chartHide(); }
   const dm = root.querySelector('.dmap'); if (dm && dm.clientWidth && Math.abs(dm.clientWidth - (U.dmapW || 0)) > 4) { U.dmapW = dm.clientWidth; setTimeout(render, 0); }
   const t = root.querySelector('.term.follow');
   if (t && U.follow && t.scrollTop < (t._top || 0) - 1 && t.scrollHeight - t.scrollTop - t.clientHeight > 2) { U.follow = false; setTimeout(render, 0); } // przewinięte w górę tuż przed odświeżeniem
   if (t) { if (U.follow && !U.logHold) t.scrollTop = t.scrollHeight; t._top = t.scrollTop; }
-  const bl = root.querySelector('.bklog');
-  if (bl && U.bkLog && U.bkLog.running) bl.scrollTop = bl.scrollHeight; // log kopii: zawsze ostatnie linie, dopóki trwa
 }
 
+// telefon: okienko stoi nad dolnym menu, a strona dostaje pod sobą tyle miejsca, żeby dało się ją przewinąć do końca
+function dockRoom(root) {
+  const st = document.documentElement.style, b = isPhone() && root.querySelector('.bnav'), d = b && root.querySelector('.jobdock:not(.full)');
+  st.setProperty('--bn', (b ? b.offsetHeight : 0) + 'px'); st.setProperty('--dk', (d ? d.offsetHeight : 0) + 'px');
+}
 const bkWarnN = () => { const w = S.bkWarn || {}; return (w.pve || 0) + (w.pbs || 0); };
+// menu: na tablecie domyślnie zwinięte, dopóki ktoś go sam nie rozwinie
+const menuMini = () => { const v = store.get('baldur-menu'); return v ? v === 'zwiniete' : innerWidth <= 1000; };
+// szerokość samej treści (bez menu): „m” – tablet, „s” – tablet z rozwiniętym menu; telefon ma własne reguły
+function mainSize(lay) { const w = innerWidth - (lay === 'karty' ? 0 : menuMini() ? 64 : 216), d = document.documentElement; if (isPhone() || w >= 860) delete d.dataset.mw; else d.dataset.mw = w < 660 ? 's' : 'm'; }
 function side() {
   const t = totals(), j = busy();
-  const mini = store.get('baldur-menu') === 'zwiniete';
+  const mini = menuMini();
   const nav = (v, ic, txt, extra = '') => `<button class="nav ${U.view === v ? 'on' : ''}" data-act="view" data-v="${v}" title="${txt}">${I(ic)}<span class="txt">${txt}</span>${extra}</button>`;
   const th = theme();
   const tog = mini ? 'Rozwiń menu' : 'Zwiń menu';
@@ -642,8 +677,8 @@ function side() {
     ${nav('pulpit', 'grid', 'Pulpit', j ? `<span class="badge">${spin}</span>` : t.n ? `<span class="badge ${t.sec ? 'sec' : ''}">${t.n}</span>` : '')}
     ${nav('monitoring', 'pulse', 'Monitoring', t.reboot ? `<span class="badge sec" title="czeka na restart">${t.reboot}</span>` : '')}
     ${nav('pakiety', 'box', 'Pakiety', t.pk ? `<span class="badge">${t.pk}</span>` : '')}
-    ${nav('siec', 'gauge', 'Sieć')}
     ${nav('kopie', 'save', 'Kopie', bkWarnN() ? `<span class="badge sec" title="wymagają uwagi">${bkWarnN()}</span>` : '')}
+    ${nav('siec', 'gauge', 'Sieć')}
     ${isView() ? '' : nav('narzedzia', 'tool', 'Narzędzia') + nav('logi', 'file', 'Logi')}
     <div class="grow"></div>
     <div class="seg" role="group" aria-label="Motyw"><button class="${th === 'jasny' ? 'on' : ''}" data-act="theme" data-v="jasny">${I('sun', 's')}Jasny</button><button class="${th === 'ciemny' ? 'on' : ''}" data-act="theme" data-v="ciemny">${I('moon', 's')}Ciemny</button></div><button class="nav minitheme" data-act="themeTog" title="${th === 'jasny' ? 'Przełącz na ciemny' : 'Przełącz na jasny'}" aria-label="Motyw">${I(th === 'jasny' ? 'moon' : 'sun')}</button>
@@ -656,7 +691,7 @@ function side() {
 
 function phead() {
   return `<header class="phead"><div class="grow">${word()}<small>${busy() ? esc(S.job.title.toLowerCase()) + '…' : S.lastTime ? 'sprawdzone ' + hhmm(S.lastTime) : 'jeszcze nie sprawdzano'}</small></div>
-    <button class="btn ico" data-act="check" ${busy() ? 'disabled' : ''} aria-label="Sprawdź">${busy() ? spin : I('sync')}</button></header>`;
+    ${logBtn('ico')}<button class="btn ico" data-act="check" ${busy() ? 'disabled' : ''} aria-label="Sprawdź">${busy() ? spin : I('sync')}</button></header>`;
 }
 function bnav() {
   const t = totals();
@@ -668,7 +703,7 @@ function bnav() {
 function moreSheet() {
   const th = theme();
   const nav = (v, ic, txt) => `<button class="nav ${U.view === v ? 'on' : ''}" data-act="view" data-v="${v}">${I(ic)}<span class="txt">${txt}</span></button>`;
-  return `<div class="more" data-act="more"><div>${nav('siec', 'gauge', 'Sieć')}${nav('kopie', 'save', 'Kopie')}${isView() ? '' : nav('narzedzia', 'tool', 'Narzędzia') + nav('logi', 'file', 'Logi')}${nav('ustawienia', 'cog', 'Ustawienia')}${nav('o', 'info', 'O programie')}
+  return `<div class="more" data-act="more"><div>${nav('kopie', 'save', 'Kopie')}${nav('siec', 'gauge', 'Sieć')}${isView() ? '' : nav('narzedzia', 'tool', 'Narzędzia') + nav('logi', 'file', 'Logi')}${nav('ustawienia', 'cog', 'Ustawienia')}${nav('o', 'info', 'O programie')}
     <div class="seg"><button class="${th === 'jasny' ? 'on' : ''}" data-act="theme" data-v="jasny">${I('sun', 's')}Jasny</button><button class="${th === 'ciemny' ? 'on' : ''}" data-act="theme" data-v="ciemny">${I('moon', 's')}Ciemny</button></div><button class="nav minitheme" data-act="themeTog" title="${th === 'jasny' ? 'Przełącz na ciemny' : 'Przełącz na jasny'}" aria-label="Motyw">${I(th === 'jasny' ? 'moon' : 'sun')}</button>
     ${isWeb() ? `<button class="nav" data-act="logout">${I('out')}<span class="txt">Wyloguj</span></button>` : ''}
     <div class="foot"><img src="${IMG.ps}" alt=""><div><b>Baldur ${esc(S.version.replace(/\.0$/, ''))}</b>${isView() ? 'tylko podgląd' : isWeb() ? esc(S.selfHost) : 'zarządzanie serwerami'}</div></div></div></div>`;
@@ -678,7 +713,7 @@ function headerB() {
   const t = totals(), b = busy();
   const bt = (v, txt) => `<button class="btn ${U.view === v ? 'on' : ''}" data-act="view" data-v="${v}">${txt}</button>`;
   return `<header class="col" style="gap:6px"><div class="row"><div class="brand" style="padding:0 10px 0 0">${word()}</div><div class="grow"></div>
-    ${bt('pulpit', 'Pulpit')}<button class="btn" data-act="check" ${b ? 'disabled' : ''}>${I('sync')}Sprawdź</button>${bt('monitoring', 'Monitoring' + (t.reboot ? ` (${t.reboot})` : ''))}${bt('pakiety', 'Pakiety')}${bt('siec', 'Sieć')}${bt('kopie', 'Kopie')}${isView() ? '' : bt('narzedzia', 'Narzędzia') + bt('logi', 'Logi')}${bt('ustawienia', 'Ustawienia')}
+    ${logBtn()}${bt('pulpit', 'Pulpit')}<button class="btn" data-act="check" ${b ? 'disabled' : ''}>${I('sync')}Sprawdź</button>${bt('monitoring', 'Monitoring' + (t.reboot ? ` (${t.reboot})` : ''))}${bt('pakiety', 'Pakiety')}${bt('kopie', 'Kopie')}${bt('siec', 'Sieć')}${isView() ? '' : bt('narzedzia', 'Narzędzia') + bt('logi', 'Logi')}${bt('ustawienia', 'Ustawienia')}
     <button class="btn ico ${U.view === 'o' ? 'on' : ''}" data-act="view" data-v="o" aria-label="O programie" title="O programie">${I('info')}</button>
     <button class="btn ico" data-act="theme" data-v="${theme() === 'jasny' ? 'ciemny' : 'jasny'}" aria-label="Zmień motyw" title="Zmień motyw">${I(theme() === 'jasny' ? 'moon' : 'sun')}</button>
     ${isWeb() ? `<button class="btn ico" data-act="logout" aria-label="Wyloguj" title="Wyloguj">${I('out')}</button>` : ''}
@@ -722,15 +757,16 @@ function certBanner() {
   return cs.length ? `<div class="banner ${cs.some(c => c.days < 0) ? 'badb' : 'warnb'}" data-key="certs"><div class="col" style="gap:2px">${cs.map(c => `<span>${esc(certTxt(c))}</span>`).join('')}</div><div class="grow"></div><button class="btn sm" data-act="view" data-v="monitoring">Szczegóły</button></div>` : '';
 }
 // sekcja Monitoringu: adresy usług; te, które nie odpowiadają – pierwsze
+const svcOpen = () => store.get('baldur-adresy') === '1'; // domyślnie zwinięte
 function svcCard() {
   const v = S.svc || {}, l = (v.list || []).slice().sort((a, b) => (a.at && !a.ok ? 0 : 1) - (b.at && !b.ok ? 0 : 1));
   if (!l.length) return '';
-  const down = l.filter(s => s.at && !s.ok).length;
-  return `<section class="card col" style="gap:10px" data-key="svc"><div class="row"><div class="lab">Adresy usług</div>
-      ${v.at ? `<span class="pill ${down ? 'bad' : 'ok'}">${down ? `nie odpowiada: ${down}` : 'odpowiadają wszystkie'}</span><span class="mut" style="font-size:12.5px">sprawdzone ${hhmm(v.at)}</span>` : ''}<div class="grow"></div>
-      <button class="btn sm start" data-act="svcCheck" ${v.busy ? 'disabled' : ''}>${v.busy ? spin : I('play', 's')}Sprawdź adresy</button></div>
-    <div class="chips">${l.map(s => { const hid = /^#/.test(s.url), tag = hid ? 'span' : 'a'; return `<${tag} class="svc ${!s.at ? '' : s.ok ? 'ok' : 'down'}" ${hid ? '' : `href="${esc(s.url)}" target="_blank" rel="noopener noreferrer"`} data-key="${esc(s.url)}" title="${esc(s.machine || 'bez przypisanej maszyny')}"><i></i>${hid ? `<b><span>usługa</span> <span data-nt>${esc(s.name)}</span></b>` : `<b data-nt>${esc(s.name)}</b>`}<span class="mut">${!s.at ? '' : s.ok ? s.ms + ' ms' : esc(s.err || '')}</span></${tag}>`; }).join('')}</div>
-    ${(v.certs || []).length ? `<div class="mut" style="font-size:12.5px">${v.certs.map(c => `<div class="${c.days < 0 ? 'bad' : c.days <= v.warnDays ? 'sec' : ''}">${c.days <= v.warnDays ? esc(certTxt(c)) : `certyfikat ${esc(c.name)} ważny do ${new Date(c.end * 1000).toLocaleDateString('pl-PL')} · adresów: ${c.n}`}</div>`).join('')}</div>` : ''}</section>`;
+  const down = l.filter(s => s.at && !s.ok).length, op = svcOpen();
+  return `<section class="card col" style="gap:10px" data-key="svc"><div class="row"><button class="linkbtn svcf" data-act="svcFold" aria-expanded="${op}">${I(op ? 'down' : 'chevr', 's')}<span class="lab">Adresy usług</span> <span class="mut" data-nt>${l.length}</span></button>
+      ${v.at ? `<span class="pill ${down ? 'bad' : 'ok'}">${down ? `nie odpowiada: ${down}` : 'odpowiadają wszystkie'}</span><span class="mut" style="font-size:12.5px">sprawdzone ${hhmm(v.at)}</span>` : ''}${op ? `<div class="grow"></div>
+      <button class="btn sm start" data-act="svcCheck" ${v.busy ? 'disabled' : ''}>${v.busy ? spin : I('play', 's')}Sprawdź adresy</button>` : ''}</div>
+    ${!op ? '' : `<div class="chips">${l.map(s => { const hid = /^#/.test(s.url), tag = hid ? 'span' : 'a'; return `<${tag} class="svc ${!s.at ? '' : s.ok ? 'ok' : 'down'}" ${hid ? '' : `href="${esc(s.url)}" target="_blank" rel="noopener noreferrer"`} data-key="${esc(s.url)}" title="${esc(s.machine ? s.machine + (h => h ? ' · ' + h : '')(s.key ? appHit(((U.apps || {})[svcTarget(s.key)] || {}).info, s.port) : '') : 'bez przypisanej maszyny')}"><i></i>${hid ? `<b><span>usługa</span> <span data-nt>${esc(s.name)}</span></b>` : `<b data-nt>${esc(s.name)}</b>`}<span class="mut">${!s.at ? '' : s.ok ? s.ms + ' ms' : esc(s.err || '')}</span></${tag}>`; }).join('')}</div>`}
+    ${op && (v.certs || []).length ? `<div class="mut" style="font-size:12.5px">${v.certs.map(c => `<div class="${c.days < 0 ? 'bad' : c.days <= v.warnDays ? 'sec' : ''}">${c.days <= v.warnDays ? esc(certTxt(c)) : `certyfikat ${esc(c.name)} ważny do ${new Date(c.end * 1000).toLocaleDateString('pl-PL')} · adresów: ${c.n}`}</div>`).join('')}</div>` : ''}</section>`;
 }
 function jobStrip() {
   return ''; // zakończone zadanie zostaje w okienku na dole, aż się je zamknie
@@ -759,7 +795,7 @@ function tiles(t) {
     <div class="card tile"><div class="ti">${I('up')}</div><div><div class="lab">Do aktualizacji</div><div class="v">${t.n} <small>z ${t.all}</small></div></div></div>
     ${tileTag('pakiety', t.pk, 'plain', `<div class="ti">${I('box')}</div><div><div class="lab">Pakiety</div><div class="v">${t.pk}</div></div>`)}
     ${tileTag('bezp', t.sec, t.sec ? 'warn' : 'plain', `<div class="ti">${I('shield')}</div><div><div class="lab ${t.sec ? 'sec' : ''}">Bezpieczeństwa</div><div class="v ${t.sec ? 'sec' : ''}">${t.sec}</div></div>`)}
-    ${tileTag('restarty', t.reboot, t.reboot ? 'rb' : 'plain', `<div class="ti">${I('rot')}</div><div><div class="lab">Czeka na restart</div><div class="v ${t.reboot ? 'sec' : 'ok'}">${t.reboot}</div></div>`)}
+    ${tileTag('restarty', t.reboot, t.reboot ? 'rb' : 'plain', `<div class="ti">${I('rot')}</div><div><div class="lab">Restart</div><div class="v ${t.reboot ? 'sec' : ''}">${t.reboot}</div></div>`)}
   </section>`;
 }
 
@@ -769,15 +805,234 @@ const imgNew = m => (((S.imgs || {}).by || {})[m.key] || []).filter(x => x.state
 function imgLines(m) {
   const l = ((S.imgs || {}).by || {})[m.key] || [], n = imgNew(m), er = l.filter(x => x.state === 'err');
   if (!l.length) return '';
-  const dirs = [...new Set(n.map(x => x.dir).filter(Boolean))];
-  return `<div class="lab" style="margin-top:6px"><span>Obrazy Dockera</span></div>${n.length ? n.map(x => `<div style="font-size:12.5px" data-nt><b>${esc(x.name)}</b> <span class="mono mut">${esc(x.image)}</span></div>`).join('') + `<div class="mut" style="font-size:12.5px;white-space:normal"><span>jest nowszy obraz; pobierzesz go tak:</span>${(dirs.length ? dirs : ['']).map(d => `<div class="mono" data-nt style="user-select:all">${d ? `cd ${esc(d)} && ` : ''}docker compose pull && docker compose up -d</div>`).join('')}</div>` : er.length < l.length ? `<span class="pill ok" style="align-self:flex-start">${I('check')}<span>aktualne</span></span>` : ''}${er.length ? `<div class="mut" style="font-size:12.5px;white-space:normal" title="${esc(er.map(x => x.image + ': ' + x.err).join('\n'))}"><span>nie udało się sprawdzić:</span> <span data-nt>${esc(er.map(x => x.name).join(', '))}</span></div>` : ''}`;
+  return `<div class="lab" style="margin-top:6px"><span>Obrazy Dockera</span></div>${n.length ? n.map(x => `<div style="font-size:12.5px" data-nt><b>${esc(x.name)}</b> <span class="mono mut">${esc(x.image)}</span></div>`).join('') + dockBtn(m.key) : er.length < l.length ? `<span class="pill ok" style="align-self:flex-start">${I('check')}<span>aktualne</span></span>` : ''}${er.length ? `<div class="mut" style="font-size:12.5px;white-space:normal" title="${esc(er.map(x => x.image + ': ' + x.err).join('\n'))}"><span>nie udało się sprawdzić:</span> <span data-nt>${esc(er.map(x => x.name).join(', '))}</span></div>` : ''}`;
+}
+// kontenery Dockera i usługi systemd: czytane dopiero po rozwinięciu maszyny, potem najwyżej co minutę
+function appsLoad(t) {
+  const all = U.apps = U.apps || {}, a = all[t] = all[t] || {};
+  if (a.busy || a.at && Date.now() - a.at < 60000) return;
+  a.busy = true; if (!a.info) setTimeout(render, 0);
+  call('apps', { target: t }).then(r => { a.info = r; a.err = ''; }).catch(e => { a.err = e.message || String(e); }).finally(() => { a.busy = false; a.at = Date.now(); render(); });
+}
+function dockCtl(t, name, act) {
+  const k = t + '|' + name, b = U.dkBusy = U.dkBusy || {}; if (b[k]) return;
+  b[k] = act; render();
+  rawCall('dockCtl', { target: t, name, act }).then(r => { const a = (U.apps = U.apps || {})[t] = U.apps[t] || {}; a.info = r; a.err = ''; a.at = Date.now(); toast(`${name}: ${T(act === 'stop' ? 'zatrzymany' : 'działa')} ✓`, true); })
+    .catch(e => { toast(`${name}: ${T(e.message || String(e))}`); const a = (U.apps || {})[t]; if (a) { a.at = 0; appsLoad(t); } }).finally(() => { delete b[k]; render(); });
+}
+const svcOf = key => ((S.svc || {}).list || []).filter(s => s.key && s.key === key && !/^#/.test(s.url));
+const appHit = (info, port) => { if (!info || !port) return ''; const x = info.cts.find(c => (c.ports || []).includes(port)) || info.units.find(u => (u.ports || []).includes(port)); return x ? x.name : ''; };
+const svcTarget = key => { const [k, t, id] = String(key).split('|'); return k === 'CT' ? 'ct:' + id : 'host:' + t; };
+const svcLink = s => `<a class="aplink ${!s.at ? '' : s.ok ? 'ok' : 'down'}" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" title="${esc(s.url)}"><span data-nt>${esc(s.name)}</span>${s.at ? `<span class="mut">${s.ok ? s.ms + ' ms' : 'nie odpowiada'}</span>` : ''}</a>`;
+function appCols(t, key) {
+  setTimeout(() => appsLoad(t), 0);
+  const a = (U.apps || {})[t] || {}, i = a.info, wait = a.err ? `<span class="mut" style="font-size:12.5px;white-space:normal">${esc(a.err)}</span>` : `<span class="mut">${spin}</span>`;
+  if (!i) return { dock: '', svc: `<div class="lab">Usługi</div>${wait}`, sb: wait, sn: '' };
+  const sv = svcOf(key), used = new Set(), links = x => { const p = x.ports || [], l = sv.filter(s => s.port && p.includes(s.port) && !used.has(s.url)); l.forEach(s => used.add(s.url)); return l.map(svcLink).join(''); };
+  const ports = x => (x.ports || []).length ? `<span class="mono mut" data-nt>${x.ports.map(p => ':' + p).join(' ')}</span>` : '';
+  const cst = c => c.state === 'running' ? (c.health === 'unhealthy' ? '<span class="bad">działa, ale zgłasza błąd</span>' : c.health === 'starting' ? '<span class="mut">startuje</span>' : '') : `<span class="bad">${c.state === 'paused' ? 'wstrzymany' : c.state === 'restarting' ? 'restartuje się w kółko' : c.state === 'created' ? 'nieuruchomiony' : `stoi ${c.since ? dur(Math.max(0, Math.floor(Date.now() / 1000) - c.since)) : ''}`}</span>${c.code ? `<span class="mut">kod ${c.code}</span>` : ''}`;
+  const nw = new Set(imgUp(key).map(x => x.name));
+  // kontener Dockera: stojący ma „Uruchom”, działający restart i stop
+  const ctl = c => { if (isView()) return ''; const at = `data-t="${esc(t)}" data-n="${esc(c.name)}"`, bz = (U.dkBusy || {})[t + '|' + c.name], on = c.state === 'running' || c.state === 'restarting', ib = (a, cls, ic, l) => `<button class="btn sm ico ${cls}" data-act="dockCtl" data-v="${a}" ${at} title="${l}" aria-label="${l}">${I(ic, 's')}</button>`;
+    return `<span class="apc apb">${bz ? `<span class="btn sm ico" aria-label="trwa">${spin}</span>` : on ? ib('restart', 'bviol', 'rot', 'Restart') + ib('stop', 'bpurp', 'stop', 'Zatrzymaj') : `<button class="btn sm start" data-act="dockCtl" data-v="start" ${at}>${I('play', 's')}Uruchom</button>`}</span>`; };
+  const line = (k, ok, name, tip, st, x) => `<div class="aprow" data-key="${k}${esc(name)}"><span class="apc apn"><i class="${ok ? 'ok' : 'bad'}"></i><b data-nt ${tip ? `title="${esc(tip)}"` : ''}>${esc(name)}</b></span><span class="apc">${st}</span><span class="apc">${ports(x)}</span><span class="apc">${links(x)}</span>${k === 'c' ? ctl(x) : ''}</div>`;
+  const db = i.docker === 'err' ? '<span class="mut" style="font-size:12.5px;white-space:normal">Docker nie odpowiada temu użytkownikowi.</span>' : i.cts.length ? i.cts.map(c => line('c', c.state === 'running' && c.health !== 'unhealthy', c.name, '', cst(c) + (nw.has(c.name) ? '<span class="pill sec">nowszy obraz</span>' : ''), c)).join('') + dockBtn(key) : '<span class="mut" style="font-size:12.5px">brak kontenerów</span>';
+  const unit = u => line('u', !u.failed, u.name, u.desc, u.failed ? '<span class="bad">nie działa</span>' : '', u);
+  const own = i.units.filter(u => !u.sys), sys = i.units.filter(u => u.sys), op = (U.sysOpen || {})[t], sf = sys.filter(u => u.failed).length;
+  const ownH = own.map(unit).join(''), sysH = sys.map(unit).join(''), rest = sv.filter(s => !used.has(s.url));
+  const sb = `${ownH || '<span class="mut" style="font-size:12.5px">żadnych poza systemowymi</span>'}
+    ${sys.length ? `<button class="linkbtn apsys" data-act="sysOpen" data-t="${esc(t)}" aria-expanded="${!!op}">${I(op ? 'down' : 'chevr', 's')}<span>Systemowe (${sys.length})</span>${sf ? ` <span class="pill bad" title="nie działa" data-nt>${sf}</span>` : ''}</button>${op ? sysH : ''}` : ''}
+    ${rest.length ? `<div class="aprow aprest" data-key="rest"><span class="mut">inne adresy</span>${rest.map(svcLink).join('')}</div>` : ''}`;
+  return { dock: i.docker ? `<div class="lab"><span>Docker</span>${i.cts.length ? ` · ${i.cts.length}` : ''}</div>${db}` : '', svc: `<div class="lab"><span>Usługi</span>${own.length ? ` · ${own.length}` : ''}</div>${sb}`,
+    db: i.docker ? db : '', dn: i.cts.length, dbad: i.cts.some(c => c.state !== 'running' || c.health === 'unhealthy'), sb, sn: own.length, sbad: own.some(u => u.failed) };
+}
+// ---------------------------------------------------------------- dyski (S.M.A.R.T.)
+const smTarget = (t, force) => {
+  const all = U.smart = U.smart || {}, a = all[t] = all[t] || {};
+  if (a.busy || !force && a.at && Date.now() - a.at < (a.info ? 3600000 : 300000)) return a;
+  a.busy = true;
+  setTimeout(() => { if (force) render(); call('smart', { target: t, start: !!force }).then(r => { a.info = r; a.err = ''; }).catch(e => { a.err = e.message || String(e); }).finally(() => { a.busy = false; a.at = Date.now(); render(); }); }, 0);
+  return a;
+};
+const SM_ST = { ok: ['ok', 'dobry'], warn: ['sec', 'uwaga'], bad: ['bad', 'awaria'], sleep: ['ghost', 'uśpiony'], none: ['ghost', 'brak odczytu'] };
+function smTab(t) {
+  const a = smTarget(t), i = a.info;
+  if (!i || i.need === 'virt' || !i.disks.length) return null;
+  const bad = i.disks.some(d => d.state === 'warn' || d.state === 'bad');
+  return { k: 'dyski', t: 'Dyski', n: i.disks.length, bad, body: () => {
+    const cell = (l, v) => `<span class="smc"><i>${l}</i>${v || '<span class="dim">–</span>'}</span>`;
+    const need = i.need === 'smartctl' ? 'Stan dysków odczyta program smartctl. Zainstalujesz go w Narzędziach (smartmontools).' : i.need === 'sudo' ? 'Brak zgody na odczyt stanu dysków. Uruchom jeszcze raz „Przygotuj host” w Ustawieniach.' : '';
+    return `${need && !isView() ? `<div class="banner">${need}</div>` : ''}<div class="smt"><div class="smr smh"><span>Dysk</span><span>Stan</span><span>Rozmiar</span><span>Temperatura</span><span>Zużycie</span><span>Czas pracy</span><span>Zapisane</span></div>
+      ${i.disks.map(d => { const [c, st] = SM_ST[d.state] || SM_ST.none, op = (U.smOpen || {})[t + d.dev], hot = d.temp >= (d.kind === 'NVMe' ? 75 : d.kind === 'HDD' ? 55 : 65);
+        const det = [['Oznaczenie', `<span class="mono" data-nt>/dev/${esc(d.dev)}</span>`], d.serial && ['Numer seryjny', `<span class="mono" data-nt>${esc(d.serial)}</span>`], d.realloc >= 0 && ['Sektory zastąpione', d.realloc], d.realloc >= 0 && ['Sektory do sprawdzenia', d.pending], d.state !== 'none' && d.kind !== 'eMMC' && ['Błędy odczytu', d.uncorr], d.cycles && ['Uruchomienia', d.cycles]].filter(Boolean);
+        return `<div class="smw" data-key="sm${esc(d.dev)}"><button class="smr" data-act="smOpen" data-v="${esc(t + d.dev)}" aria-expanded="${!!op}"><span class="smn">${I(op ? 'down' : 'chevr', 's')}<b data-nt>${esc(d.model || d.dev)}</b> <span class="mut" data-nt>${esc(d.kind)}</span></span><span><span class="pill ${c}">${st}</span></span>${cell('Rozmiar', `<span class="mono" data-nt>${tb(d.size)}</span>`)}${cell('Temperatura', d.temp ? `<span class="mono ${hot ? 'sec' : ''}" data-nt>${d.temp}°C</span>` : '')}${cell('Zużycie', d.wear >= 0 ? `<span class="mono ${d.wear >= 90 ? 'sec' : ''}" data-nt>${d.wear}%</span>` : '')}${cell('Czas pracy', d.hours ? `<span class="mono" data-nt>${d.hours < 48 ? d.hours + ' h' : Math.round(d.hours / 24) + ' d'}</span>` : '')}${cell('Zapisane', d.written ? `<span class="mono" data-nt>${tb(d.written)}</span>` : '')}</button>
+          ${(d.why || []).length ? `<div class="smwhy ${d.state === 'bad' ? 'bad' : 'sec'}">${d.why.map(w => `<span>${esc(w)}</span>`).join(', ')}</div>` : ''}${op ? `<div class="smd">${det.map(([k, v]) => `<div class="stat"><span class="mut">${k}</span><span>${v}</span></div>`).join('')}</div>` : ''}</div>`; }).join('')}</div>
+      <div class="row"><span class="mut" style="font-size:12px"><span>odczyt</span> ${whenHTML(i.at)}</span>${isView() ? '' : `<button class="btn sm ico" data-act="smAgain" data-t="${esc(t)}" title="Odczytaj ponownie" aria-label="Odczytaj ponownie" ${a.busy ? 'disabled' : ''}>${a.busy ? spin : I('rot', 's')}</button><span data-hint="here">Odczyt raz na dobę i po otwarciu karty; uśpionych dysków nie budzi. Powiadomienie przychodzi, gdy stan dysku się pogorszy.</span>`}</div>`;
+  } };
+}
+// ---------------------------------------------------------------- znaczniki: nazwa i kolor
+const TAGPAL = ['c0392b', 'd35400', 'c99a1e', '4f9d45', '1e8f6e', '17808f', '2f6fc4', '5b57c9', '8a4bbf', 'b8438f', '7a6250', '6b7683'];
+const tagHex = t => { const c = ((U.mon && U.mon.tagc) || {})[t]; return c ? c.split(':')[0] : tagRGB(t).map(v => v.toString(16).padStart(2, '0')).join(''); };
+const inkOn = hex => { const v = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)); return v[0] * .299 + v[1] * .587 + v[2] * .114 > 140 ? '#14181d' : '#fff'; };
+const tagStyle = t => { const c = ((U.mon && U.mon.tagc) || {})[t], hex = tagHex(t); return `background:#${hex};color:${c && c.split(':')[1] ? '#' + c.split(':')[1] : inkOn(hex)}`; };
+const tagList = s => String(s || '').split(/[;, ]+/).filter(Boolean);
+function tagEdit(it) {
+  if (isView() || !['lxc', 'qemu'].includes(it.type)) return tagPills(it.tags);
+  return `<div class="tags" aria-label="Znaczniki">${tagList(it.tags).map(t => `<button class="tag" data-nt data-act="tagOpen" data-v="${esc(t)}" data-key="t${esc(t)}" style="${tagStyle(t)}">${esc(t)}</button>`).join('')}<button class="tag tagadd" data-act="tagOpen" data-v="" title="Dodaj znacznik" aria-label="Dodaj znacznik">${I('plus', 's')}</button></div>`;
+}
+const LOCKTXT = { backup: 'Trwa kopia tej maszyny. Do jej końca Proxmox nie pozwala nic w niej zmieniać.', x: 'Proxmox wykonuje właśnie inne zadanie na tej maszynie. Spróbuj, gdy się skończy.' };
+function tagModal(m) {
+  const all = m.list || [], me = m.kind + ':' + m.id, own = all.filter(x => x.on.includes(me)).map(x => x.name), cur = all.find(x => x.name === m.old), sug = m.old ? [] : all.filter(x => !own.includes(x.name));
+  const nm = id => { const [k, n] = id.split(':'), x = U.mon && U.mon.items.find(i => i.type === k && String(i.id) === n); return x ? x.name : n; };
+  const lock = (!m.old || m.name !== m.old) && pendingFor({ kind: m.kind, id: m.id }), ok = /^[A-Za-z0-9_][A-Za-z0-9_.+-]*$/.test(m.name), same = m.old && m.name === m.old && m.bg === m.bg0, ex = m.name !== m.old && all.some(x => x.name === m.name);
+  return `<div class="modal-bg" data-key="tag"><section class="modal" role="dialog" aria-modal="true" aria-label="Znacznik" style="width:min(460px,100%)"><div class="row"><h2 style="margin:0">${m.old ? 'Znacznik' : 'Dodaj znacznik'}</h2><span class="tag big" data-nt style="background:#${m.bg};color:${inkOn(m.bg)}">${esc(m.name || '…')}</span><div class="grow"></div><button class="btn sm ico" data-act="close" aria-label="Zamknij" title="Zamknij">${I('x', 's')}</button></div>
+    ${sug.length ? `<div class="tags">${sug.map(x => `<button class="tag" data-nt data-act="tagSug" data-v="${esc(x.name)}" style="${tagStyle(x.name)}">${esc(x.name)}</button>`).join('')}</div>` : ''}
+    <div class="field"><label for="tagname">Nazwa</label><input id="tagname" class="inp mono" data-act="tagName" value="${esc(m.name)}" maxlength="64" autocomplete="off" spellcheck="false" autocapitalize="off"></div>
+    ${m.name && !ok ? '<div class="sec" style="font-size:12.5px">Litery bez polskich znaków, cyfry oraz _ - . + (bez spacji).</div>' : ''}
+    <div class="field"><label>Kolor</label><div class="tagpal">${TAGPAL.map(c => `<button data-act="tagCol" data-v="${c}" class="${c === m.bg ? 'on' : ''}" style="background:#${c}" aria-label="#${c}"></button>`).join('')}<label class="tagcust" title="Własny kolor"><input type="color" data-act="tagColIn" value="#${m.bg}" aria-label="Własny kolor">${I('plus', 's')}</label></div></div>
+    ${m.old && cur ? `<div class="mut" style="font-size:12.5px;white-space:normal"><span>Zmiana obejmie wszystkie maszyny z tym znacznikiem:</span> <span data-nt>${esc(cur.on.map(nm).join(', '))}</span></div>` : ''}
+    ${m.old && ex ? '<div class="sec" style="font-size:12.5px">Taki znacznik już jest; oba się połączą.</div>' : ''}
+    ${lock ? `<div class="banner info"><span>${lock.label === ACT_LABEL.backup ? LOCKTXT.backup : LOCKTXT.x}</span></div>` : m.err ? `<div class="banner badb">${esc(m.err)}</div>` : ''}
+    <div class="row">${m.old ? `<button class="btn danger" data-act="tagDel" ${m.busy || pendingFor({ kind: m.kind, id: m.id }) ? 'disabled' : ''}>${I('trash')}Usuń z tej maszyny</button>` : ''}<div class="grow"></div><button class="btn go" data-act="tagSave" ${m.busy || !ok || same || !m.list || lock ? 'disabled' : ''}>${m.busy || !m.list ? spin : I('check')}${m.old ? 'Zapisz' : 'Dodaj'}</button></div></section></div>`;
+}
+function tagOpen(old) {
+  const g = U.guest, bg = old ? tagHex(old) : TAGPAL[6], m = U.modal = { type: 'tag', kind: g.kind, id: +g.id, old, name: old, bg, bg0: bg, err: '' };
+  render();
+  call('tags').then(l => { m.list = l; }).catch(e => { m.err = e.message || String(e); }).finally(() => { if (U.modal === m) render(); });
+}
+async function tagDo(f) {
+  const m = U.modal; m.busy = true; m.err = ''; render();
+  try { await f(m); if (U.modal === m) U.modal = null; U.monAt = 0; monPoll(true); } catch (e) { m.err = e.message || String(e); } finally { m.busy = false; render(); }
+}
+// ---------------------------------------------------------------- nowsze obrazy Dockera
+const imgUp = key => (((S.imgs || {}).by || {})[key] || []).filter(x => x.state === 'new');
+const dockBtn = key => { const l = isView() ? [] : imgUp(key); return l.length ? `<div class="row" data-key="dkup" style="margin-top:10px"><button class="btn sm start" data-act="dkOpen" data-k="${esc(key)}" ${busy() ? 'disabled' : ''}>${I('up', 's')}<span>Zaktualizuj obrazy (${l.length})</span></button></div>` : ''; };
+function dkModal(m) {
+  const l = imgUp(m.key), can = l.filter(x => x.up), no = l.filter(x => !x.up), ct = /^CT\|/.test(m.key), n = can.filter(x => m.sel.has(x.name)).length;
+  return `<div class="modal-bg" data-key="dkm"><section class="modal optwin" role="dialog" aria-modal="true" aria-label="Aktualizacja obrazów" style="width:min(620px,100%)"><div class="row owhead"><h2>Aktualizacja obrazów</h2><span data-hint="here">Baldur pobiera nowe obrazy, podmienia kontenery i sprawdza, czy wstały. Reszta usług z tego samego pliku compose działa dalej. Udaną aktualizację kończy usunięcie starego obrazu.</span><div class="grow"></div><button class="btn sm ico" data-act="close" aria-label="Zamknij" title="Zamknij">${I('x', 's')}</button></div>
+    <div class="owbody col" style="gap:0">${can.map(x => `<label class="dkrow" data-key="${esc(x.name)}"><input type="checkbox" data-act="dkSel" data-v="${esc(x.name)}" ${m.sel.has(x.name) ? 'checked' : ''}><b data-nt>${esc(x.name)}</b><span class="mono mut" data-nt>${esc(x.image)}</span></label>`).join('')}
+      ${can.some(x => x.keep) ? '<div class="mut" style="font-size:12.5px;padding-top:8px;white-space:normal">Bazy danych i Immich nie są zaznaczone: nowa wersja może wymagać ręcznych kroków. Zajrzyj najpierw do opisu wydania.</div>' : ''}
+      ${no.map(x => `<div class="dkrow no" data-key="n${esc(x.name)}"><span></span><b data-nt>${esc(x.name)}</b><span class="mut">${/^\/data\/compose\//.test(x.dir || '') ? 'z Portainera, zaktualizuj go tam' : 'bez pliku compose, tylko ręcznie'}</span></div>`).join('')}</div>
+    <div class="row owfoot">${ct ? `<label class="switch"><input type="checkbox" data-act="dkSafe" ${m.safe ? 'checked' : ''}> <span>najpierw migawka</span></label><span data-hint="here">Gdy magazyn nie umie migawek, Baldur zrobi zamiast niej kopię zapasową.</span>` : ''}<div class="grow"></div><button class="btn" data-act="close">Anuluj</button><button class="btn start" data-act="dkGo" ${n ? '' : 'disabled'}>${I('up')}<span>Zaktualizuj (${n})</span></button></div></section></div>`;
+}
+// ---------------------------------------------------------------- wgrywanie plików na maszynę
+const BALPKG = /^baldur-server-.*\.(tar\.gz|tgz)$/i, PUTDIR = 'baldur-katalog-';
+const putRun = () => (U.tl || []).find(l => l.src === 'up' && !l.done);
+function putTargetOf(el) {
+  const x = el && el.closest && el.closest('[data-act="openGuest"]'), g = x ? { kind: x.dataset.kind, id: x.dataset.id, t: x.dataset.t, name: x.dataset.name } : U.view === 'maszyna' ? U.guest : null;
+  if (g) {
+    const vm = g.kind === 'qemu' ? S.targets.find(t => t !== S.cfg.Pve && hostName(t) === g.name) : '', live = U.mon && U.mon.items.find(i => i.type === g.kind && String(i.id) === String(g.id));
+    const t = g.kind === 'lxc' ? 'ct:' + g.id : g.kind === 'node' ? 'host:' + S.cfg.Pve : g.kind === 'host' ? 'host:' + g.t : vm ? 'host:' + vm : '';
+    return { t, name: (g.kind === 'lxc' ? 'CT ' + g.id + ' ' : '') + g.name, el: x, off: !!(live && live.status !== 'running' && live.status !== 'online'), vm: !t };
+  }
+  const s = U.view === 'terminal' && TM.s[TM.act];
+  return s ? { t: s.target, name: s.title } : null;
+}
+function putOpen(d, files) {
+  if (d.vm) return toast('Do tej maszyny wirtualnej Baldur nie ma dostępu przez SSH.');
+  if (d.off) return toast('Ta maszyna jest wyłączona.');
+  if (putRun()) return toast('Trwa już wgrywanie plików.');
+  const home = d.t.startsWith('host:') && !/^host:root@/.test(d.t) ? '~' : '/root';
+  U.modal = { type: 'put', t: d.t, name: d.name, files, dir: store.get(PUTDIR + d.t) || home, owner: '', mode: '', err: '' };
+  render();
+}
+function putPick() {
+  const d = putTargetOf(null); if (!d) return;
+  const i = document.createElement('input'); i.type = 'file'; i.multiple = true;
+  i.onchange = () => { if (i.files.length) putOpen(d, [...i.files]); }; i.click();
+}
+function putModal(m) {
+  const sz = m.files.reduce((a, f) => a + f.size, 0), kb = b => b < 1e6 ? Math.ceil(b / 1000) + ' KB' : szFmt(b);
+  return `<div class="modal-bg" data-key="put"><section class="modal optwin" role="dialog" aria-modal="true" aria-label="Wgraj pliki" style="width:min(560px,100%)"><div class="row owhead"><h2><span>Wgraj na</span> <span data-nt>${esc(m.name)}</span></h2><div class="grow"></div><button class="btn sm ico" data-act="close" aria-label="Zamknij" title="Zamknij">${I('x', 's')}</button></div>
+    <div class="owbody col" style="gap:12px"><div class="putl">${m.files.map((f, i) => `<div class="putf" data-key="f${i}">${I('file', 's')}<span data-nt>${esc(f.name)}</span>${(m.dup || []).includes(f.name) ? '<span class="pill sec">już tam jest</span>' : '<span></span>'}<span class="mono mut" data-nt>${kb(f.size)}</span>${m.files.length > 1 ? `<button class="btn sm ico" data-act="putRm" data-v="${i}" aria-label="Pomiń" title="Pomiń">${I('x', 's')}</button>` : '<span></span>'}</div>`).join('')}</div>
+      <div class="field"><label for="putdir">Katalog</label><input id="putdir" class="inp mono" data-act="putf" data-k="dir" value="${esc(m.dir)}" autocomplete="off" spellcheck="false" autocapitalize="off"></div>
+      <div class="form putown"><div class="field"><label for="putown">Właściciel</label><input id="putown" class="inp mono" data-act="putf" data-k="owner" value="${esc(m.owner)}" placeholder="${/^host:(?!root@)/.test(m.t) ? 'bez zmian' : 'root'}" autocomplete="off" spellcheck="false" autocapitalize="off"></div>
+        <div class="field"><label for="putmode">Prawa</label><select id="putmode" class="inp" data-act="putf" data-k="mode">${[['', 'domyślne'], ['644', 'zwykły plik (644)'], ['755', 'wykonywalny (755)'], ['600', 'tylko właściciel (600)']].map(([v, t]) => `<option value="${v}" ${m.mode === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
+      ${m.err ? `<div class="banner badb">${esc(m.err)}</div>` : ''}</div>
+    <div class="row owfoot"><span class="mut" style="font-size:13px"><span>razem:</span> <span data-nt>${kb(sz)}</span></span><div class="grow"></div>${(m.dup || []).length ? `${m.dup.length < m.files.length ? `<button class="btn" data-act="putGo" data-v="skip" ${m.busy ? 'disabled' : ''}>Pomiń istniejące</button>` : '<button class="btn" data-act="close">Anuluj</button>'}<button class="btn danger" data-act="putGo" data-v="over" ${m.busy ? 'disabled' : ''}>Nadpisz</button>` : `<button class="btn" data-act="close">Anuluj</button><button class="btn start" data-act="putGo" ${m.busy || !m.files.length ? 'disabled' : ''}>${m.busy ? spin : I('ul')}Wgraj</button>`}</div></section></div>`;
+}
+// najpierw sprawdzenie wszystkich plików (katalog, miejsce, istniejące), dopiero potem wysyłanie
+async function putGo(how) {
+  const m = U.modal; if (!m || m.type !== 'put' || m.busy) return;
+  if (how === 'skip') { m.files = m.files.filter(f => !m.dup.includes(f.name)); }
+  m.busy = true; m.err = ''; render();
+  const plan = [], dup = [];
+  try {
+    for (const f of m.files) {
+      const r = await rawCall('putStart', { target: m.t, path: m.dir, name: f.name, from: f.size, start: how === 'over', range: m.mode, snap: m.owner.trim() });
+      if (r.exists) dup.push(f.name); else plan.push({ f, id: r.id, chunk: r.chunk, dir: r.dir });
+    }
+  } catch (e) {
+    m.busy = false; plan.forEach(p => rawCall('putEnd', { tid: p.id, act: 'abort' }).catch(() => {}));
+    if (e.message === 'potwierdź hasło') return askPw(m.t, () => { U.modal = m; putGo(how); });
+    m.err = e.message || String(e); return render();
+  }
+  m.busy = false;
+  if (dup.length) { plan.forEach(p => rawCall('putEnd', { tid: p.id, act: 'abort' }).catch(() => {})); m.dup = dup; return render(); }
+  store.set(PUTDIR + m.t, m.dir); U.modal = null;
+  const l = tlAdd({ upid: 'pliki-' + Date.now(), src: 'up', title: 'Wgrywanie plików', name: m.name, lines: [], started: Date.now(), up: plan.map(p => ({ name: p.f.name, size: p.f.size, sent: 0, state: 'wait' })) });
+  const say = s => l.lines.push(new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '  ' + s);
+  l.abort = () => { l.stop = true; if (l.xhr) l.xhr.abort(); render(); };
+  let bad = 0; render();
+  for (let i = 0; i < plan.length; i++) {
+    const p = plan[i], q = l.up[i];
+    if (l.stop) { q.state = 'skip'; rawCall('putEnd', { tid: p.id, act: 'abort' }).catch(() => {}); continue; }
+    q.state = 'run'; const t0 = Date.now(); say(`── ${p.f.name} → ${m.name}:${p.dir}`); render();
+    try {
+      for (let at = 0; at < p.f.size;) { const end = Math.min(p.f.size, at + (typeof window.baldurCall === 'function' ? 2097152 : p.chunk)); await putChunk(l, p.id, at, p.f.slice(at, end), n => { q.sent = at + n; const now = Date.now(); if (now - (l.draw || 0) > 400) { l.draw = now; render(); } }); at = q.sent = end; }
+      await rawCall('putEnd', { tid: p.id }); q.state = 'ok';
+      const s = Math.max(1, (Date.now() - t0) / 1000); say(p.f.size < 1e6 ? '✓ gotowe' : `✓ ${szFmt(p.f.size)}, ${Math.max(1, Math.round(p.f.size / 1e6 / s))} MB/s`);
+    } catch (e) { bad++; q.state = 'err'; say('✗ ' + (l.stop ? 'przerwane' : e.message || e)); rawCall('putEnd', { tid: p.id, act: 'abort' }).catch(() => {}); }
+    render();
+  }
+  l.done = Date.now(); l.ok = !bad && !l.stop; l.exit = l.ok ? 'OK' : l.stop ? 'przerwane' : 'są błędy'; render();
+}
+function putChunk(l, id, from, blob, prog) {
+  if (typeof window.baldurCall === 'function') return blob.arrayBuffer().then(b => { const u = new Uint8Array(b); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return rawCall('putChunk', { tid: id, from, data: btoa(s) }); }).then(() => prog(blob.size));
+  return new Promise((ok, no) => {
+    const x = l.xhr = new XMLHttpRequest(); x.open('POST', '/put');
+    for (const [k, v] of [['X-Baldur', '1'], ['X-Id', id], ['X-From', String(from)], ['Content-Type', 'application/octet-stream']]) x.setRequestHeader(k, v);
+    x.upload.onprogress = e => prog(e.loaded);
+    x.onload = () => { let r = {}; try { r = JSON.parse(x.responseText); } catch (_) { r.error = x.status === 413 ? 'serwer pośredni nie przepuszcza tak dużych kawałków (limit rozmiaru zapytania)' : 'HTTP ' + x.status; } r.error ? no(new Error(r.error)) : ok(); };
+    x.onerror = () => no(new Error('brak połączenia')); x.onabort = () => no(new Error('przerwane')); x.send(blob);
+  });
+}
+// okienko na dole: pastylka = plik, postęp w procentach
+function putJobOf(l) {
+  const q = l.up.map(f => ({ key: f.name, kind: '', id: '', name: f.name, state: f.state, note: '', steps: f.state === 'run' && f.size ? [{ text: Math.floor(f.sent / f.size * 100) + '%', state: 'run' }] : [], log: [] })), sz = l.up.reduce((a, f) => a + f.size, 0), sent = l.up.reduce((a, f) => a + (f.state === 'ok' ? f.size : f.state === 'run' ? f.sent : 0), 0);
+  return { id: l.upid, kind: 'task', queue: q, lines: l.lines, full: l.lines, timed: true, running: !l.done, started: Math.floor(l.started / 1000), finished: Math.floor((l.done || l.started) / 1000), ok: !!l.ok, result: l.ok ? 'gotowe' : l.exit || 'błąd', stop: !!l.stop && !l.done, closable: !!l.done, canStop: true, pct: sz ? sent / sz : 1, title: l.title + ' · ' + l.name, titleHTML: `<span>${esc(l.title)}</span> · <span data-nt>${esc(l.name)}</span>` };
+}
+async function askPw(target, then) {
+  if (!U.tfInfo) { try { U.tfInfo = await call('totpInfo'); } catch (_) {} }
+  U.modal = { type: 'elevate', target, title: termName(target, ''), then }; render();
+  setTimeout(() => { const i = document.getElementById('elevpw'); if (i) i.focus(); }, 30);
+}
+// pasek mówiący, gdzie trafi upuszczany plik; rysowany poza widokiem, żeby przeciąganie nie przerysowywało strony
+function dropBar(e) {
+  let b = document.getElementById('dropbar');
+  if (!b) { b = document.createElement('div'); b.id = 'dropbar'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+  const d = putTargetOf(e.target), ok = d && !d.vm && !d.off;
+  b.textContent = ok ? T('Upuść, żeby wgrać na') + ' ' + d.name : isWeb() && S.self && S.self.can ? T('Upuść plik na maszynę albo paczkę Baldura, żeby go zaktualizować') : T('Upuść plik na maszynę, na którą ma trafić');
+  b.className = ok ? 'on' : '';
+  document.querySelectorAll('.dropon').forEach(x => x !== (d && d.el) && x.classList.remove('dropon'));
+  if (ok && d.el) d.el.classList.add('dropon');
+}
+function dropEnd() { const b = document.getElementById('dropbar'); if (b) b.remove(); document.querySelectorAll('.dropon').forEach(x => x.classList.remove('dropon')); }
+// ---- panel z zakładkami na karcie maszyny: jedna treść na całą szerokość; wybrana zakładka zapamiętana na urządzeniu
+const TABK = 'baldur-zakladka-';
+function tabPanel(kind, tabs) {
+  tabs = tabs.filter(Boolean);
+  const want = store.get(TABK + kind), cur = tabs.find(t => t.k === want) || tabs[0];
+  if (!cur) return '';
+  return `<section class="card tabcard" data-key="tabs"><div class="ctabs" role="tablist">${tabs.map(t => `<button role="tab" class="${t === cur ? 'on' : ''}" aria-selected="${t === cur}" data-act="cardTab" data-kind="${kind}" data-v="${t.k}" data-key="${t.k}"><span>${t.t}</span>${t.n !== '' && t.n != null ? ` <span class="mut" data-nt>${t.n}</span>` : ''}${t.bad ? '<i class="tdot" title="wymaga uwagi"></i>' : ''}</button>`).join('')}</div><div class="ctbody" role="tabpanel" data-key="b${cur.k}">${cur.body()}</div></section>`;
 }
 function rowDetail(m, onCard) {
   histLoad();
   const facts = [];
   if (m.kind === 'CT') {
     const x = U.mon && U.mon.items.find(i => i.type === 'lxc' && String(i.id) === String(m.id)), r = resOf(m.id);
-    if (x) facts.push(['CPU', `${(x.now.cpu * 100).toFixed(1)}% z ${x.maxCpu}`], ['RAM', `${gb(x.now.mem)} / ${gb(x.maxMem)} GB`], ['dysk', `${gd(x.disk)} / ${gd(x.maxDisk)} GB`], ['działa', dur(x.uptime)]);
+    if (x && isOff(m)) facts.push(['stan', 'wyłączona'], ['dysk', `${gd(x.maxDisk)} GB`]);
+    else if (x) facts.push(['CPU', `${(x.now.cpu * 100).toFixed(1)}% z ${x.maxCpu}`], ['RAM', `${gb(x.now.mem)} / ${gb(x.maxMem)} GB`], ['dysk', `${gd(x.disk)} / ${gd(x.maxDisk)} GB`], ['działa', dur(x.uptime)]);
     else if (r) facts.push(['stan', r.status || '?']);
   } else {
     const st = statusOf(m.target);
@@ -788,22 +1043,27 @@ function rowDetail(m, onCard) {
       if (kv.kernel) facts.push(['jądro', kv.kernel]);
     }
   }
-  facts.unshift(['system', m.product || m.os || '?']);
+  if (m.product || m.os || !m.skipped) facts.unshift(['system', m.product || m.os || '?']);
+  const offC = m.kind === 'CT' && isOff(m);
   if (m.reboot) facts.push(['restart', m.reboot]);
   const pk2 = m.packages || [];
   const hist = (U.hist || []).filter(e => e.name === m.name && e.mkind === m.kind).slice(0, 4);
   const t = m.kind === 'CT' ? 'ct:' + m.id : 'host:' + m.target;
   const mi = m.kind === 'CT' && U.mon && U.mon.items.find(i => i.type === 'lxc' && String(i.id) === String(m.id));
-  return `<div class="rdet">
-    <div class="col" style="gap:4px"><div class="lab">Stan</div><div class="facts">${facts.map(([k, v]) => `<span class="mut">${esc(k)}</span><span>${esc(String(v))}</span>`).join('')}</div>${onCard ? '' : tagPills(mi && mi.tags)}</div>
-    <div class="col" style="gap:4px"><div class="lab">Do aktualizacji${pk2.length ? ' · ' + pk2.length : ''}</div>${pk2.length ? `<div class="col" style="gap:2px;font-size:12.5px">${pk2.slice(0, 10).map(p => `<div><span class="mono">${esc(p.name)}</span> <span class="mut mono">${esc(p.old || '(nowy)')} →</span> <span class="mono nv">${esc(p.new)}</span>${/security/i.test(p.src || '') ? ` <span class="pill sec">${I('shield')}</span>` : ''}</div>`).join('')}${pk2.length > 10 ? `<button class="linkbtn" data-act="pkgGo" data-k="${esc(m.key)}">i ${pk2.length - 10} więcej – w Pakietach</button>` : ''}</div>` : `<span class="pill ok" style="align-self:flex-start">${I('check')}aktualna</span>`}
+  const ac = offC || m.failed ? { dock: '', svc: '' } : appCols(t, m.key);
+  const updCol = () => `<div class="col" style="gap:4px"><div class="lab">Do aktualizacji${pk2.length ? ' · ' + pk2.length : ''}</div>${pk2.length ? `<div class="col" style="gap:2px;font-size:12.5px">${pk2.slice(0, 10).map(p => `<div><span class="mono">${esc(p.name)}</span> <span class="mut mono">${esc(p.old || '(nowy)')} →</span> <span class="mono nv">${esc(p.new)}</span>${/security/i.test(p.src || '') ? ` <span class="pill sec">${I('shield')}</span>` : ''}</div>`).join('')}${pk2.length > 10 ? `<button class="linkbtn" data-act="pkgGo" data-k="${esc(m.key)}">i ${pk2.length - 10} więcej – w Pakietach</button>` : ''}</div>` : m.skipped ? '<span class="mut" style="font-size:12.5px">nie sprawdzano</span>' : `<span class="pill ok" style="align-self:flex-start">${I('check')}aktualna</span>`}
       ${(m.removes || []).length ? `<div style="white-space:normal">${removesLine(m)}</div>` : ''}
       ${pk2.length ? restartLine(m) : ''}
       ${imgLines(m)}
-      ${(m.errors || []).map(e => `<div class="bad" style="font-size:12.5px;white-space:normal">✗ ${esc(e)}</div>`).join('')}</div>
-    <div class="col" style="gap:4px"><div class="lab">Ostatnie aktualizacje</div>${hist.length ? hist.map(e => `<div style="font-size:12.5px"><span class="mut">${new Date(e.at * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span> · ${e.ok ? pk(e.pkgs.length) : '<span class="bad">błąd</span>'} <span class="mut">${esc(e.pkgs.slice(0, 3).map(p => p.name).join(', '))}${e.pkgs.length > 3 ? '…' : ''}</span></div>`).join('') : `<span class="mut" style="font-size:12.5px">${U.hist ? 'brak w historii Baldura' : spin}</span>`}
-      ${m.kind === 'CT' && hasAPI() ? upSnaps(m.id).map(s => `<div class="row" style="gap:8px;font-size:12.5px" data-key="${esc(s)}"><span class="mut">migawka sprzed aktualizacji</span><span data-nt>${snapWhen(s)}</span>${undoBtn(m.id, m.name, s)}</div>`).join('') : ''}</div>
-    <div class="rbtns">${onCard ? '' : `${S.shell ? `<button class="btn sm" data-act="termOpen" data-t="${esc(t)}">${I('term', 's')}Terminal</button>` : ''}<button class="btn sm" data-act="diskOpen" data-t="${esc(t)}" data-n="${esc(m.name)}">${I('pie', 's')}Mapa dysku</button>`}<button class="btn sm" data-act="spGo" data-t="${esc(t)}" title="Otwiera Sieć i od razu mierzy łącze tej maszyny do Internetu (ok. pół minuty)" ${S.speed && S.speed.running ? 'disabled' : ''}>${I('gauge', 's')}Test prędkości</button>${onCard ? '' : hasAPI() && (m.kind === 'CT' || m.kind === 'PVE') ? `<button class="btn sm" data-act="openGuest" data-kind="${m.kind === 'CT' ? 'lxc' : 'node'}" data-id="${esc(m.kind === 'CT' ? m.id : 0)}" data-name="${esc(m.name)}">${I('pulse', 's')}Karta maszyny</button>` : m.kind === 'PBS' || m.kind === 'HOST' ? `<button class="btn sm" data-act="openGuest" data-kind="host" data-id="0" data-t="${esc(m.target)}" data-name="${esc(m.name)}">${I('pulse', 's')}Karta maszyny</button>` : ''}${m.count > 0 && !m.failed && !m.skipped ? `<button class="btn sm go" data-act="upgradeOne" data-k="${esc(m.key)}" ${busy() ? 'disabled' : ''}>${I('up', 's')}Aktualizuj tylko tę</button>` : ''}</div>
+      ${(m.errors || []).map(e => `<div class="bad" style="font-size:12.5px;white-space:normal">✗ ${esc(e)}</div>`).join('')}</div>`;
+  const histCol = () => `<div class="col" style="gap:4px"><div class="lab">Ostatnie aktualizacje</div>${hist.length ? hist.map(e => `<div style="font-size:12.5px"><span class="mut">${new Date(e.at * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span> · ${e.ok ? pk(e.pkgs.length) : '<span class="bad">błąd</span>'} <span class="mut">${esc(e.pkgs.slice(0, 3).map(p => p.name).join(', '))}${e.pkgs.length > 3 ? '…' : ''}</span></div>`).join('') : `<span class="mut" style="font-size:12.5px">${U.hist ? 'brak w historii Baldura' : spin}</span>`}
+      ${m.kind === 'CT' && hasAPI() ? upSnaps(m.id).map(s => `<div class="row" style="gap:8px;font-size:12.5px" data-key="${esc(s)}"><span class="mut">migawka sprzed aktualizacji</span><span data-nt>${snapWhen(s)}</span>${undoBtn(m.id, m.name, s)}</div>`).join('') : ''}</div>`;
+  if (onCard === 'parts') return { facts, upd: () => `<div class="col" style="gap:14px">${updCol()}${histCol()}</div>`, ac, n: m.count > 0 ? m.count : '' };
+  return `<div class="rdet${ac.dock ? ' d4' : ''}">
+    <div class="col" style="gap:4px"><div class="lab">Stan</div><div class="facts">${facts.map(([k, v]) => `<span class="mut">${esc(k)}</span><span>${esc(String(v))}</span>`).join('')}</div>${onCard ? '' : tagPills(mi && mi.tags)}</div>
+    ${ac.dock ? `<div class="col apcol">${ac.dock}</div>` : ''}<div class="col apcol">${ac.svc}</div>
+    <div class="col" style="gap:14px">${updCol()}${histCol()}</div>
+    <div class="rbtns">${offC ? (hasAPI() ? `<button class="btn sm start" data-act="offStart" data-kind="lxc" data-id="${esc(m.id)}" data-name="${esc(m.name)}" ${pendingFor({ kind: 'lxc', id: m.id }) ? 'disabled' : ''}>${I('play', 's')}Uruchom</button>` : '') : onCard ? '' : `${S.shell ? `<button class="btn sm" data-act="termOpen" data-t="${esc(t)}">${I('term', 's')}Terminal</button>` : ''}<button class="btn sm" data-act="diskOpen" data-t="${esc(t)}" data-n="${esc(m.name)}">${I('pie', 's')}Mapa dysku</button>`}${offC ? '' : `<button class="btn sm" data-act="spGo" data-t="${esc(t)}" title="Otwiera Sieć i od razu mierzy łącze tej maszyny do Internetu (ok. pół minuty)" ${S.speed && S.speed.running ? 'disabled' : ''}>${I('gauge', 's')}Test prędkości</button>`}${onCard ? '' : hasAPI() && (m.kind === 'CT' || m.kind === 'PVE') ? `<button class="btn sm" data-act="openGuest" data-kind="${m.kind === 'CT' ? 'lxc' : 'node'}" data-id="${esc(m.kind === 'CT' ? m.id : 0)}" data-name="${esc(m.name)}">${I('pulse', 's')}Karta maszyny</button>` : m.kind === 'PBS' || m.kind === 'HOST' ? `<button class="btn sm" data-act="openGuest" data-kind="host" data-id="0" data-t="${esc(m.target)}" data-name="${esc(m.name)}">${I('pulse', 's')}Karta maszyny</button>` : ''}${m.count > 0 && !m.failed && !m.skipped ? `<button class="btn sm go" data-act="upgradeOne" data-k="${esc(m.key)}" ${busy() ? 'disabled' : ''}>${I('up', 's')}Aktualizuj tylko tę</button>` : ''}</div>
   </div>`;
 }
 function viewA() {
@@ -818,8 +1078,8 @@ function viewA() {
     return `<tr class="${can ? '' : 'off'} ${sel.has(m.key) && can ? 'picked' : ''} rowclick ${ro ? 'ropen' : ''}" data-key="${esc(m.key)}" data-act="rowOpen" data-k="${esc(m.key)}" tabindex="0" aria-expanded="${ro ? 'true' : 'false'}" title="Kliknij, żeby zobaczyć szczegóły">
       <td><input type="checkbox" data-act="sel" data-k="${esc(m.key)}" ${sel.has(m.key) && can ? 'checked' : ''} ${can && !b ? '' : 'disabled'} aria-label="Zaznacz ${esc(m.name)}"></td>
       <td>${kindPill(m)}</td><td>${hasAPI() && (m.kind === 'CT' || m.kind === 'PVE') ? `<button class="linkbtn" data-act="openGuest" data-kind="${m.kind === 'CT' ? 'lxc' : 'node'}" data-id="${esc(m.kind === 'CT' ? m.id : 0)}" data-name="${esc(m.name)}" title="Historia, zasilanie, migawki, backupy"><b>${esc(m.name)}</b></button>` : `<b>${esc(m.name)}</b>`}</td>
-      <td class="mut">${esc(m.product || m.os)}</td>
-      <td style="white-space:normal">${statePills(m)}${(n => n ? ` <span class="pill vio" title="nowsze obrazy Dockera – szczegóły po kliknięciu wiersza">${I('box')}<span>obrazy:</span> ${n}</span>` : '')(imgNew(m).length)}</td>
+      <td class="mut" title="${esc(m.product || m.os)}">${esc(m.product || osShort(m.os))}</td>
+      <td style="white-space:normal"><span class="stp">${statePills(m)}${(n => n ? ` <span class="pill vio" title="nowsze obrazy Dockera – szczegóły po kliknięciu wiersza">${I('box')}<span>obrazy:</span> ${n}</span>` : '')(imgNew(m).length)}</span></td>
       <td>${m.reboot ? `<button class="pill sec" data-act="reboot" data-k="${esc(m.key)}" title="${esc(m.reboot)}">${I('rot')}restart · ${esc(m.reboot.startsWith('kernel') ? 'jądro' : 'pakiety')}</button>` : '<span class="dim">–</span>'}</td>
       <td class="mut">${ago(lastApt(m))} <span class="rchev">${I(ro ? 'chevl' : 'chevr', 's')}</span></td></tr>`
       + (ro ? `<tr class="rowdet" data-key="${esc(m.key)}-det"><td></td><td colspan="6">${rowDetail(m)}</td></tr>` : '')
@@ -830,11 +1090,11 @@ function viewA() {
   const n = sel.size;
   const picked = upgradable().filter(m => sel.has(m.key)).map(m => m.name);
   return `<div class="top"><h1>Aktualizacje</h1>${headPills()}<div class="grow"></div>
-      <button class="btn" data-act="refresh" ${S.refreshing ? 'disabled' : ''} title="Stan maszyn: RAM, dysk, temperatury, opóźnienia – bez sprawdzania aktualizacji">${S.refreshing ? spin : I('pulse')}Odśwież stan</button>
+      ${logBtn()}<button class="btn" data-act="refresh" ${S.refreshing ? 'disabled' : ''} title="Stan maszyn: RAM, dysk, temperatury, opóźnienia – bez sprawdzania aktualizacji">${S.refreshing ? spin : I('pulse')}Odśwież stan</button>
       <button class="btn" data-act="check" ${b ? 'disabled' : ''} title="Sprawdź, co jest do aktualizacji (apt update na wszystkich maszynach)">${I('sync')}${S.lastTime ? 'Sprawdź aktualizacje' : 'Sprawdź'}</button></div>
     ${checkBanner()}${tiles(t)}
     ${machines().length ? `<section class="card" style="padding:6px 8px 14px" aria-label="Maszyny">
-      <div class="scroll"><table><thead><tr><th style="width:34px"><input type="checkbox" data-act="selAll" ${n && n === upgradable().length ? 'checked' : ''} ${b || !upgradable().length ? 'disabled' : ''} aria-label="Zaznacz wszystkie"></th>
+      <div class="scroll"><table class="mtbl"><thead><tr><th style="width:34px"><input type="checkbox" data-act="selAll" ${n && n === upgradable().length ? 'checked' : ''} ${b || !upgradable().length ? 'disabled' : ''} aria-label="Zaznacz wszystkie"></th>
         <th style="width:70px"></th><th>Maszyna</th><th>System</th><th>Aktualizacje</th><th>Restart</th><th><span style="display:flex;align-items:center;gap:10px">Ostatnio apt<span class="grow"></span><button class="btn sm" data-act="tbl" data-v="${open ? '0' : '1'}" title="${open ? 'Zwiń: zostają tylko maszyny, które czegoś wymagają' : 'Pokaż wszystkie maszyny'}">${I('chev', 's').replace('class="i s"', `class="i s" style="transform:rotate(${open ? 180 : 0}deg)"`)}${open ? 'Zwiń' : 'Rozwiń'}</button></span></th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="row" style="padding:14px 10px 0"><span class="mut" style="font-size:12.5px">${picked.length ? 'Zaznaczone: ' + esc(picked.join(', ')) + ' · ' : ''}${isView() ? '' : 'kolejność: kontenery → inne hosty → PBS → host PVE' + (S.cfg.Snapshot === '1' ? ' · snapshot przed każdym kontenerem' : '')}${vms ? (isView() ? '' : ' · ') + 'maszyny wirtualne pomijane: ' + vms : ''}</span><div class="grow"></div>
         <button class="btn" data-act="view" data-v="pakiety" ${t.pk ? '' : 'disabled'}>Pokaż pakiety</button>
@@ -846,18 +1106,21 @@ function viewA() {
 
 // telefon – pulpit jako lista kart
 function viewPhone() {
-  const t = totals(), b = busy(), sel = selection();
+  const t = totals(), b = busy(), sel = selection(), anyUp = machines().some(m => m.count > 0 && !m.failed && !m.skipped);
   const cards = machines().map(m => {
     const can = m.count > 0 && !m.failed && !m.skipped;
-    const right = m.failed ? `<span class="pill bad">${I('x')}błąd</span>` : m.skipped ? '<span class="mut" style="font-size:12px">pominięty</span>'
+    const right = m.failed ? `<span class="pill bad">${I('x')}błąd</span>` : m.skipped ? `<span class="mut" style="font-size:12px">${m.skipped !== 'zatrzymany' ? 'pominięty' : isOff(m) ? 'wyłączona' : 'niesprawdzona'}</span>`
       : m.reboot && !(m.count > 0) ? `<button class="pill sec" data-act="reboot" data-k="${esc(m.key)}">${I('rot')}restart</button>`
       : m.count > 0 ? `<span class="pill up">${I('up')}${m.count}${m.security ? ' · ' + I('shield') + m.security : ''}</span>` : `<span class="pill ok">${I('check')}</span>`;
-    return `<label class="mcard ${sel.has(m.key) && can ? 'picked' : ''}" data-key="${esc(m.key)}"><input type="checkbox" data-act="sel" data-k="${esc(m.key)}" ${sel.has(m.key) && can ? 'checked' : ''} ${can && !b ? '' : 'disabled'}>${kindPill(m)}<b class="grow">${esc(m.name)}</b>${right}</label>`;
+    const op = m.kind === 'CT' ? `data-kind="lxc" data-id="${esc(m.id)}"` : m.kind === 'PVE' ? 'data-kind="node" data-id="0"' : `data-kind="host" data-id="0" data-t="${esc(m.target)}"`;
+    // zaznacza się tylko to, co ma aktualizacje; reszta wierszy otwiera kartę maszyny
+    if (!can) return `<div class="mcard" data-key="${esc(m.key)}" data-act="openGuest" ${op} data-name="${esc(m.name)}" role="button" tabindex="0">${anyUp ? '<i class="mcb"></i>' : ''}${kindPill(m)}<b class="grow">${esc(m.name)}</b>${right}</div>`;
+    return `<label class="mcard ${sel.has(m.key) ? 'picked' : ''}" data-key="${esc(m.key)}"><input type="checkbox" data-act="sel" data-k="${esc(m.key)}" ${sel.has(m.key) ? 'checked' : ''} ${b ? 'disabled' : ''}>${kindPill(m)}<b class="grow">${esc(m.name)}</b>${right}</label>`;
   }).join('');
   return `${checkBanner()}<section class="tiles" aria-label="Podsumowanie">
       <div class="card tile"><div class="lab">Do akt.</div><div class="v">${t.n}</div></div>
       ${tileTag('bezp', t.sec, t.sec ? 'warn' : '', `<div class="lab ${t.sec ? 'sec' : ''}">Bezp.</div><div class="v ${t.sec ? 'sec' : ''}">${t.sec}</div>`)}
-      ${tileTag('restarty', t.reboot, '', `<div class="lab">Restart</div><div class="v ${t.reboot ? 'sec' : 'ok'}">${t.reboot}</div>`)}</section>
+      ${tileTag('restarty', t.reboot, '', `<div class="lab">Restart</div><div class="v ${t.reboot ? 'sec' : ''}">${t.reboot}</div>`)}</section>
     <div class="mcards">${cards || '<div class="card empty">Brak wyników – sprawdź aktualizacje (przycisk na górze).</div>'}</div>
     ${t.n ? `<div class="pbtn"><button class="btn go" data-act="upgradeSel" ${b || !sel.size ? 'disabled' : ''}>${I('up')}Aktualizuj zaznaczone (${sel.size})</button></div>` : ''}`;
 }
@@ -877,7 +1140,7 @@ function hostMini(target) {
       <div><div class="stat"><span>RAM</span><span class="mono">${gb(mem[0] - mem[1])} / ${gb(mem[0])} GB</span></div>${bar(mf)}</div>
       <div><div class="stat"><span>dysk /</span><span class="mono">${disk[1] ? gd(disk[0]) + ' / ' + gd(disk[1]) + ' GB' : pct(df) + '%'}</span></div>${bar(df)}</div>
     </div>
-    ${(s.ds || []).map(d => `<div><div class="stat"><span>datastore ${esc(d.name)}</span><span class="mono">${tb(d.used)} / ${tb(d.total)}</span></div>${bar(d.used / d.total)}</div>`).join('')}
+    ${(s.ds || []).map(d => `<div><div class="stat"><span>datastore ${esc(d.name)}${dsOnRoot(d, disk) ? ' <span class="mut">· na dysku systemowym</span>' : ''}</span><span class="mono">${tb(d.used)} / ${tb(d.total)}</span></div>${bar(d.used / d.total)}</div>`).join('')}
     ${tempPills(s.temps)}
     ${kv.reboot ? `<div class="row" style="font-size:13px"><span class="pill sec">${I('rot')}restart: ${esc(kv.reboot)}</span><div class="grow"></div><button class="btn sm" data-act="rebootHost" data-t="${esc(target)}" ${busy() ? 'disabled' : ''}>Restart…</button></div>` : ''}
   </div>`;
@@ -984,7 +1247,7 @@ function viewC() {
   const t = totals(), b = busy();
   const items = machines().map(m => `<div class="qitem" data-key="${esc(m.key)}">${kindPill(m)}<b class="grow">${esc(m.name)}</b>${statePills(m)}</div>`).join('');
   return `<div class="top"><h1>Pulpit</h1>${headPills()}<div class="grow"></div>
-      <button class="btn" data-act="check" ${b ? 'disabled' : ''}>${I('sync')}Sprawdź</button>
+      ${logBtn()}<button class="btn" data-act="check" ${b ? 'disabled' : ''}>${I('sync')}Sprawdź</button>
       <button class="btn go" data-act="upgradeAll" ${b || !t.n ? 'disabled' : ''}>${I('up')}Aktualizuj wszystko (${t.n})</button></div>
     ${checkBanner()}
     <div class="grid2" style="grid-template-columns:minmax(300px,1fr) minmax(0,2fr)">
@@ -1024,9 +1287,9 @@ function lineHTML(l, i) {
 const legend = `<div class="legend">${[['unp', 'rozpakowanie'], ['set', 'instalacja'], ['new', 'nowy pakiet'], ['rm', 'usuwanie / błąd'], ['warn', 'ostrzeżenie'], ['trig', 'skrypty i triggery']].map(([c, t]) => `<span><i class="c-${c}"></i>${t}</span>`).join('')}</div>`;
 
 // ---------------------------------------------------------------- zadanie na żywo
-function viewJob(j, dock, other) {
-  const bk = j.kind === 'backup';
-  if (!bk && U.logJob !== j.id) { U.logJob = j.id; U.jobPick = null; logPrefs(); } // nowe zadanie zaczyna od zapamiętanych ustawień
+function viewJob(j, dock, tabs, tab) {
+  const tk = j.kind === 'task', bk = j.kind === 'backup' || tk; // zadania Proxmoxa i serwera kopii; reszta to zadania Baldura
+  if (U.logJob !== j.id) { U.logJob = j.id; U.jobPick = null; U.tkFull = false; logPrefs(); } // nowe zadanie zaczyna od zapamiętanych ustawień
   // sprawdzanie poznaje maszyny po kolei – żeby pasek nie skakał do 100% i z powrotem, liczy się do liczby maszyn z poprzedniego razu
   const done = j.queue.filter(q => q.state !== 'wait' && q.state !== 'run').length;
   const n = j.kind === 'check' && j.running ? Math.max(j.queue.length + (done === j.queue.length ? 1 : 0), U.jobN && U.jobN.id === j.id ? U.jobN.n : 0) : j.queue.length;
@@ -1035,52 +1298,54 @@ function viewJob(j, dock, other) {
   const pick = (U.jobPick && j.queue.find(x => x.key === U.jobPick)) || cur;
   const qic = { ok: I('check'), err: I('x'), run: spin, wait: I('circle'), skip: I('minus') };
   const quiet = x => x && x !== pick && ['ok', 'skip', 'wait'].includes(x.state); // te mogą się chować pod następną, jak klocki domina
-  const queue = j.queue.map((x, i) => `<button class="qpill ${x.state} ${x === pick && n > 1 ? 'pick' : ''} ${quiet(j.queue[i - 1]) ? 'cov' : ''}" style="--ov:${(U.qm || {})[(j.queue[i - 1] || {}).key] || 0}px" data-act="jobPick" data-k="${esc(x.key)}" data-key="${esc(x.key)}" title="${esc(x.note || '')}">${qic[x.state] || ''}${sameName(x) ? '' : `<span class="k">${x.kind === 'CT' ? 'CT ' + esc(x.id) : esc(x.kind)}</span>`}${esc(x.name)}<span class="qn">${x.state === 'run' ? '' : x.state === 'wait' ? (x.count > 0 ? '· ' + x.count : '') : x.note ? '· ' + esc(x.note.replace(/\s*✓\s*/g, ' ').trim()) : ''}</span></button>`).join('');
+  const queue = j.queue.map((x, i) => `<button class="qpill ${x.state} ${x === pick && n > 1 ? 'pick' : ''} ${quiet(j.queue[i - 1]) ? 'cov' : ''}" style="--ov:${(U.qm || {})[(j.queue[i - 1] || {}).key] || 0}px" data-act="jobPick" data-k="${esc(x.key)}" data-key="${esc(x.key)}" title="${esc(x.note || '')}">${qic[x.state] || ''}${sameName(x) || !x.kind ? '' : `<span class="k">${x.kind === 'CT' ? 'CT ' + esc(x.id) : esc(x.kind)}</span>`}${esc(x.name)}<span class="qn">${x.state === 'run' ? '' : x.state === 'wait' ? (x.count > 0 ? '· ' + x.count : '') : x.note ? '· ' + esc(x.note.replace(/\s*✓\s*/g, ' ').trim()) : ''}</span></button>`).join('');
   const stIc = { ok: ['ok', I('check')], run: ['acc', spin], err: ['bad', I('x')] };
   const steps = pick ? pick.steps.map((s, i) => { const [c, ic] = stIc[s.state] || ['ghost', '']; const sec = Math.max(0, ((pick.steps[i + 1] ? 0 : 0))); return `<span class="pill ${c}" data-key="s${i}">${ic}${esc(s.text.replace(/\s*\((apt-get|autoremove)[^)]*\)$/, ''))}</span>`; }).join('') : '';
   const rb = pick && /restart/.test(pick.note || '') ? `<span class="pill sec">${I('rot')}będzie potrzebny restart</span>` : '';
-  const all = U.allLines || !pick;
-  let lines = all ? j.lines : pick.log;
+  const all = tk ? !U.tkFull || !pick : U.allLines || !pick;
+  const src = tk && (U.tkFull || !j.lines.length) ? (pick && U.tkFull && pick.log.length ? pick.log : j.full) : all ? j.lines : pick.log;
+  let lines = src;
   if (U.onlyWarn) lines = lines.filter(l => /c-bad|c-warn|c-step|c-head/.test(lineClass(splitTime(l)[1])));
-  const termTitle = all ? `<b>Skrót zadania</b>` : `${kindPillQ(pick)}<b>${esc(pick.name)}</b><span class="mut">${pick.state === 'run' ? (bk ? 'vzdump · na żywo' : 'apt-get · na żywo') : pick.state === 'wait' ? 'czeka w kolejce' : pick.state === 'skip' ? 'pominięta' : 'zakończone'}</span>`;
-  const empty = !lines.length && U.onlyWarn && (all ? j.lines : pick.log).length ? '<div class="ln c-dim"><span class="t"></span>bez błędów i ostrzeżeń</div>' : !lines.length ? `<div class="ln c-dim"><span class="t"></span>${pick && pick.state === 'wait' ? 'czeka w kolejce…' : pick && pick.state === 'skip' ? 'pominięta – ' + esc(pick.note || 'nic do zrobienia') : pick && pick.state !== 'run' ? esc(pick.note || 'bez przebiegu') : 'łączę…'}</div>` : '';
+  const termTitle = tk && all ? `<b>${j.lines.length && !U.tkFull ? 'Skrót zadania' : 'Pełny log'}</b>` : all ? `<b>Skrót zadania</b>` : `${kindPillQ(pick)}<b>${esc(pick.name)}</b><span class="mut">${pick.state === 'run' ? (tk ? 'na żywo' : bk ? 'vzdump · na żywo' : j.kind === 'docker' ? 'docker compose · na żywo' : 'apt-get · na żywo') : pick.state === 'wait' ? 'czeka w kolejce' : pick.state === 'skip' ? 'pominięta' : 'zakończone'}</span>`;
+  const empty = !lines.length && U.onlyWarn && src.length ? '<div class="ln c-dim"><span class="t"></span>bez błędów i ostrzeżeń</div>' : !lines.length ? `<div class="ln c-dim"><span class="t"></span>${pick && pick.state === 'wait' ? 'czeka w kolejce…' : pick && pick.state === 'skip' ? 'pominięta – ' + esc(pick.note || 'nic do zrobienia') : pick && pick.state !== 'run' ? esc(pick.note || 'bez przebiegu') : 'łączę…'}</div>` : '';
   if (dock) {
     const min = U.dockMin;
-    const now = pick && j.running ? `<span class="mut" style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(pick.name)}${pick.steps.length ? ' · ' + esc(pick.steps[pick.steps.length - 1].text) : ''}</span>` : '';
+    const now = pick && j.running ? `<span class="mut" style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(pick.name)}${pick.steps.length && j.now == null ? ' · ' + esc(pick.steps[pick.steps.length - 1].text) : ''}</span>` : '';
     const full = bk && U.bkFull;
-    return `<section class="jobdock ${min && !full ? 'min' : ''} ${full ? 'full' : ''}" data-key="dock${bk ? 'bk' : ''}" aria-label="Przebieg zadania">
+    return `<section class="jobdock ${j.running ? '' : 'fin'} ${min && !full ? 'min' : ''} ${full ? 'full' : ''} ${tk ? 'tk' : ''}" data-key="dock${esc(tab)}" aria-label="Przebieg zadania">
+      ${full || min ? '' : `<div class="dockgrip" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Wysokość okienka" title="Przeciągnij, żeby zmienić wysokość. Dwuklik przywraca domyślną."><i></i></div>`}
+      ${tabs.length > 1 ? `<div class="docktabs" role="tablist">${tabs.map(x => `<button role="tab" class="${x.k === tab ? 'on' : ''}" aria-selected="${x.k === tab}" data-act="dockSwap" data-v="${esc(x.k)}" data-key="${esc(x.k)}">${x.j.running ? spin : I(x.j.ok ? 'check' : 'x', 's')}<span>${x.j.titleHTML || esc(x.j.title)}</span></button>`).join('')}</div>` : ''}
       <div class="dockhead"><b>${bk ? j.titleHTML : esc(j.title)}</b>
-        ${j.running ? `<span class="pill acc">${spin}${dur(el)}</span>` : `<span class="pill ${j.ok ? 'ok' : 'bad'}${(j.result || '').length > 70 ? ' long' : ''}">${I(j.ok ? 'check' : 'x')}${esc(j.result)}</span>`}
-        ${n ? `<span class="pill ghost">${done} z ${mach(n)}</span>` : ''}${min && !full ? now : ''}
+        ${j.running ? `<span class="pill acc">${spin}${j.now != null ? j.now + '% · ' : ''}${dur(el)}</span>` : `<span class="pill ${j.ok ? 'ok' : 'bad'}${(j.result || '').length > 70 ? ' long' : ''}">${I(j.ok ? 'check' : 'x')}${esc(T(j.result || '').replace(/\s*✓$/, ''))}</span>`}
+        ${n > 1 ? `<span class="pill ghost">${tk ? `<span>${done} z ${n}</span>` : `${done} z ${mach(n)}`}</span>` : ''}${min && !full ? now : ''}
         <div class="grow"></div>
-        ${other ? `<button class="btn sm" data-act="dockSwap" data-v="${bk ? 'job' : 'bk'}" title="Pokaż drugie zadanie">${I('rot', 's')}<span>${esc(other)}</span></button>` : ''}
-        ${n ? `<div class="progress" style="width:140px" aria-hidden="true"><i style="width:${Math.round(done / n * 100)}%"></i></div>` : ''}
-        ${j.running && (j.kind === 'upgrade' || j.kind === 'install' || j.kind === 'tool') ? `<button class="btn sm" data-act="stop" ${j.stop ? 'disabled' : ''}>${I('stop', 's')}${j.stop ? 'zatrzymam…' : 'Zatrzymaj po tej'}</button>` : ''}
-        ${bk && j.running && !vo ? `<button class="btn sm danger" data-act="bkStop" ${j.stop ? 'disabled' : ''}>${I('stop', 's')}${j.stop ? 'zatrzymuję…' : 'Zatrzymaj'}</button>` : ''}
+        ${n ? `<div class="progress" style="width:140px" aria-hidden="true"><i style="width:${Math.round((j.pct != null ? j.pct : done / n) * 100)}%"></i></div>` : ''}
+        ${j.running && n > 1 && (j.kind === 'upgrade' || j.kind === 'install' || j.kind === 'tool' || j.kind === 'docker') ? `<button class="btn sm" data-act="stop" ${j.stop ? 'disabled' : ''}>${I('stop', 's')}${j.stop ? 'zatrzymam…' : 'Zatrzymaj po tej'}</button>` : ''}
+        ${bk && j.running && !vo && (!tk || j.canStop) ? `<button class="btn sm danger" data-act="bkStop" data-v="${esc(tab)}" ${j.stop ? 'disabled' : ''}>${I('stop', 's')}${j.stop ? 'zatrzymuję…' : 'Zatrzymaj'}</button>` : ''}
         ${!bk && !j.running && needReboot().length ? '<button class="btn sm" data-act="view" data-v="monitoring">Restarty</button>' : ''}
         ${!bk && !vo && !j.running && j.recipe && !(U.view === 'nowy' && U.nc && U.nc.run) ? `<button class="btn sm" data-act="ncResult">Pokaż wynik</button>` : ''}
         ${!bk && !vo && !j.running && ['upgrade', 'install'].includes(j.kind) && hasAPI() && pick && pick.kind === 'CT' && upSnaps(pick.id)[0] ? undoBtn(pick.id, pick.name, upSnaps(pick.id)[0]) : ''}
         ${!bk && !j.running && !j.ok ? `<button class="btn sm" data-act="repOpen">${I('bug', 's')}Zgłoś błąd</button>` : ''}
-        ${full ? '' : `<button class="btn sm" data-act="dockMin" title="${min ? 'Rozwiń' : 'Zwiń'}">${I(min ? 'up' : 'down', 's')}${min ? 'Rozwiń' : 'Zwiń'}</button>`}
-        ${bk ? `<button class="btn sm" data-act="bkFull" title="${full ? 'Do okienka' : 'Pełny ekran'}">${I(full ? 'down' : 'expand', 's')}${full ? 'Do okienka' : 'Pełny ekran'}</button>` : vo ? '' : `<button class="btn sm" data-act="jobFull" title="Pełny ekran">${I('expand', 's')}Pełny ekran</button>`}
-        ${!j.running ? `<button class="btn sm" data-act="${bk ? 'bkHide' : 'hideJob'}" title="Zamknij">${I('x', 's')}</button>` : ''}</div>
+        ${full ? '' : `<button class="btn sm" data-act="dockMin" title="${min ? 'Rozwiń' : 'Zwiń'}">${I(min ? 'up' : 'down', 's')}<span class="dlab">${min ? 'Rozwiń' : 'Zwiń'}</span></button>`}
+        ${bk ? `<button class="btn sm" data-act="bkFull" title="${full ? 'Do okienka' : 'Pełny ekran'}">${I(full ? 'down' : 'expand', 's')}<span class="dlab">${full ? 'Do okienka' : 'Pełny ekran'}</span></button>` : vo ? '' : `<button class="btn sm" data-act="jobFull" title="Pełny ekran">${I('expand', 's')}<span class="dlab">Pełny ekran</span></button>`}
+        ${!j.running || j.closable ? `<button class="btn sm" data-act="${bk ? 'bkHide' : 'hideJob'}" data-v="${esc(tab)}" title="Zamknij" aria-label="Zamknij">${I('x', 's')}</button>` : ''}</div>
       ${min && !full ? '' : vo ? (n ? `<div class="queue dom">${queue}</div>` : '') : `${n > 1 ? `<div class="queue dom">${queue}</div>` : ''}
       <div class="termbar dockbar">${termTitle}<div class="grow"></div>
-        ${n ? `<button class="btn sm ${U.allLines ? 'on' : ''}" data-act="allLines" title="Kroki, ostrzeżenia i sprawdzenie adresów całego zadania, bez linii apt. Wyłączone: pełny przebieg wybranej maszyny">Skrót</button>` : ''}
+        ${tk ? (j.lines.length ? `<button class="btn sm ${U.tkFull ? '' : 'on'}" data-act="tkFull" title="Czytelny opis kroków. Wyłączone: pełny log w oryginale">Skrót</button>` : '') : n ? `<button class="btn sm ${U.allLines ? 'on' : ''}" data-act="allLines" title="Kroki, ostrzeżenia i sprawdzenie adresów całego zadania, bez linii apt. Wyłączone: pełny przebieg wybranej maszyny">Skrót</button>` : ''}
         <button class="btn sm ${U.onlyWarn ? 'on' : ''}" data-act="onlyWarn" title="Ukrywa zwykłe linie; zostają kroki, błędy i ostrzeżenia">Tylko błędy</button>
         ${j.running ? `<button class="btn sm ${U.follow ? 'on' : ''}" data-act="follow" title="Trzyma widok na ostatniej linii; przewinięcie w górę to wstrzymuje, zjazd na dół wznawia">Na bieżąco</button>` : ''}</div>
-      <div class="term follow ${bk ? 'notime' : ''}" data-key="${all ? 'all' : esc(pick.key)}">${empty}${lines.map(lineHTML).join('')}${j.running && pick && pick.state === 'run' && !all ? '<div class="ln" data-key="cur"><span class="t"></span><span class="cursor"></span></div>' : ''}</div>`}
+      <div class="term follow ${bk && !j.timed ? 'notime' : ''}" data-key="${all ? 'all' + (tk && U.tkFull ? 'f' : '') : esc(pick.key)}">${empty}${lines.map(lineHTML).join('')}${j.running && pick && pick.state === 'run' && !all ? '<div class="ln" data-key="cur"><span class="t"></span><span class="cursor"></span></div>' : ''}</div>`}
     </section>`;
   }
   return `<div class="job">
-    <div class="jobhead"><h1>${esc(j.title)}</h1>
+    <div class="jobhead">${j.running ? '' : backTo('data-act="hideJob"', 'Pulpit')}<h1>${esc(j.title)}</h1>
       ${j.running ? `<span class="pill acc">${spin}trwa · ${dur(el)}</span>` : `<span class="pill ${j.ok ? 'ok' : 'bad'}">${I(j.ok ? 'check' : 'x')}zakończone ${hhmm(j.finished)} · ${dur(el)}</span>`}
       ${n ? `<span class="pill ghost">${done} z ${mach(n)}</span>` : ''}
       <div class="grow"></div>
       ${n ? `<div class="progress hideph" style="width:220px" aria-hidden="true"><i style="width:${Math.round(done / n * 100)}%"></i></div>` : ''}
-      ${j.running && (j.kind === 'upgrade' || j.kind === 'install' || j.kind === 'tool') ? `<button class="btn" data-act="stop" ${j.stop ? 'disabled' : ''}>${I('stop')}${j.stop ? 'Zatrzymam po tej maszynie…' : 'Zatrzymaj po tej maszynie'}</button>` : ''}
+      ${j.running && n > 1 && (j.kind === 'upgrade' || j.kind === 'install' || j.kind === 'tool' || j.kind === 'docker') ? `<button class="btn" data-act="stop" ${j.stop ? 'disabled' : ''}>${I('stop')}${j.stop ? 'Zatrzymam po tej maszynie…' : 'Zatrzymaj po tej maszynie'}</button>` : ''}
       <button class="btn" data-act="jobDock">${I('down')}Do okienka</button>
-      ${!j.running ? `<button class="btn" data-act="hideJob">${I('back')}Wróć do pulpitu</button>` : ''}</div>
+      </div>
     ${!j.running ? `<div class="banner ${j.ok ? 'okb' : 'badb'}"><span>${esc(j.result)}</span>${j.ok ? '' : `<div class="grow"></div><button class="btn sm" data-act="repOpen">${I('bug', 's')}Zgłoś błąd</button>`}${needReboot().length ? '<div class="grow"></div><button class="btn sm" data-act="view" data-v="monitoring">Restarty</button>' : ''}</div>` : ''}
     ${steps || rb || (j.running && n) ? `<div class="steps keep">${steps}${rb}</div>` : ''}
     ${n ? `<div class="queue dom" aria-label="Kolejka">${queue}</div>` : ''}
@@ -1093,7 +1358,7 @@ function viewJob(j, dock, other) {
       ${legend}
     </section>`}</div>`;
 }
-function kindPillQ(x) { return `<span class="kind k-${esc(x.kind)}">${x.kind === 'CT' ? 'CT ' + esc(x.id) : esc(x.kind)}</span>`; }
+function kindPillQ(x) { return `<span class="kind k-${esc(x.kind)}">${/^(CT|VM)$/.test(x.kind) && x.id ? x.kind + ' ' + esc(x.id) : esc(x.kind)}</span>`; }
 
 // ---------------------------------------------------------------- pakiety (z wyborem i planem)
 const pickKey = (k, n) => k + '\u0001' + n;
@@ -1154,7 +1419,7 @@ function viewPackages() {
       <input id="pkgq" class="inp" type="search" placeholder="Szukaj pakietu" value="${esc(U.pkgQ)}" data-act="pkgQ" style="width:220px" aria-label="Szukaj pakietu"></div>
     <div class="row"><div class="chips">${chip('', 'Wszystkie maszyny')}${ms.filter(m => m.kind !== 'CT').map(m => chip(m.key, m.name)).join('')}${ms.some(m => m.kind === 'CT') ? chip('CT', 'kontenery') : ''}</div><div class="grow"></div>
       <button class="pill ${U.pkgSec ? 'sec' : 'ghost'} big" data-act="pkgSec">${I('shield')}Tylko bezpieczeństwa</button><button class="pill ${U.pkgGroup ? 'acc' : 'ghost'} big" data-act="pkgGroup">Grupuj po pakiecie</button></div>
-    <div class="${isView() ? '' : 'pkgwrap'}"><section class="card scroll" style="padding:6px 8px"><table class="phc"><thead><tr><th style="width:34px"></th><th>Pakiet</th><th>Teraz → nowa</th><th>Źródło</th><th>${U.pkgGroup ? 'Maszyny' : 'Maszyna'}</th></tr></thead><tbody>${body || '<tr><td colspan="5" class="mut">nic nie pasuje</td></tr>'}</tbody></table></section>
+    <div class="${isView() ? '' : 'pkgwrap'}"><section class="card scroll" style="padding:6px 8px"><table class="phc pktbl"><thead><tr><th style="width:34px"></th><th>Pakiet</th><th>Teraz → nowa</th><th>Źródło</th><th>${U.pkgGroup ? 'Maszyny' : 'Maszyna'}</th></tr></thead><tbody>${body || '<tr><td colspan="5" class="mut">nic nie pasuje</td></tr>'}</tbody></table></section>
     ${isView() ? '' : planPanel(ms)}</div>${histCard()}`;
 }
 // ---------------------------------------------------------------- historia aktualizacji
@@ -1227,11 +1492,12 @@ function planPanel(ms) {
 // ---------------------------------------------------------------- monitoring (karta; odpytuje co 10 s, tylko gdy otwarta)
 function monPoll(force) {
   if (!['monitoring', 'maszyna', 'siec', 'pulpit'].includes(U.view) || document.visibilityState === 'hidden') return;
-  if (U.monBusy || (!force && U.mon && Date.now() - U.monAt < 9500)) return;
+  if (U.monBusy) { if (force) U.monAgain = true; return; }
+  if (!force && U.mon && Date.now() - U.monAt < 9500) return;
   U.monBusy = true;
   const wan = U.view === 'pulpit' && S.cfg.Layout === 'nabrzeze' && !isPhone(); // ping tylko tam, gdzie widać LCD
-  call('monitor', { kind: wan ? 'wan' : '' }).then(r => { U.mon = r; U.monErr = ''; }).catch(e => { U.monErr = e.message || String(e); })
-    .finally(() => { U.monBusy = false; U.monAt = Date.now(); if (['monitoring', 'siec', 'pulpit'].includes(U.view)) render(); if (U.toReb) toReboots(true); });
+  call('monitor', { kind: wan ? 'wan' : '' }).then(r => { U.mon = r; U.monErr = ''; if (r && r.items.some(x => x.backup)) bkProbe(); }).catch(e => { U.monErr = e.message || String(e); })
+    .finally(() => { U.monBusy = false; U.monAt = Date.now(); if (force || ['monitoring', 'siec', 'pulpit'].includes(U.view)) render(); if (U.toReb) toReboots(true); if (U.monAgain) { U.monAgain = false; monPoll(true); } });
 }
 const rateFmt = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB/s' : b >= 1024 ? Math.round(b / 1024) + ' KB/s' : Math.round(b) + ' B/s';
 // para szybkości jedną jednostką: „18 / 6 KB/s”
@@ -1270,6 +1536,7 @@ function nabPulpit() {
 // Pogoda: Open-Meteo (bez klucza), pytane z przeglądarki co 15 min; położenie z przeglądarki, zaokrąglone do ~1 km.
 // Bez zgody na położenie albo bez sieci zostaje sama pora dnia z zegara.
 const WXK = { on: 'baldur-tlo', loc: 'baldur-polozenie', data: 'baldur-pogoda', net: 'baldur-ruch' };
+const QUAYK = 'baldur-nabrzeze', quaySmall = () => store.get(QUAYK) === 'pasek';
 const wxOn = () => store.get(WXK.on) !== '0', netOn = () => store.get(WXK.net) !== '0';
 const wxJSON = k => { try { return JSON.parse(store.get(k) || 'null'); } catch (_) { return null; } };
 function wxLocate(manual) {
@@ -1373,10 +1640,11 @@ function cabinet(n, all) {
   let l = '';
   for (let k = 0; k < (two ? 16 : per); k++) {
     const m = led[k], on = m && m.status === 'running', x = 39 + k % per * (48 / per), y = two ? 92.500 + Math.floor(k / 8) * 11 : 98, w = 48 / per - 1.4;
-    l += `<rect x="${x.toFixed(1)}" y="${y + 4.2}" width="${w.toFixed(1)}" height="5" rx=".8" fill="#26343d"/><rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="3" rx=".8" fill="${on ? '#5fe39a' : '#33424c'}"${on && busyNet(m) ? ` class="led" style="animation-duration:${(.6 + k * 37 % 11 / 10).toFixed(1)}s;animation-delay:-${(k * 53 % 17 / 10).toFixed(1)}s"` : ''}/>`;
+    l += `<rect x="${x.toFixed(1)}" y="${y + 4.2}" width="${w.toFixed(1)}" height="5" rx=".8" fill="#26343d"/><rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="3" rx=".8" fill="${on && netOn() ? '#5fe39a' : '#33424c'}"${on && netOn() && busyNet(m) ? ` class="led" style="animation-duration:${(.6 + k * 37 % 11 / 10).toFixed(1)}s;animation-delay:-${(k * 53 % 17 / 10).toFixed(1)}s"` : ''}/>`;
   }
-  return `<svg viewBox="0 0 100 150" aria-hidden="true" style="overflow:visible"><path d="${PX.map(x => `M${x} 150V28M${x - 9} 35h18M${x - 9} 42h18`).join('')}M18 150V28M9 35h18M9 42h18" stroke="#5a4030" stroke-width="3.2" fill="none"/><path d="${W1}${W2}" stroke="#93a8b4" stroke-width="1" fill="none"/>
-    <path d="M52 74v13" stroke="#93a8b4" stroke-width="2.6"/><rect x="32" y="84" width="61" height="5" rx="1.5" fill="#12343a"/><rect x="34" y="88" width="57" height="58" rx="1.5" fill="#5b707d"/><rect x="36.500" y="91" width="52" height="23.500" rx="1.5" fill="#0c1418"/>${l}
+  const flow = netOn();
+  return `<svg viewBox="0 0 100 150" style="overflow:visible"><path d="${PX.map(x => `M${x} 150V28M${x - 9} 35h18M${x - 9} 42h18`).join('')}M18 150V28M9 35h18M9 42h18" stroke="#5a4030" stroke-width="3.2" fill="none"/><path d="${W1}${W2}" stroke="#93a8b4" stroke-width="1" fill="none"/>
+    <path d="M52 74v13" stroke="#93a8b4" stroke-width="2.6"/><rect x="32" y="84" width="61" height="5" rx="1.5" fill="#12343a"/><rect x="34" y="88" width="57" height="58" rx="1.5" fill="#5b707d"/><g class="qsw" data-act="netTog" role="button" tabindex="0" aria-pressed="${flow}" aria-label="${flow ? 'Zatrzymaj kulki ruchu' : 'Pokaż kulki ruchu'}"><title>${flow ? 'Zatrzymaj kulki ruchu' : 'Pokaż kulki ruchu'}</title><rect x="32" y="84" width="61" height="32" fill="transparent"/><rect x="36.500" y="91" width="52" height="23.500" rx="1.5" fill="#0c1418"/>${l}</g>
     ${lcd(U.mon && U.mon.wan)}<path d="M40 139.500h45M40 142.500h45" stroke="#3b4d58" stroke-width="1.4"/><rect x="31" y="146" width="63" height="4" fill="#8b959b"/>${netOn() && n ? wan(netDots(n.now.netIn || 0), 'win', W1) + wan(netDots(n.now.netOut || 0), 'wout', W2, true) : ''}</svg>`;
 }
 // chorągiewka: zielona – w porządku, żółta – są aktualizacje albo czeka restart, czerwona – host nie odpowiada albo ostatnie sprawdzenie się nie udało
@@ -1508,25 +1776,37 @@ function quay(node, guests) {
   const host = n ? [stat((n.now.cpu * 100).toFixed(1) + '%', `CPU z ${n.maxCpu} wątków`), stat(gb(n.now.mem) + ' z ' + gb(n.maxMem) + ' GB', 'RAM'), stat(gd(n.disk) + ' z ' + gd(n.maxDisk) + ' GB', 'dysk systemowy'), wx && wx.temp != null ? stat(Math.round(wx.temp) + ' °C', WXNAME[wx.w] + (wx.t === 'noc' ? ' · ' + moonName(wx.moon) : '')) : ''].join('') : '';
   // podział sceny w kolumnach (szafa 1, dom hosta PW, domek 1). Przy wielu maszynach domki przechodzą do następnego rzędu, zamiast się ściskać
   const fr = x => `minmax(0,${x}fr)`;
-  const PW = 1.8, off = 1 + (n ? PW : 0), cap = Math.floor(15 - off), rows = [all.slice(0, cap)];
-  for (let k = cap; k < all.length; k += 15) rows.push(all.slice(k, k + 15));
-  const tot = rows.length > 1 ? Math.ceil(off) + cap : off + (all.length || 1);
+  const PW = 1.4, off = 1 + (n ? PW : 0), cw = innerWidth - (S.cfg.Layout === 'karty' ? 0 : menuMini() ? 64 : 216) - (document.documentElement.dataset.mw ? 40 : 60);
+  // jak najmniej rzędów: domek może się zwęzić do 68 px, żeby nie zaczynać nowego; gdy rzędów musi być więcej, są równo wypełnione
+  const fits = c => { const k = Math.floor(c - off); return k > 0 ? 1 + Math.ceil(Math.max(0, all.length - k) / c) : 99; }, most = Math.max(7, Math.floor(cw / 68)), one = off + all.length <= cw / 68, need = one ? 1 : fits(most);
+  let per = one ? Math.ceil(off + all.length) : 7; while (!one && per < most && fits(per) > need) per++;
+  const cap = one ? Math.max(all.length, 1) : Math.floor(per - off), rows = [all.slice(0, cap)];
+  for (let k = cap; k < all.length; k += per) rows.push(all.slice(k, k + per));
+  const tot = rows.length > 1 ? Math.ceil(off) + cap : off + (all.length || 1), nar = cw / tot < 100;
   const snow = wx && wx.w === 'snieg', mOf = k => machines().find(x => x.kind === k), up = m => m && m.count > 0 ? ` <b class="hupd${m.security ? ' sec' : ''}" title="do aktualizacji">↑${m.count}</b>` : m && m.reboot ? ' <b class="hupd">restart</b>' : '';
   const vault = U.mon && U.mon.vault, pbs = S.cfg.Pbs, pbsN = pbs ? hostName(pbs) : vault ? vault.name : '', pc = vault ? Math.round(vault.used / vault.size * 100) + '%' : '';
   const net = n && n.hist && n.hist.some(p => p.netIn || p.netOut) ? rate2(n.now.netIn, n.now.netOut) : '';
-  const cab = `<button data-key="switch" data-act="view" data-v="siec" title="${U.mon && U.mon.wan != null ? (U.mon.wan < 0 ? 'Internet nie odpowiada na ping z hosta' : `Ping z hosta do Internetu: ${U.mon.wan.toFixed(1)} ms`) + ' · ' : ''}Ruch na karcie sieciowej hosta: Internet i sieć domowa razem. Dioda = maszyna.">${cabinet(n, all)}<span class="hlab"><span class="hname">switch</span>${net ? '↓↑ ' + net : ''}</span></button>`;
+  const cab = `<button data-key="switch" data-act="view" data-v="siec" title="${U.mon && U.mon.wan != null ? (U.mon.wan < 0 ? 'Internet nie odpowiada na ping z hosta' : `Ping z hosta do Internetu: ${U.mon.wan.toFixed(1)} ms`) + ' · ' : ''}Ruch na karcie sieciowej hosta: Internet i sieć domowa razem. Dioda = maszyna.">${cabinet(n, all)}<span class="hlab"><span class="hname">switch</span>${net ? (nar ? '' : '↓↑ ') + net : ''}</span></button>`;
   const host1 = n ? `<div class="qpve" data-key="pve"><button${api ? ` data-act="openGuest" data-kind="node" data-id="0" data-name="${esc(n.name)}"` : ''} title="${esc(n.name)}: ${pveFlag(n)[1]} · CPU ${(n.now.cpu * 100).toFixed(0)}% · RAM ${gb(n.now.mem)} z ${gb(n.maxMem)} GB">${pveHouse(n, snow, hol, pbsN ? cellar(vault, pbs ? ` data-act="openGuest" data-kind="host" data-id="0" data-t="${esc(pbs)}" data-name="${esc(hostName(pbs))}"` : '', `Piwnica: Proxmox Backup Server${pc ? ` · zajęte ${pc}` : ''}`) : '')}<span class="hlab"><span class="hname">${esc(n.name)}</span>${[up(mOf('PVE')), pbsN ? `<b class="qp">${esc(pbsN)}</b>${up(mOf('PBS'))}${pc && tot <= 13 ? ' ' + pc : ''}` : ''].filter(Boolean).join(' · ')}</span></button></div>` : '';
-  return `<section class="quay${wx ? ' sky t-' + wx.t + ' w-' + wx.w : ''}">${wxLayer(wx)}${holSky(hol, night)}<div class="qtop">${api && n ? `<button class="qhostbtn" data-act="openGuest" data-kind="node" data-id="0" data-name="${esc(n.name)}" title="Stan hosta: wykresy, sieć, magazyny, zadania, opcje"><b class="qname">${esc(n.name)}${holTag(hol)}</b><span>Proxmox VE · działa ${dur(n.uptime)} · ${isView() ? 'stan' : 'stan i opcje'} ${I('chevr', 's')}</span></button>` : `<div><b class="qname">${esc(n ? n.name : (S.cfg.Pve || '').split('@')[1] || 'pve1')}${holTag(hol)}</b><span>${n ? 'Proxmox VE · działa ' + dur(n.uptime) : ''}</span></div>`}<div class="qhost">${host}</div></div>
+  const leg = '<span data-hint="here">' + [netOn() ? '<div><i class="kdot in"></i><span>do maszyny</span></div><div><i class="kdot out"></i><span>z maszyny</span></div>' : '', '<div><i class="kdot bak"></i><span>trwa backup</span></div><div>okna: zajęty RAM</div><div>dym: CPU</div>', vault ? '<div>fioletowe okienka: zajęte miejsce na kopie</div>' : '', '<div>klik w switch: włącza i wyłącza kulki</div>'].join('') + '</span>';
+  const small = quaySmall(), sizeBtn = `<button class="qsize${small ? '' : ' sm'}" data-act="quaySize" title="${small ? 'Pełne Nabrzeże' : 'Zwiń do paska'}" aria-label="${small ? 'Pełne Nabrzeże' : 'Zwiń do paska'}">${I('down', 's')}</button>`;
+  if (small) {
+    const p = x => Math.round(x * 100) + '%', mini = all.map((m, i) => { const on = m.status === 'running', c = HCOL[i % HCOL.length];
+      return `<button data-key="q${esc(m.id)}"${api ? ` data-act="openGuest" data-kind="${m.type}" data-id="${esc(m.id)}" data-name="${esc(m.name)}"` : ''} class="${on ? '' : 'off'}" title="${esc(m.name)}${on ? '' : ' · wyłączona'}" aria-label="${esc(m.name)}"><svg viewBox="0 0 22 24" aria-hidden="true"><path d="M3 24V10L11 3l8 7v14z" fill="${on ? c : '#3a4750'}"/><path d="M1 11 11 2l10 9" fill="none" stroke="#12343a" stroke-width="2"/><path d="M6 13h4v4H6zM12 13h4v4h-4z" fill="${on ? '#ffe39c' : '#1b252c'}"/></svg></button>`; }).join('');
+    const nm = `<b class="qname">${esc(n ? n.name : (S.cfg.Pve || '').split('@')[1] || 'pve1')}${holTag(hol)}</b>`;
+    return `<section class="quay strip${wx ? ' sky t-' + wx.t + ' w-' + wx.w : ''}"><div class="qtop">${api && n ? `<button class="qhostbtn" data-act="openGuest" data-kind="node" data-id="0" data-name="${esc(n.name)}" title="Stan hosta: wykresy, sieć, magazyny, zadania, opcje">${nm}</button>` : `<div>${nm}</div>`}<div class="qmini">${mini}</div><div class="qhost">${n ? stat(p(n.now.cpu), 'CPU') + stat(p(n.now.mem / Math.max(n.maxMem, 1)), 'RAM') + stat(p(n.disk / Math.max(n.maxDisk, 1)), 'dysk') + (wx && wx.temp != null ? stat(Math.round(wx.temp) + ' °C', WXNAME[wx.w]) : '') : ''}</div></div>${sizeBtn}</section>`;
+  }
+  return `<section class="quay${nar ? ' nar' : ''}${cw / tot < 82 ? ' nar2' : ''}${wx ? ' sky t-' + wx.t + ' w-' + wx.w : ''}">${wxLayer(wx)}${holSky(hol, night)}<div class="qtop">${api && n ? `<button class="qhostbtn" data-act="openGuest" data-kind="node" data-id="0" data-name="${esc(n.name)}" title="Stan hosta: wykresy, sieć, magazyny, zadania, opcje"><b class="qname">${esc(n.name)}${holTag(hol)}</b><span>Proxmox VE · działa ${dur(n.uptime)} · ${isView() ? 'stan' : 'stan i opcje'} ${I('chevr', 's')}</span></button>` : `<div><b class="qname">${esc(n ? n.name : (S.cfg.Pve || '').split('@')[1] || 'pve1')}${holTag(hol)}</b><span>${n ? 'Proxmox VE · działa ' + dur(n.uptime) : ''}</span></div>`}<div class="qhost">${host}</div></div>
     <div class="qrow">${rows.map((row, ri) => {
       const sc = { off: ri ? 0 : off, tot, sw: ri ? 0 : 0.62, pve: ri ? 0 : 1 + PW / 2, at: i => (ri ? 0 : off) + i + 0.5 };
-      return `<div class="houses" data-key="rz${ri}" style="grid-template-columns:${ri ? '' : `${fr(1)} ${n ? fr(PW) : ''}`} repeat(${ri ? tot : row.length || 1},${fr(1)})${ri || tot - off - row.length < .01 || rows.length === 1 ? '' : ' ' + fr((tot - off - row.length).toFixed(2))};min-width:${Math.round(tot * (tot > 13 ? 84 : 100))}px"><i class="qtrees b"></i><i class="qtrees"></i>${ri ? '' : cab + host1}${row.map((m, i) => {
+      return `<div class="houses" data-key="rz${ri}" style="grid-template-columns:${ri ? '' : `${fr(1)} ${n ? fr(PW) : ''}`} repeat(${ri ? tot : row.length || 1},${fr(1)})${ri || tot - off - row.length < .01 || rows.length === 1 ? '' : ' ' + fr((tot - off - row.length).toFixed(2))};min-width:${Math.round(Math.min(cw, tot * 68))}px"><i class="qtrees b"></i><i class="qtrees"></i>${ri ? '' : cab + host1}${row.map((m, i) => {
       const on = m.status === 'running', pend = pendingFor({ kind: m.type, id: m.id });
       const mm = m.type === 'lxc' && machines().find(x => x.kind === 'CT' && String(x.id) === String(m.id)), upd = mm && mm.count > 0 ? mm.count : 0;
       const click = api ? ` data-act="openGuest" data-kind="${m.type}" data-id="${esc(m.id)}" data-name="${esc(m.name)}"` : '';
-      return `<button data-key="h${esc(m.id)}"${click} aria-label="${esc(m.name)}, ${on ? 'działa' : 'wyłączona'}" title="${esc(m.type === 'qemu' ? 'VM' : 'CT')} ${esc(m.id)} · CPU ${(m.now.cpu * 100).toFixed(0)}% · RAM ${gb(m.now.mem)} z ${gb(m.maxMem)} GB${on ? ' · sieć ↓↑ ' + rateTxt(m.now.netIn || 0, m.now.netOut || 0) : ''}">${house(m, HCOL[(ri * cap + i) % HCOL.length], snow, hol, i)}<span class="hlab"><span class="hname">${esc(m.name)}</span>${pend ? esc(pend.label) + '…' : on ? esc(m.id) + (upd ? ` · <b class="hupd${mm.security ? ' sec' : ''}">${tot > 13 ? '↑' + upd : upd + ' do akt.'}</b>` : mm && mm.reboot ? ' · <b class="hupd">restart</b>' : '') : 'wyłączona'}</span></button>`;
+      return `<button data-key="h${esc(m.id)}"${click} aria-label="${esc(m.name)}, ${on ? 'działa' : 'wyłączona'}" title="${esc(m.type === 'qemu' ? 'VM' : 'CT')} ${esc(m.id)} · CPU ${(m.now.cpu * 100).toFixed(0)}% · RAM ${gb(m.now.mem)} z ${gb(m.maxMem)} GB${on ? ' · sieć ↓↑ ' + rateTxt(m.now.netIn || 0, m.now.netOut || 0) : ''}">${house(m, HCOL[all.indexOf(m) % HCOL.length], snow, hol, i)}<span class="hlab"><span class="hname">${esc(m.name)}</span>${pend ? esc(pend.label) + '…' : on ? esc(m.id) + (upd ? ` · <b class="hupd${mm.security ? ' sec' : ''}">${nar ? '↑' + upd : upd + ' do akt.'}</b>` : mm && mm.reboot ? ' · <b class="hupd">restart</b>' : '') : 'wyłączona'}</span></button>`;
     }).join('')}${netLane(ri ? null : n, row, sc, n)}${ri ? '' : holQuay(hol, row.length || 1, sc)}</div>`;
     }).join('')}</div>
-    <div class="qkey">${netOn() ? '<span><i class="kdot in"></i>do maszyny</span><span><i class="kdot out"></i>z maszyny</span>' : ''}${n && all.some(m => m.backup || (pendingFor({ kind: m.type, id: m.id }) || {}).label === ACT_LABEL.backup) ? '<span><i class="kdot bak"></i>trwa backup</span>' : ''}<span>okna: zajęty RAM</span><span>dym: CPU</span>${vault ? '<span>fioletowe okienka: zajęte miejsce na kopie</span>' : ''}</div></section>`;
+    <div class="qcorner">${leg}${sizeBtn}</div></section>`;
 }
 // znaczniki w tych samych kolorach co w Proxmoxie (jego domyślny wzór: skrót nazwy rozjaśniony do 70%)
 function tagRGB(t) {
@@ -1535,8 +1815,8 @@ function tagRGB(t) {
   return [0, 8, 16].map(k => Math.round((h >> k & 255) * .7 + 76.5));
 }
 function tagPills(s) {
-  const l = String(s || '').split(/[;, ]+/).filter(Boolean);
-  return l.length ? `<div class="tags" aria-label="Znaczniki" data-nt>${l.map(t => { const c = tagRGB(t); return `<span class="tag" style="background:rgb(${c});color:${c[0] * .299 + c[1] * .587 + c[2] * .114 > 140 ? '#14181d' : '#fff'}">${esc(t)}</span>`; }).join('')}</div>` : '';
+  const l = tagList(s);
+  return l.length ? `<div class="tags" aria-label="Znaczniki" data-nt>${l.map(t => `<span class="tag" style="${tagStyle(t)}">${esc(t)}</span>`).join('')}</div>` : '';
 }
 function monCard(it) {
   const run = it.status === 'running' || it.status === 'online';
@@ -1592,26 +1872,33 @@ function viewMonitor() {
     ${!m ? `<div class="card empty">${spin} pobieram stan z ${esc(S.cfg.Pve)}…</div>` : ''}
     ${(S.terms || []).length ? `<section class="card col" style="gap:8px" data-key="oterms"><div class="lab">Otwarte terminale</div><div class="chips">${S.terms.map(t => `<span class="kopen" data-key="o${esc(t.id)}"><button class="btn sm go" data-act="termResume" data-id="${esc(t.id)}">${I('term', 's')}${esc(termName(t.target, t.title))}</button><button class="btn sm ico" data-act="termClose" data-id="${esc(t.id)}" title="Zamknij terminal" aria-label="Zamknij ${esc(termName(t.target, t.title))}">${I('x', 's')}</button></span>`).join('')}</div></section>` : ''}
     ${node.length + run.length ? `<div class="mgrid ${monLay()}">${node.concat(run).map(monCard).join('')}</div>` : ''}
-    ${svcCard()}
+    ${off.length ? `<section class="card col" style="gap:8px" data-key="offs"><div class="lab">Zatrzymane</div><div class="rbrow">${off.map(x => { const at = `data-kind="${x.type}" data-id="${esc(x.id)}" data-name="${esc(x.name)}"`, pn = pendingFor({ kind: x.type, id: x.id }); return `<div class="rbchip" data-key="o${esc(x.id)}"><span class="kind ${x.type === 'qemu' ? 'k-VM' : ''}">${x.type === 'lxc' ? 'CT' : 'VM'} ${esc(x.id)}</span>${m.api ? `<button class="linkbtn offn" data-act="openGuest" ${at} data-nt>${esc(x.name)}</button>` : `<b data-nt>${esc(x.name)}</b>`}${m.api ? `<button class="btn sm start" data-act="offStart" ${at} ${pn ? 'disabled' : ''}>${pn ? spin : I('play', 's')}Uruchom</button>` : ''}</div>`; }).join('')}</div></section>` : ''}
     ${S.targets.filter(t => t !== S.cfg.Pve).length ? `<section class="card col" style="gap:8px" data-key="hosts"><div class="lab">Hosty poza Proxmoxem</div><div class="ktiles">${S.targets.filter(t => t !== S.cfg.Pve).map(t => { const s = statusOf(t), ok = s && !s.err, kind = t === S.cfg.Pbs ? 'PBS' : 'HOST'; return `<button class="ktile" data-key="h${esc(t)}" data-act="openGuest" data-kind="host" data-id="0" data-t="${esc(t)}" data-name="${esc(hostName(t))}" title="Karta hosta: stan, terminal, dysk, restart"><span class="kico">${I('pulse')}</span><span class="col" style="gap:2px;min-width:0;align-items:flex-start"><span class="row" style="gap:7px;flex-wrap:nowrap"><span class="kind k-${kind}">${kind}</span><b>${esc(hostName(t))}</b></span><small>${ok ? 'działa ' + dur(s.kv.uptime) + ' · obciążenie ' + esc((s.kv.load || '').split(' ')[0]) : s ? '<span class="bad">brak połączenia</span>' : '–'}</small></span></button>`; }).join('')}</div></section>` : ''}
-    ${off.length ? `<section class="card col" style="gap:8px"><div class="lab">Zatrzymane</div><div class="chips">${off.map(x => `<span class="pill ghost big"><span class="mono" style="font-size:11px">${x.type === 'lxc' ? 'CT' : 'VM'} ${esc(x.id)}</span>${esc(x.name)}</span>`).join('')}</div></section>` : ''}
     ${m && !m.api && !isView() ? `<div class="banner info"><span>Wpisz token API Proxmoxa w Ustawieniach, a kliknięcie w maszynę pokaże historię z Proxmoxa (doba, tydzień, rok), zasilanie, migawki i backupy.</span><div class="grow"></div><button class="btn sm" data-act="view" data-v="ustawienia">Ustawienia</button></div>` : ''}
     <div class="mut" style="font-size:12px" data-hint>CPU – część przydzielonych rdzeni (jak w Proxmoxie). Sieć i dysk – średnio z ostatnich 10 s. Dane zbierane tylko przy otwartej karcie – jedno zapytanie do Proxmoxa na odczyt, przez to samo połączenie SSH.</div>
-    ${rbTop ? '' : rebootsCard()}`;
+    ${rbTop ? '' : rebootsCard()}
+    ${svcCard()}`;
 }
 
 // ---------------------------------------------------------------- karta maszyny (API Proxmoxa)
 const RANGES = [['hour', 'godzina'], ['day', 'doba'], ['week', 'tydzień'], ['month', 'miesiąc'], ['year', 'rok']];
 // Karta maszyny ładuje się częściami, każda pokazuje się, gdy tylko przyjdzie. Wykresy pamiętane są dla każdego okresu:
 // powrót do obejrzanego jest natychmiastowy, a świeże dane dochodzą w tle. force – po zadaniu, nie czekaj na trwające pytanie.
-const GPARTS = ['rrd', 'info', 'backups'];
+const GPARTS = ['net', 'rrd', 'info', 'backups'];
 const guestBusy = g => Object.keys(g.busy || {}).some(k => g.busy[k] > 0);
+// adresy maszyny pod nagłówkiem karty: jedna linia na kartę sieciową, klik w adres kopiuje
+function netLine(l) {
+  if (isView() || !l || !l.length) return '';
+  return `<div class="netl">${l.map(x => { const ip = (x.ip || '').split('/')[0]; return `<div data-key="n${esc(x.name)}">${I('net', 's')}${ip ? `<button class="netip mono" data-act="ipCopy" data-v="${esc(ip)}" title="Kopiuj adres" data-nt>${esc(x.ip)}</button>` : x.dhcp ? '' : '<span class="mut">bez adresu</span>'}${x.dhcp ? '<span class="pill ghost">DHCP</span>' : ''}${x.vlan ? `<span class="pill acc" data-nt>VLAN ${x.vlan}</span>` : ''}${x.gw ? `<span class="mut"><span>brama</span> <span class="mono" data-nt>${esc(x.gw)}</span></span>` : ''}<span class="mut mono" data-nt>${esc([x.name, x.br, (x.mac || '').toUpperCase()].filter(Boolean).join(' · '))}</span></div>`; }).join('')}</div>`;
+}
 function guestLoad(parts, force) {
   const g = U.guest;
-  if (!g || g.kind === 'host') return;
+  if (!g) return;
+  if (g.kind === 'host') { if (g.t === S.cfg.Pbs) hostHist(g); return; }
   g.data = g.data || {}; g.rrdC = g.rrdC || {}; g.busy = g.busy || {}; g.seq = g.seq || {}; g.errs = g.errs || {};
   g.at = g.at || Date.now();
   for (const p of parts || GPARTS) {
+    if (p === 'net' && (g.kind === 'node' || isView())) continue;
     const range = g.range, k = p === 'rrd' ? 'rrd:' + range : p;
     if (g.busy[k] > 0 && !force) continue;
     g.busy[k] = (g.busy[k] || 0) + 1;
@@ -1619,7 +1906,7 @@ function guestLoad(parts, force) {
     call('guest', { kind: g.kind, id: +g.id, range, act: p }).then(r => {
       if (g.seq[k] !== n) return; // przyszła nowsza odpowiedź
       if (p === 'rrd') { g.rrdC[range] = { rrd: r.rrd, peak: r.peak }; g.at = Date.now(); if (g.range === range) { g.shown = range; g.err = ''; } }
-      else { delete r.rrd; g.errs[p] = r.errors || {}; delete r.errors; Object.assign(g.data, r); if (p === 'backups') g.bakAt = Date.now(); }
+      else { delete r.rrd; g.errs[p] = r.errors || {}; delete r.errors; Object.assign(g.data, r); if (p === 'backups') g.bakAt = Date.now(); if (p === 'info') taskAttach(g, r.tasks); }
     }).catch(e => { const m = e.message || String(e); if (p === 'rrd') { if (g.range === range) g.err = m; } else g.errs[p] = p === 'info' ? { snapshots: m, tasks: m } : { backups: m }; })
       .finally(() => { g.busy[k]--; if (U.guest === g && U.view === 'maszyna') render(); });
   }
@@ -1638,8 +1925,25 @@ function fmtT(t, range) {
     : d.toLocaleDateString('pl-PL', { day: 'numeric', month: range === 'year' ? 'short' : 'numeric' });
 }
 // wykres liniowy: serie [{name, cls, vals:[t,v][]}], fmt – etykiety osi Y, max – stała góra skali
+// mały wykres bez osi: same linie, a wartość jest w nagłówku kafelka
+function miniChart(series, fmt, max, range, o) {
+  const W = 260, H = 64, L = 1, R = 1, pts = series.flatMap(s => s.vals).filter(p => p[1] != null && isFinite(p[1]));
+  if (pts.length < 2) return '<div class="mut" style="font-size:12px;padding:16px 0">brak danych w tym zakresie</div>';
+  const t0 = Math.min(...pts.map(p => p[0])), t1 = Math.max(...pts.map(p => p[0])), top = max || Math.max(...pts.map(p => p[1]), 1e-9) * 1.1;
+  const x = t => L + (t - t0) / Math.max(1, t1 - t0) * (W - L - R), y = v => 3 + (1 - Math.max(0, Math.min(v, top)) / top) * (H - 5);
+  let fills = '', paths = '';
+  for (const s of series) {
+    let d = '', f = '', seg = [];
+    const close = () => { if (seg.length > 1) f += `M${seg[0][0]} ${H - 2}L${seg.map(p => p.join(' ')).join('L')}L${seg[seg.length - 1][0]} ${H - 2}Z`; seg = []; };
+    for (const [t, v] of s.vals) { if (v == null || isNaN(v)) { close(); continue; } const p = [x(t).toFixed(1), y(v).toFixed(1)]; d += (seg.length ? 'L' : 'M') + p[0] + ' ' + p[1]; seg.push(p); }
+    close(); fills += `<path class="f ${s.cls}" d="${f}"/>`; paths += `<path class="s ${s.cls}" d="${d}"/>`;
+  }
+  const ci = (U.chartReg = U.chartReg || []).push({ series, fmt, t0, t1, W, L, R, range }) - 1;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" data-ci="${ci}"><line x1="0" x2="${W}" y1="${H - 2}" y2="${H - 2}" class="g"/>${fills}${paths}</svg>`;
+}
 function lineChart(series, fmt, max, range, o = {}) { // o.wide – karta na całą szerokość; o.bad – odcinki [od, do] na czerwono
   // wymiary ~ rzeczywista szerokość karty (dwa wykresy w wierszu, na wąskim ekranie jeden) – podpisy osi zostają wtedy ~11 px
+  if (o.mini) return miniChart(series, fmt, max, range, o);
   const big = o.wide && innerWidth > 900, W = big ? Math.max(700, innerWidth - 150 - (document.querySelector('.side') || { offsetWidth: 0 }).offsetWidth) : innerWidth <= 900 ? 480 : Math.round(Math.max(480, Math.min(1100, (innerWidth - 300) / 2 - 30))), H = big ? 210 : Math.round(W * 0.28), B = 22, T = 8, R = 8;
   // przerwy (maszyna zatrzymana) – Proxmox nie podaje wtedy wartości; skala tylko z tego, co jest
   const pts = series.flatMap(s => s.vals).filter(p => p[1] != null && isFinite(p[1]));
@@ -1673,28 +1977,39 @@ function lineChart(series, fmt, max, range, o = {}) { // o.wide – karta na ca�
 const pctFmt = v => Math.round(v * 100) + '%', gbFmt = v => (v / 1073741824).toFixed(v < 10737418240 ? 1 : 0) + ' GB', bpsFmt = v => v >= 1048576 ? (v / 1048576).toFixed(1) + ' MB/s' : v >= 10240 ? Math.round(v / 1024) + ' KB/s' : v >= 1024 ? (v / 1024).toFixed(1) + ' KB/s' : Math.round(v) + ' B/s';
 function guestCharts(d, kind, range) {
   const r = rrd(d), s = k => r.map(p => [p.time, p[k]]);
-  const card = (title, body) => `<div class="card col" style="gap:6px"><div class="lab">${title}</div>${body}</div>`;
+  // mały kafelek z bieżącą wartością; kliknięcie powiększa go na całą szerokość, drugie zmniejsza
+  const last = v => { for (let i = v.length - 1; i >= 0; i--) if (v[i][1] != null && isFinite(v[i][1])) return v[i][1]; return null; };
+  const cs = [];
+  const card = (title, series, fmt, max, range) => { cs.push({ title, series, fmt, max, now: title === 'RAM' && max > 1 ? (v => v == null ? '' : `${gb(v)} / ${gb(max)} GB`)(last(series[0].vals)) : series.map(x => last(x.vals)).filter(v => v != null).map(fmt).slice(0, 2).join(' / ') }); return ''; };
+  // pasek: wszystkie wykresy obok siebie, oddzielone cienką linią; kliknięty rozwija się pod nimi na całą szerokość
+  const wrap = () => { const big = cs.find(c => c.title === U.chBig), n = cs.length;
+    return `<section class="card chstrip"><div class="chs" style="--cn:${n};--cm:${n > 4 ? 3 : n}">${cs.map(c => `<button class="chc ${c === big ? 'on' : ''}" data-key="ch${esc(c.title)}" data-act="chBig" data-k="${esc(c.title)}" aria-expanded="${c === big}" title="${c === big ? 'Zmniejsz' : 'Powiększ'}"><span class="lab">${c.title}</span><b class="mono" data-nt>${esc(c.now)}</b>${lineChart(c.series, c.fmt, c.max, range, { mini: true })}</button>`).join('')}</div>${big ? `<div class="chbig" data-key="big">${lineChart(big.series, big.fmt, big.max, range, { wide: true })}</div>` : ''}</section>`; };
   if (kind === 'node') {
     const mt = Math.max(...r.map(p => p.memtotal || 0), 1);
-    return `<div class="charts">${card('CPU', lineChart([{ name: 'CPU', cls: 'cpu', vals: s('cpu') }, { name: 'czekanie na dysk', cls: 'io', vals: s('iowait') }], pctFmt, 1, range))}
-      ${card('RAM', lineChart([{ name: 'RAM', cls: 'mem', vals: s('memused') }], gbFmt, mt, range))}
-      ${card('Sieć', lineChart([{ name: 'pobieranie', cls: 'net', vals: s('netin') }, { name: 'wysyłanie', cls: 'up', vals: s('netout') }], bpsFmt, 0, range))}
-      ${card('Obciążenie', lineChart([{ name: 'load', cls: 'cpu', vals: s('loadavg') }], v => v.toFixed(1), 0, range))}
-      ${r.some(p => p.swaptotal) ? card('Swap', lineChart([{ name: 'swap', cls: 'io', vals: s('swapused') }].concat(r.some(p => p.arcsize) ? [{ name: 'ZFS ARC', cls: 'net', vals: s('arcsize') }] : []), gbFmt, Math.max(...r.map(p => p.swaptotal || 0), 1), range)) : ''}
-      ${r.some(p => p.pressurecpusome != null) ? card('Przestoje (pressure stall)', lineChart([{ name: 'CPU', cls: 'cpu', vals: s('pressurecpusome') }, { name: 'dysk', cls: 'io', vals: s('pressureiosome') }, { name: 'RAM', cls: 'mem', vals: s('pressurememorysome') }], v => v.toFixed(1) + '%', 0, range)) : ''}</div>`;
+    `${card('CPU', [{ name: 'CPU', cls: 'cpu', vals: s('cpu') }, { name: 'czekanie na dysk', cls: 'io', vals: s('iowait') }], pctFmt, 1, range)}
+      ${card('RAM', [{ name: 'RAM', cls: 'mem', vals: s('memused') }], gbFmt, mt, range)}
+      ${card('Sieć', [{ name: 'pobieranie', cls: 'net', vals: s('netin') }, { name: 'wysyłanie', cls: 'up', vals: s('netout') }], bpsFmt, 0, range)}
+      ${r.some(p => p.diskread != null) ? card('Dysk', [{ name: 'odczyt', cls: 'net', vals: s('diskread') }, { name: 'zapis', cls: 'io', vals: s('diskwrite') }], bpsFmt, 0, range) : ''}
+      ${card('Obciążenie', [{ name: 'load', cls: 'cpu', vals: s('loadavg') }], v => v.toFixed(1), 0, range)}
+      ${r.some(p => p.swaptotal) ? card('Swap', [{ name: 'swap', cls: 'io', vals: s('swapused') }].concat(r.some(p => p.arcsize) ? [{ name: 'ZFS ARC', cls: 'net', vals: s('arcsize') }] : []), gbFmt, Math.max(...r.map(p => p.swaptotal || 0), 1), range) : ''}
+      ${r.some(p => p.pressurecpusome != null) ? card('Przestoje', [{ name: 'CPU', cls: 'cpu', vals: s('pressurecpusome') }, { name: 'dysk', cls: 'io', vals: s('pressureiosome') }, { name: 'RAM', cls: 'mem', vals: s('pressurememorysome') }], v => v.toFixed(1) + '%', 0, range) : ''}`;
+    return wrap();
   }
   const mm = Math.max(...r.map(p => p.maxmem || 0), 1);
-  return `<div class="charts">${card('CPU', lineChart([{ name: 'CPU', cls: 'cpu', vals: s('cpu') }], pctFmt, 0, range))}
-    ${card('RAM', lineChart([{ name: 'RAM', cls: 'mem', vals: s('mem') }], gbFmt, mm, range))}
-    ${card('Sieć', lineChart([{ name: 'pobieranie', cls: 'net', vals: s('netin') }, { name: 'wysyłanie', cls: 'up', vals: s('netout') }], bpsFmt, 0, range))}
-    ${card('Dysk', lineChart([{ name: 'odczyt', cls: 'net', vals: s('diskread') }, { name: 'zapis', cls: 'io', vals: s('diskwrite') }], bpsFmt, 0, range))}</div>`;
+  `${card('CPU', [{ name: 'CPU', cls: 'cpu', vals: s('cpu') }], pctFmt, 0, range)}
+    ${card('RAM', [{ name: 'RAM', cls: 'mem', vals: s('mem') }], gbFmt, mm, range)}
+    ${card('Sieć', [{ name: 'pobieranie', cls: 'net', vals: s('netin') }, { name: 'wysyłanie', cls: 'up', vals: s('netout') }], bpsFmt, 0, range)}
+    ${card('Dysk', [{ name: 'odczyt', cls: 'net', vals: s('diskread') }, { name: 'zapis', cls: 'io', vals: s('diskwrite') }], bpsFmt, 0, range)}`;
+  return wrap();
 }
 const taskName = t => ({ vzstart: 'uruchomienie', vzshutdown: 'wyłączenie', vzreboot: 'restart', vzstop: 'zatrzymanie', qmstart: 'uruchomienie', qmshutdown: 'wyłączenie', qmreboot: 'restart', qmstop: 'zatrzymanie', vzdump: 'backup', vzsnapshot: 'migawka', qmsnapshot: 'migawka', vzrollback: 'cofnięcie migawki', qmrollback: 'cofnięcie migawki', vzdelsnapshot: 'usunięcie migawki', qmdelsnapshot: 'usunięcie migawki', aptupdate: 'lista pakietów', vncproxy: 'konsola', vncshell: 'konsola', termproxy: 'konsola', push_file: 'wgranie pliku', pull_file: 'pobranie pliku', vzcreate: 'utworzenie', qmcreate: 'utworzenie', vzdestroy: 'usunięcie', qmdestroy: 'usunięcie', vzrestore: 'odtworzenie', qmrestore: 'odtworzenie', vzmigrate: 'przeniesienie', qmigrate: 'przeniesienie', imgdel: 'usunięcie kopii', download: 'pobranie pliku', resize: 'powiększenie dysku', startall: 'start wszystkich', stopall: 'zatrzymanie wszystkich', srvreload: 'usługa', imgcopy: 'kopia obrazu' }[t.type] || t.type);
-function tasksList(list) {
+const taskErr = s => /^job errors$/.test(s) ? 'zakończone z błędami' : /interrupted by signal|^received interrupt/.test(s) ? 'przerwane' : s;
+function tasksList(list, name) {
   if (!list || !list.length) return '<div class="mut" style="font-size:13px">brak</div>';
   return `<div class="lgrid tgrid">${list.slice(0, 12).map(t => {
     const ok = t.status === 'OK', run = !t.endtime;
-    return `<div class="lrow" data-key="${esc(t.upid || t.starttime + t.type + t.id)}"><span>${run ? `<span class="pill acc">${spin}trwa</span>` : ok ? `<span class="pill ok">${I('check')}OK</span>` : `<span class="pill bad" title="${esc(t.status || '')}">${I('x')}błąd</span>`}</span><b>${esc(taskName(t))}</b><span class="mono mut tid">${esc(t.id || '')}</span><span class="mut">${new Date(t.starttime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span><span class="bad terr" style="font-size:12px;white-space:normal">${!ok && !run ? esc(t.status || '') : ''}</span><span class="mut mono luser" style="font-size:11px;text-align:right">${esc((t.user || '').replace(/!.*/, ''))}</span></div>`;
+    const go = t.upid && !isView();
+    return `<div class="lrow ${go ? 'go' : ''}" data-key="${esc(t.upid || t.starttime + t.type + t.id)}" ${go ? `data-act="bkLog" data-upid="${esc(t.upid)}" data-t="${esc(t.type === 'vzdump' ? name || '' : taskName(t))}" role="button" title="Pokaż przebieg"` : ''}><span>${run ? `<span class="pill acc">${spin}trwa</span>` : ok ? `<span class="pill ok">${I('check')}OK</span>` : `<span class="pill bad" title="${esc(taskErr(t.status || ''))}">${I('x')}błąd</span>`}</span><b>${esc(taskName(t))}</b><span class="mono mut tid">${esc(t.id || '')}</span><span class="mut">${new Date(t.starttime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span><span class="bad terr" style="font-size:12px;white-space:normal">${!ok && !run ? esc(taskErr(t.status || '')) : ''}</span><span class="mut mono luser" style="font-size:11px;text-align:right">${esc((t.user || '').replace(/!.*/, ''))}</span></div>`;
   }).join('')}</div>`;
 }
 // karta hosta: to, co Proxmox pokazuje w Summary, Network i Datacenter → Backup (tylko odczyt)
@@ -1703,7 +2018,7 @@ function nodeInfo(d) {
   if (!st) return '';
     const kv = (k, v) => v ? `<div class="stat"><span class="mut">${k}</span><span>${v}</span></div>` : '';
     const ci = st.cpuinfo || {}, sw = st.swap || {}, bi = st['boot-info'] || {};
-    return `<section class="card col" style="gap:7px"><div class="lab">Informacje</div>
+    return `<div class="col ninfo" style="gap:7px">
       ${kv('Procesor', esc(`${ci.cpus || '?'} × ${ci.model || '?'} (${ci.sockets || 1} ${plural(ci.sockets || 1, 'gniazdo', 'gniazda', 'gniazd')})`))}
       ${kv('Jądro', esc((st.kversion || '').replace(/ #.*?(\(|$)/, ' $1').trim()))}
       ${kv('Uruchamianie', esc((bi.mode || '').toUpperCase() + (bi.secureboot ? ' · Secure Boot' : '')))}
@@ -1711,7 +2026,7 @@ function nodeInfo(d) {
       ${kv('Obciążenie', esc((st.loadavg || []).join(' · ')))}
       ${st.wait != null ? kv('Czekanie na dysk (IO delay)', (st.wait * 100).toFixed(2) + '%') : ''}
       ${sw.total ? `<div><div class="stat"><span class="mut">Swap</span><span class="mono">${gb(sw.used)} / ${gb(sw.total)} GB</span></div>${bar(sw.used / sw.total)}</div>` : ''}
-      ${st.ksm ? kv('KSM (współdzielona pamięć)', gbFmt(st.ksm.shared || 0)) : ''}</section>`;
+      ${st.ksm ? kv('KSM (współdzielona pamięć)', gbFmt(st.ksm.shared || 0)) : ''}</div>`;
 }
 // magazyny: kafelek z zajętością, a po kliknięciu wykres z historii Proxmoxa (ten sam okres co wykresy wyżej)
 // i kontenery, które w tym czasie urosły
@@ -1752,41 +2067,86 @@ function storHistHTML(g) {
 }
 function storCard(g, d) {
   const l = (d.storage || []).filter(x => x.active);
-  if (!l.length) return d.storage || (g.errs && g.errs.backups && g.errs.backups.storage) ? '' : `<section class="card col"><div class="lab">Magazyny</div><div class="mut">${spin}</div></section>`;
+  if (!l.length) return d.storage || (g.errs && g.errs.backups && g.errs.backups.storage) ? '<div class="mut" style="font-size:13px">brak</div>' : `<div class="mut">${spin}</div>`;
   const can = !isView();
-  return `<section class="card col"><div class="row"><div class="lab">Magazyny</div>${can ? '<span data-hint="here">Zajętość w okresie wybranym nad wykresami. Kliknij magazyn, żeby zobaczyć duży wykres i kontenery, które w tym czasie urosły.</span>' : ''}</div>
-    <div class="dks">${l.map(x => { const on = can && g.stor === x.storage; return `<button class="dk ${on ? 'on' : ''}" ${can ? `data-act="storOpen" data-v="${esc(x.storage)}" aria-expanded="${on}"` : 'disabled'}><div class="stat"><span><b data-nt>${esc(x.storage)}</b> <span class="dim" data-nt>${esc(x.type)}</span></span><span class="mono" data-nt>${tb(x.used || 0)} / ${tb(x.total || 0)}</span></div>${bar((x.used || 0) / (x.total || 1))}${can ? storMini(g, x.storage) : ''}</button>`; }).join('')}</div>
-    ${can && g.stor && l.some(x => x.storage === g.stor) ? storHistHTML(g) : ''}</section>`;
+  return `<div class="dks">${l.map(x => { const on = can && g.stor === x.storage; return `<div class="dkw" data-key="st${esc(x.storage)}"><button class="dk ${on ? 'on' : ''}" ${can ? `data-act="storOpen" data-v="${esc(x.storage)}" aria-expanded="${on}"` : 'disabled'}><span class="dkn"><b data-nt>${esc(x.storage)}</b> <span class="dim" data-nt>${esc(x.type)}</span></span><span class="dkb">${bar((x.used || 0) / (x.total || 1))}</span><span class="mono dku" data-nt>${tb(x.used || 0)} / ${tb(x.total || 0)}</span>${can ? storMini(g, x.storage) : ''}</button>${on ? `<div class="dkd col">${storHistHTML(g)}</div>` : ''}</div>`; }).join('')}</div>`;
+}
+// sieć hosta: karta fizyczna i most, a pod nimi maszyny z VLAN-em, adresem i MAC-iem
+function hostNetLoad(force) {
+  const a = U.hnet = U.hnet || {};
+  if (a.busy || !force && a.at && Date.now() - a.at < 60000) return a;
+  a.busy = true;
+  setTimeout(() => { if (force) render(); call('hostNet', { start: !!force }).then(r => { a.info = r; a.err = ''; }).catch(e => { a.err = e.message || String(e); }).finally(() => { a.busy = false; a.at = Date.now(); render(); }); }, 0);
+  return a;
+}
+const spdTxt = n => !n ? '' : n >= 1000 ? (n / 1000).toLocaleString('pl-PL') + ' Gb/s' : n + ' Mb/s';
+function hostNetBody(d) {
+  const a = hostNetLoad(), i = a.info;
+  if (!i) return a.err ? `<div class="bad" style="font-size:13px">${esc(a.err)}</div>` : `<div class="mut">${spin}</div>`;
+  const note = Object.fromEntries((d.network || []).map(x => [x.iface, (x.comments || '').trim()])), nat = (x, y) => x.localeCompare(y, 'pl', { numeric: true });
+  const at = n => i.guests.flatMap(g => g.nets.filter(x => x.br === n).map(x => ({ g, x }))), kids = n => i.ifs.filter(x => x.in === n);
+  // grupa = most albo karta z własnym adresem; karty i bondy należące do mostu stoją w jego nagłówku
+  const grp = i.ifs.filter(x => !x.in && (x.kind === 'bridge' || (x.ips || []).length || kids(x.name).length)).sort((x, y) => (at(y.name).length > 0) - (at(x.name).length > 0) || nat(x.name, y.name));
+  const free = i.ifs.filter(x => x.kind === 'eth' && !x.in && !grp.includes(x)), known = new Set(grp.map(x => x.name)), lost = i.guests.flatMap(g => g.nets.filter(x => !known.has(x.br)).map(x => ({ g, x })));
+  const ip = v => `<button class="netip mono" data-act="ipCopy" data-v="${esc(v.split('/')[0])}" title="Kopiuj adres" data-nt>${esc(v)}</button>`;
+  const port = p => { const u = kids(p.name); return `<span class="nmp"><i class="dot ${p.up ? 'ok' : 'off'}"></i><b class="mono" data-nt>${esc(p.name)}</b> <span class="mut">${p.up ? `<span data-nt>${spdTxt(p.speed)}</span>` : 'brak łącza'}</span></span>` + (u.length ? u.map(port).join('') : ''); };
+  const row = ({ g, x }) => `<div class="nmr ${g.run ? '' : 'off'}" data-key="${g.kind}${g.id}${esc(x.name)}"><span class="nmn"><span class="kind ${g.kind === 'qemu' ? 'k-VM' : ''}" data-nt>${g.kind === 'qemu' ? 'VM' : 'CT'} ${g.id}</span><button class="linkbtn" data-act="openGuest" data-kind="${g.kind}" data-id="${g.id}" data-name="${esc(g.name)}" data-nt>${esc(g.name)}</button></span><span class="nmv">${x.vlan ? `<span class="pill acc" data-nt>VLAN ${x.vlan}</span>` : '<span class="dim">–</span>'}</span><span class="nmi">${x.ip ? ip(x.ip) : `<span class="mut">${g.run ? 'bez adresu' : 'wyłączona'}</span>`}${x.dhcp ? ' <span class="pill ghost">DHCP</span>' : ''}</span><span class="mono mut nmm" data-nt>${esc((x.mac || '').toUpperCase())}</span><span class="mono mut nme" data-nt>${esc(x.name)}</span></div>`;
+  return `<div class="nmt">${grp.map(b => { const l = at(b.name), k = kids(b.name); return `<div class="nmg" data-key="b${esc(b.name)}"><div class="nmh">${b.kind === 'bridge' ? (k.length ? k.map(port).join('') : '<span class="mut">bez karty</span>') + `<span class="dim">→</span><b class="mono" data-nt>${esc(b.name)}</b>` : port(b)}${(b.ips || []).map(v => `<span class="nmh2"><span class="mut">host</span> ${ip(v)}</span>`).join('')}${b.gw ? `<span class="mut"><span>brama</span> <span class="mono" data-nt>${esc(b.gw)}</span></span>` : ''}${note[b.name] ? `<span class="mut" data-nt>${esc(note[b.name])}</span>` : ''}</div>${l.length ? `<div class="nmr nmhd"><span>Maszyna</span><span>VLAN</span><span>Adres</span><span>MAC</span><span>Karta</span></div>${l.map(row).join('')}` : '<div class="dim nm0">bez maszyn</div>'}</div>`; }).join('')}
+    ${lost.length ? `<div class="nmg" data-key="lost"><div class="nmh"><b>Bez mostu na tym hoście</b></div>${lost.map(row).join('')}</div>` : ''}
+    ${free.length ? `<div class="nmg" data-key="free"><div class="nmh"><b>Wolne karty</b>${free.map(port).join('')}</div></div>` : ''}</div>
+    <div class="row"><span class="mut" style="font-size:12px"><span>odczyt</span> ${whenHTML(i.at)}</span><button class="btn sm ico" data-act="hnAgain" title="Odczytaj ponownie" aria-label="Odczytaj ponownie" ${a.busy ? 'disabled' : ''}>${a.busy ? spin : I('rot', 's')}</button>${a.err ? `<span class="bad" style="font-size:12.5px">${esc(a.err)}</span>` : ''}</div>`;
 }
 function nodeExtras(d) {
-  const out = [];
-  const net = (d.network || []).slice().sort((a, b) => (a.type === 'eth') - (b.type === 'eth') || a.iface.localeCompare(b.iface, 'pl', { numeric: true }));
-  if (net.length) {
-    const typ = t => ({ eth: 'karta', bridge: 'most', bond: 'bond', vlan: 'VLAN', OVSBridge: 'most OVS' }[t] || t);
-    out.push(`<section class="card col" style="gap:4px"><div class="lab">Sieć</div><div class="tblw"><table class="tbl nettbl"><thead><tr><th>Nazwa</th><th>Typ</th><th>Aktywny</th><th>Autostart</th><th>VLAN</th><th>Porty</th><th>Adres</th><th>Brama</th><th>Opis</th></tr></thead><tbody>
-      ${net.map(n => `<tr data-key="n${esc(n.iface)}" class="${n.active ? '' : 'noact'}"><td class="mono"><b>${esc(n.iface)}</b></td><td>${typ(n.type)}</td><td>${n.active ? '<span class="ok">tak</span>' : '<span class="dim">nie</span>'}</td><td>${n.autostart ? 'tak' : '<span class="dim">nie</span>'}</td><td>${n.bridge_vlan_aware ? 'tak' : '<span class="dim">–</span>'}</td><td class="mono">${esc(n.bridge_ports || n.slaves || '')}</td><td class="mono">${esc(n.cidr || '')}</td><td class="mono">${esc(n.gateway || '')}</td><td class="mut">${esc((n.comments || '').trim())}</td></tr>`).join('')}</tbody></table></div></section>`);
-  }
+  const out = { jobs: '', nj: '', nb: 0 };
   if (d.jobs) {
     const nb = d.notbacked || [];
-    out.push(`<section class="card col" style="gap:6px"><div class="lab">Zadania backupu</div>
+    out.nj = d.jobs.length; out.nb = nb.length; out.jobs = `
       ${d.jobs.length ? `<div class="tblw"><table class="tbl phc wide"><thead><tr><th></th><th>Harmonogram</th><th>Następny</th><th>Magazyn</th><th>Maszyny</th><th>Przechowywanie</th></tr></thead><tbody>
       ${d.jobs.map(j => `<tr data-key="j${esc(j.id)}"><td>${j.enabled === 0 || j.enabled === '0' ? '<span class="pill ghost">wył.</span>' : `<span class="ok">${I('check', 's')}</span>`}</td><td><b>${j.schedule ? schedHTML(j.schedule) : ''}</b></td><td>${+j['next-run'] ? whenHTML(+j['next-run']) : '<span class="dim">–</span>'}</td><td><span class="pill ghost" data-nt>${esc(j.storage || '')}</span></td><td style="white-space:normal">${j.all == 1 ? '<span>wszystkie</span>' + (j.exclude ? ` <span class="mut">· <span>poza</span> <span data-nt>${esc(vmNames(j.exclude))}</span></span>` : '') : `<span data-nt>${esc(j.vmid ? vmNames(j.vmid) : j.pool || '')}</span>`}</td><td class="mut" style="font-size:12.5px">${bkKeepHTML(j['prune-backups'])}</td></tr>`).join('')}</tbody></table></div>` : '<div class="mut">brak zadań backupu</div>'}
-      ${nb.length ? `<div class="banner warnb" style="margin:4px 0 0">Bez żadnego zadania backupu: ${nb.map(x => `<b>${x.type === 'qemu' ? 'VM' : 'CT'} ${esc(x.vmid)}</b> ${esc(x.name || '')}`).join(', ')}</div>` : d.jobs.length ? `<div class="ok" style="font-size:12.5px">${I('check', 's')} każda maszyna ma zadanie backupu</div>` : ''}</section>`);
+      ${nb.length ? `<div class="banner warnb" style="margin:4px 0 0">Bez żadnego zadania backupu: ${nb.map(x => `<b>${x.type === 'qemu' ? 'VM' : 'CT'} ${esc(x.vmid)}</b> ${esc(x.name || '')}`).join(', ')}</div>` : d.jobs.length ? `<div class="ok" style="font-size:12.5px">${I('check', 's')} każda maszyna ma zadanie backupu</div>` : ''}`;
   }
-  return out.join('');
+  return out;
 }
 const hostName = t => { const s = statusOf(t); return (s && s.kv && s.kv.hostname) || t.replace(/^.*@/, '').replace(/\..*$/, ''); };
 const termBtn = (tgt, cls = '') => { if (!S.shell) return ''; const o = (S.terms || []).find(x => x.target === tgt); return `<button class="btn ${cls} ${o ? 'on' : ''}" data-act="termOpen" data-t="${esc(tgt)}" title="${o ? 'wróć do otwartego terminala' : 'otwórz terminal'}">${I('term', cls ? 's' : '')}Terminal${o ? ' ●' : ''}</button>`; };
 // karta hosta spoza Proxmoxa (PBS, nas1): stan z SSH, terminal, dysk, restart
 function viewHost(g) {
-  const t = g.t, s = statusOf(t), kind = t === S.cfg.Pbs ? 'PBS' : t === S.cfg.Pve ? 'PVE' : 'HOST', ok = s && !s.err;
-  const m = machines().find(x => x.target === t && x.kind === kind);
-  return `<div class="top"><button class="btn sm" data-act="view" data-v="monitoring">${I('back', 's')}Monitoring</button><span class="kind k-${kind}">${kind}</span><h1>${esc(g.name)}</h1>
-      <span class="pill ${ok ? 'ok' : s ? 'bad' : 'ghost'}">${ok ? '● działa ' + dur(s.kv.uptime) : s ? 'brak połączenia' : '–'}</span><div class="grow"></div>
-      ${termBtn('host:' + t)}<button class="btn" data-act="diskOpen" data-t="host:${esc(t)}" data-n="${esc(g.name)}">${I('pie')}Dysk</button><span class="vsep"></span><button class="btn" data-act="rebootHost" data-t="${esc(t)}" ${busy() || !ok ? 'disabled' : ''}>${I('rot')}Restart…</button></div>
-    ${isView() ? '' : `<div class="mut" style="font-size:12.5px">Host poza Proxmoxem – Baldur łączy się z nim po SSH (<span class="mono">${esc(t)}</span>), więc bez wykresów historii, migawek i backupów.</div>`}
-    ${hostMini(t)}
-    ${m ? `<section class="card col">${rowDetail(m, true)}</section>` : `<section class="card col"><div class="mut">Aktualizacje będzie widać po sprawdzeniu.</div></section>`}`;
+  const t = g.t, s = statusOf(t), kind = t === S.cfg.Pbs ? 'PBS' : t === S.cfg.Pve ? 'PVE' : 'HOST', ok = s && !s.err, pbs = kind === 'PBS';
+  const m = machines().find(x => x.target === t && x.kind === kind), p = m ? rowDetail(m, 'parts') : null, ac = p ? p.ac : ok ? appCols('host:' + t, '') : null;
+  if (pbs) hostHist(g);
+  const h = g.rrdC && (g.rrdC[g.range] || g.rrdC[g.shown]), ds = (s && s.ds) || [], up = m && m.count > 0;
+  const kv = (s && s.kv) || {}, mem = (kv.mem || '').split(' ').map(Number), disk = (kv.disk || '').split(' ').map(Number), row = (k, v) => v ? `<div class="stat"><span class="mut">${k}</span><span>${v}</span></div>` : '';
+  const stan = () => !s ? `<div class="mut">${spin}</div>` : s.err ? `<div class="bad" style="font-size:13px">${esc(s.err)}</div>` : `<div class="col ninfo" style="gap:7px">${row('System', esc(kv.product || kv.os || ''))}${row('Jądro', esc(kv.kernel || ''))}${row('Obciążenie', kv.load ? `<span data-nt>${esc(kv.load.split(' ')[0])}</span> <span class="mut">(${esc(kv.cpus)} CPU)</span>` : '')}
+      ${mem[0] ? `<div><div class="stat"><span class="mut">RAM</span><span class="mono">${gb(mem[0] - mem[1])} / ${gb(mem[0])} GB</span></div>${bar((mem[0] - mem[1]) / mem[0])}</div>` : ''}${disk[1] ? `<div><div class="stat"><span class="mut">dysk /</span><span class="mono">${gd(disk[0])} / ${gd(disk[1])} GB</span></div>${bar(disk[0] / disk[1])}</div>` : ''}${row('Odpowiedź', rtt(s))}${(s.temps || []).length ? row('Temperatury', tempPills(s.temps)) : ''}${kv.reboot ? row('restart', `<span class="pill sec">${I('rot')}${esc(kv.reboot)}</span>`) : ''}</div>`;
+  const stores = () => `<div class="dks">${ds.map(x => { const s3 = h && (h.s3 || []).includes(x.name) || !h && dsOnRoot(x, disk), v = ((h && h.stores || {})[x.name] || []).filter(q => q.used != null), dl = v.length > 1 ? v[v.length - 1].used - v[0].used : 0;
+      return `<div class="dkw" data-key="ds${esc(x.name)}"><div class="dk still"><span class="dkn"><b data-nt>${esc(x.name)}</b>${s3 ? ' <span class="dim">S3</span>' : ''}</span>${s3 ? '<span class="mut dks3">Kopie leżą w chmurze. Tu widać tylko lokalną pamięć podręczną, na dysku systemowym.</span>' : `<span class="dkb">${bar(x.used / x.total)}</span><span class="mono dku" data-nt>${tb(x.used)} / ${tb(x.total)}</span>${v.length > 1 ? `<div class="stmini">${miniChart([{ name: T('zajęte'), cls: 'mem', vals: v.map(q => [q.time, q.used]) }], gbFmt, x.total, g.range, {})}</div><small class="mut"><span>w tym okresie:</span> <b data-nt>${dltFmt(dl)}</b></small>` : ''}`}</div></div>`; }).join('')}</div>`;
+  return `<div class="top">${backTo('data-act="view" data-v="monitoring"', 'Monitoring')}<span class="kind k-${kind}">${kind}</span><h1>${esc(g.name)}</h1>
+      <span class="pill ${ok ? 'ok' : s ? 'bad' : 'ghost'}">${ok ? '● działa ' + dur(s.kv.uptime) : s ? 'brak połączenia' : '–'}</span>${pbs || isView() ? '' : `<span data-hint="here">Baldur łączy się z tą maszyną po SSH. Nie ma jej w Proxmoxie, więc nie ma też wykresów, migawek ani kopii.</span>`}<div class="grow"></div>
+      <span class="ttools">${termBtn('host:' + t)}<button class="btn" data-act="diskOpen" data-t="host:${esc(t)}" data-n="${esc(g.name)}">${I('pie')}Dysk</button><button class="btn" data-act="spOpen" data-t="host:${esc(t)}" data-n="${esc(g.name)}" title="Mierzy łącze tej maszyny do Internetu (ok. pół minuty)">${I('gauge')}Prędkość</button>${ok ? `<button class="btn" data-act="putPick" title="Wgraj pliki na tę maszynę; można je też upuścić na stronę">${I('ul')}Wgraj plik</button>` : ''}</span><span class="pwr"><button class="btn viol" data-act="rebootHost" data-t="${esc(t)}" ${busy() || !ok ? 'disabled' : ''}>${I('rot')}Restart…</button></span></div>
+    ${netLine(((U.apps || {})['host:' + t] || {}).info && U.apps['host:' + t].info.nets)}
+    ${pbs ? `<div class="row"><div class="seg" style="margin:0">${RANGES.map(([v, x]) => `<button class="${g.range === v ? 'on' : ''}" data-act="grange" data-v="${v}">${x}</button>`).join('')}</div>${g.hb ? spin : ''}<span class="mut" style="font-size:12px"><span>historia z serwera kopii</span>${g.at ? ' · ' + new Date(g.at).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''}</span></div>
+    ${h ? `<div class="gch${g.rrdC[g.range] ? '' : ' old'}">${guestCharts(h, 'node', g.rrdC[g.range] ? g.range : g.shown)}</div>` : g.err ? `<div class="banner badb">${esc(g.err)}</div>` : `<div class="card empty">${spin} pobieram…</div>`}` : ''}
+    ${tabPanel('host', [{ k: 'stan', t: 'Stan', n: '', bad: !!(s && (s.err || kv.reboot)), body: stan }, pbs && ds.length && { k: 'magazyny', t: 'Magazyny', n: ds.length, bad: ds.some(x => x.total && x.used / x.total > .9), body: stores },
+      ac && ac.db && { k: 'docker', t: 'Docker', n: ac.dn, bad: ac.dbad, body: () => `<div class="aptab">${ac.db}</div>` }, ac && { k: 'uslugi', t: 'Usługi', n: ac.sn, bad: ac.sbad, body: () => `<div class="aptab">${ac.sb}</div>` },
+      ok && smTab('host:' + t),
+      { k: 'aktualizacje', t: 'Aktualizacje', n: p ? p.n : '', body: () => (p ? p.upd() : '<div class="mut">Aktualizacje będzie widać po sprawdzeniu.</div>') + (up && !m.failed && !m.skipped ? `<div class="row" style="margin-top:12px"><button class="btn sm start" data-act="upgradeOne" data-k="${esc(m.key)}" ${busy() ? 'disabled' : ''}>${I('up', 's')}Aktualizuj tylko tę</button></div>` : '') }])}`;
+}
+// magazyn o tym samym rozmiarze i zajętości co dysk systemowy to jego kawałek (np. pamięć podręczna S3), a nie osobne miejsce
+const dsOnRoot = (x, disk) => { const t = disk[1]; return !!t && Math.abs(x.total - t * (x.total / t > 512 ? 1024 : 1)) / x.total < .01 && Math.abs(x.used - disk[0] * (x.total / t > 512 ? 1024 : 1)) / x.total < .02; };
+// historia serwera kopii: zapisuje ją sam PBS; odświeżana co minutę, gdy karta jest otwarta
+function hostHist(g, force) {
+  g.rrdC = g.rrdC || {}; const r = g.range, c = g.rrdC[r];
+  if (g.hb || !force && (c && Date.now() - c.at < 60000 || g.errAt && Date.now() - g.errAt < 60000)) return;
+  g.hb = true;
+  call('pbsHist', { range: r }).then(d => { g.rrdC[r] = Object.assign(d, { at: Date.now() }); g.at = Date.now(); g.err = ''; if (g.range === r) g.shown = r; }).catch(e => { g.err = e.message || String(e); g.errAt = Date.now(); })
+    .finally(() => { g.hb = false; if (U.guest === g && U.view === 'maszyna') render(); });
+}
+const cardDay = t => t ? new Date(t * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+// kopie robione regularnie: spóźniona, gdy od ostatniej minęło ponad dwa i pół zwykłego odstępu (co najmniej 3 dni)
+function bkLate(l) {
+  if (!l.length) return false;
+  const t = l.map(x => x.ctime).slice(0, 8), gaps = t.slice(1).map((x, i) => t[i] - x).sort((a, b) => a - b), g = gaps.length ? gaps[gaps.length >> 1] : 7 * 86400;
+  return Date.now() / 1000 - t[0] > Math.max(3 * 86400, g * 2.5);
 }
 function viewGuest() {
   const g = U.guest;
@@ -1796,14 +2156,14 @@ function viewGuest() {
   const live = U.mon && U.mon.items.find(x => (g.kind === 'node' ? x.type === 'node' : String(x.id) === String(g.id)));
   const shown = g.rrdC[g.range] ? g.range : g.shown, d = Object.assign({}, g.data, g.rrdC[shown], { errors: Object.assign({}, g.errs.info, g.errs.backups) });
   const st = live ? live.status : (d.status && d.status.status) || '?';
-  const run = st === 'running' || st === 'online';
+  const run = st === 'running' || st === 'online', top = live || (d.status && d.status.status && g.kind !== 'node' ? { type: g.kind, id: g.id, tags: d.status.tags || '', uptime: +d.status.uptime || 0 } : null);
   const kind = g.kind === 'node' ? 'PVE' : g.kind === 'lxc' ? 'CT ' + g.id : 'VM ' + g.id;
   const b = (act, ic, txt, cls = '') => `<button class="btn ${cls}" data-act="gact" data-a="${act}" ${pendingFor(g) ? 'disabled' : ''}>${I(ic)}${txt}</button>`;
   // maszyna wirtualna, do której Baldur łączy się też po SSH (np. PBS) – terminal i dysk przez to połączenie
   const sshT = g.kind === 'qemu' ? S.targets.find(t => t !== S.cfg.Pve && hostName(t) === g.name) : '';
   const tgt = g.kind === 'node' ? 'host:' + S.cfg.Pve : g.kind === 'lxc' ? 'ct:' + g.id : sshT ? 'host:' + sshT : '';
-  const tools = tgt ? `${run ? termBtn(tgt) : ''}${run ? `<button class="btn" data-act="diskOpen" data-t="${esc(tgt)}" data-n="${esc(g.name)}">${I('pie')}Dysk</button><button class="btn" data-act="spOpen" data-t="${esc(tgt)}" data-n="${esc(g.name)}" title="Mierzy łącze tej maszyny do Internetu (ok. pół minuty)">${I('gauge')}Prędkość</button>` : ''}${g.kind === 'lxc' ? `<button class="btn" data-act="ctOpen">${I('cog')}Opcje</button>` : ''}${g.kind === 'node' ? `<button class="btn" data-act="noOpen">${I('cog')}Opcje</button>` : ''}${g.kind === 'node' ? '' : '<span class="vsep"></span>'}` : '<span class="phbr"></span>';
-  const actions = tools + (g.kind === 'node' ? '' : run ? `${b('shutdown', 'power', 'Wyłącz', 'danger')}${b('reboot', 'rot', 'Restart', 'viol')}${b('stop', 'stop', 'Zatrzymaj', 'purp')}` : b('start', 'play', 'Uruchom', 'go'));
+  const tools = tgt ? `${run ? termBtn(tgt) : ''}${run ? `<button class="btn" data-act="diskOpen" data-t="${esc(tgt)}" data-n="${esc(g.name)}">${I('pie')}Dysk</button><button class="btn" data-act="spOpen" data-t="${esc(tgt)}" data-n="${esc(g.name)}" title="Mierzy łącze tej maszyny do Internetu (ok. pół minuty)">${I('gauge')}Prędkość</button><button class="btn" data-act="putPick" title="Wgraj pliki na tę maszynę; można je też upuścić na stronę">${I('ul')}Wgraj plik</button>` : ''}${g.kind === 'lxc' ? `<button class="btn" data-act="ctOpen">${I('cog')}Opcje</button>` : ''}${g.kind === 'node' ? `<button class="btn" data-act="noOpen">${I('cog')}Opcje</button>` : ''}${g.kind === 'node' ? '' : '<span class="vsep"></span>'}` : '<span class="phbr"></span>';
+  const actions = (tgt && tools.includes('<button') ? `<span class="ttools">${tools.replace('<span class="vsep"></span>', '')}</span>` : tools) + (g.kind === 'node' ? (isView() ? '' : `<span class="pwr"><button class="btn viol" data-act="rebootHost" data-t="${esc(S.cfg.Pve)}" ${busy() ? 'disabled' : ''}>${I('rot')}Restart…</button></span>`) : run ? `<span class="pwr">${b('shutdown', 'power', 'Wyłącz', 'danger')}${b('reboot', 'rot', 'Restart', 'viol')}${b('stop', 'stop', 'Zatrzymaj', 'purp')}</span>` : b('start', 'play', 'Uruchom', 'go'));
   const snaps = ((d.snapshots) || []).filter(s => s.name !== 'current').sort((a, b) => (b.snaptime || 0) - (a.snaptime || 0));
   const backups = ((d.backups) || []).sort((a, b) => b.ctime - a.ctime);
   const soft = d.errors || {};
@@ -1811,64 +2171,81 @@ function viewGuest() {
   const sf = d.snapFeature, noSnap = !!sf && 'hasFeature' in sf && !(sf.hasFeature === true || +sf.hasFeature > 0);
   const defSnap = `reczna${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}`;
   const pend = pendingFor(g);
-  return `<div class="top"><button class="btn sm" data-act="view" data-v="monitoring">${I('back', 's')}Monitoring</button><span class="kind ${g.kind === 'node' ? 'k-PVE' : g.kind === 'qemu' ? 'k-VM' : ''}">${esc(kind)}</span><h1>${esc(g.name)}</h1>
-      <span class="pill ${run ? 'ok' : 'ghost'}">${run ? '● działa' + (live ? ' ' + dur(live.uptime) : '') : esc(st)}</span>${pend ? `<span class="pill acc">${spin}${esc(pend.label)}…</span>` : ''}${live ? tagPills(live.tags) : ''}<div class="grow"></div>${actions}</div>
+  const tk0 = (d.tasks || [])[0], late = bkLate(backups.filter(x => !bkPart(x))), tbad = !!(tk0 && tk0.endtime && tk0.status !== 'OK' && !/^WARN/.test(tk0.status || ''));
+  const mk = machines().find(x => g.kind === 'node' ? x.kind === 'PVE' : g.kind === 'lxc' ? x.kind === 'CT' && String(x.id) === String(g.id) : sshT && x.kind !== 'CT' && x.target === sshT);
+  const ac = run && (tgt || g.kind === 'node') ? appCols(tgt, mk ? mk.key : g.kind === 'lxc' ? 'CT|' + S.cfg.Pve + '|' + g.id : '') : null;
+  const snapBody = () => `<div class="row">${noSnap ? '<span data-hint="here">Tak zgłasza Proxmox. Zwykle dysk albo punkt montowania leży na magazynie, który nie robi migawek.</span>' : ''}<div class="grow"></div>${noSnap ? '' : `<input class="inp mono snapn" data-act="snapName" value="${esc(U.snapName || defSnap)}" style="width:190px;min-height:32px" aria-label="Nazwa migawki"><button class="btn sm" data-act="gact" data-a="snapshot" ${pend ? 'disabled' : ''}>${I('cam', 's')}Zrób migawkę</button>`}</div>
+        ${noSnap ? '<div class="mut" style="font-size:13px">Ta maszyna nie obsługuje migawek.</div>' : ''}
+        ${soft.snapshots ? `<div class="sec" style="font-size:12.5px">${esc(soft.snapshots)}</div>` : snaps.length ? snaps.map(s => `<div class="snrow" data-key="s${esc(s.name)}"><div class="snt"><b class="mono">${esc(s.name)}</b><span class="mut">${s.snaptime ? new Date(s.snaptime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</span><span class="mut" style="white-space:normal">${esc((s.description || '').trim())}</span></div><button class="btn sm" data-act="gact" data-a="rollback" data-s="${esc(s.name)}" ${pend ? 'disabled' : ''}>Cofnij do…</button><button class="btn sm ico danger" title="Usuń" aria-label="Usuń" data-act="gact" data-a="delsnapshot" data-s="${esc(s.name)}" ${pend ? 'disabled' : ''}>${I('trash', 's')}</button></div>`).join('') : d.snapshots ? (noSnap ? '' : '<div class="mut" style="font-size:13px">brak migawek</div>') : `<div class="mut">${spin}</div>`}`;
+  const bkBody = () => `<div class="row"><span class="mut" style="font-size:12.5px"><span>magazyn</span> <span data-nt>${esc(S.cfg.BackupSto || 'pbs')}</span></span><div class="grow"></div><button class="btn sm" data-act="gact" data-a="backup" ${pend ? 'disabled' : ''}>${I('save', 's')}Zrób backup</button></div>
+        ${soft.backups ? `<div class="sec" style="font-size:12.5px">${esc(soft.backups)}</div>` : backups.length ? bkCopyRows(backups.slice(0, 10).map(x => Object.assign({ verified: (x.verification || {}).state }, x)), g.id, g.name) + (backups.length > 10 ? `<div class="mut" style="font-size:12px">i ${backups.length - 10} starszych</div>` : '') + (v => v ? `<div class="row" style="justify-content:flex-end">${v}</div>` : '')(bkVerAll(backups, g.id)) : d.backups ? '<div class="mut" style="font-size:13px">brak backupów</div>' : `<div class="mut">${spin}</div>`}`;
+  const nx = g.kind === 'node' && g.data ? nodeExtras(d) : {}, nodeTabs = g.kind !== 'node' ? [] : [
+    { k: 'magazyny', t: 'Magazyny', n: (d.storage || []).filter(x => x.active).length || '', bad: (d.storage || []).some(x => x.active && x.total && x.used / x.total > .9), body: () => storCard(g, d) },
+    ac && ac.db && { k: 'docker', t: 'Docker', n: ac.dn, bad: ac.dbad, body: () => `<div class="aptab">${ac.db}</div>` },
+    ac && { k: 'uslugi', t: 'Usługi', n: ac.sn, bad: ac.sbad, body: () => `<div class="aptab">${ac.sb}</div>` },
+    smTab('host:' + S.cfg.Pve),
+    { k: 'zadania', t: 'Zadania', n: '', bad: tbad, body: () => d.tasks ? tasksList(d.tasks) : `<div class="mut">${spin}</div>` },
+    nx.jobs && { k: 'harmonogram', t: 'Harmonogram kopii', n: nx.nj, bad: !!nx.nb, body: () => nx.jobs },
+    !isView() && { k: 'siec', t: 'Sieć', n: '', body: () => hostNetBody(d) },
+    d.node && { k: 'info', t: 'Informacje', n: '', body: () => nodeInfo(d) }];
+  return `<div class="top">${backTo('data-act="view" data-v="monitoring"', 'Monitoring')}<span class="kind ${g.kind === 'node' ? 'k-PVE' : g.kind === 'qemu' ? 'k-VM' : ''}">${esc(kind)}</span><h1>${esc(g.name)}</h1>
+      <span class="pill ${run ? 'ok' : 'ghost'}">${run ? '● działa' + (top && top.uptime ? ' ' + dur(top.uptime) : '') : esc(st)}</span>${pend ? `<span class="pill acc">${spin}${esc(pend.label)}…</span>` : ''}${top ? tagEdit(top) : ''}<div class="grow"></div>${actions}</div>
+    ${netLine(g.kind === 'node' ? (d.network || []).filter(x => x.address || x.cidr).map(x => ({ name: x.iface, ip: x.cidr || x.address, gw: x.gateway, vlan: +x['vlan-id'] || +(/\.(\d+)$/.exec(x.iface) || [])[1] || 0 })) : d.nets)}
     ${g.err ? `<div class="banner badb">${esc(g.err)}</div>` : ''}
     <div class="row"><div class="seg" style="margin:0">${RANGES.map(([v, t]) => `<button class="${g.range === v ? 'on' : ''}" data-act="grange" data-v="${v}">${t}</button>`).join('')}</div>${guestBusy(g) ? spin : ''}<span class="mut" style="font-size:12px">historia z Proxmoxa (RRD)${g.at ? ' · ' + new Date(g.at).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''}</span></div>
     ${shown ? `<div class="gch${shown !== g.range ? ' old' : ''}">${guestCharts(d, g.kind, shown)}</div>` : g.err ? '' : `<div class="card empty">${spin} pobieram…</div>`}
-    ${g.kind !== 'node' ? `<div class="gcols">
-      <section class="card col"><div class="row"><div class="lab">Migawki</div>${noSnap ? '<span data-hint="here">Tak zgłasza Proxmox. Zwykle dysk albo punkt montowania leży na magazynie, który nie robi migawek.</span>' : ''}<div class="grow"></div>${noSnap ? '' : `<input class="inp mono snapn" data-act="snapName" value="${esc(U.snapName || defSnap)}" style="width:190px;min-height:32px" aria-label="Nazwa migawki"><button class="btn sm" data-act="gact" data-a="snapshot" ${pend ? 'disabled' : ''}>${I('cam', 's')}Zrób migawkę</button>`}</div>
-        ${noSnap ? '<div class="mut" style="font-size:13px">Ta maszyna nie obsługuje migawek.</div>' : ''}
-        ${soft.snapshots ? `<div class="sec" style="font-size:12.5px">${esc(soft.snapshots)}</div>` : snaps.length ? snaps.map(s => `<div class="snrow" data-key="s${esc(s.name)}"><div class="snt"><b class="mono">${esc(s.name)}</b><span class="mut">${s.snaptime ? new Date(s.snaptime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</span><span class="mut" style="white-space:normal">${esc((s.description || '').trim())}</span></div><button class="btn sm" data-act="gact" data-a="rollback" data-s="${esc(s.name)}" ${pend ? 'disabled' : ''}>Cofnij do…</button><button class="btn sm ico danger" title="Usuń" aria-label="Usuń" data-act="gact" data-a="delsnapshot" data-s="${esc(s.name)}" ${pend ? 'disabled' : ''}>${I('trash', 's')}</button></div>`).join('') : d.snapshots ? (noSnap ? '' : '<div class="mut" style="font-size:13px">brak migawek</div>') : `<div class="mut">${spin}</div>`}
-      </section>
-      <section class="card col"><div class="row"><div class="lab">Backupy (${esc(S.cfg.BackupSto || 'pbs')})</div><div class="grow"></div><button class="btn sm" data-act="gact" data-a="backup" ${pend ? 'disabled' : ''}>${I('save', 's')}Zrób backup</button></div>
-        ${soft.backups ? `<div class="sec" style="font-size:12.5px">${esc(soft.backups)}</div>` : backups.length ? bkCopyRows(backups.slice(0, 10).map(x => Object.assign({ verified: (x.verification || {}).state }, x)), g.id, g.name) + (backups.length > 10 ? `<div class="mut" style="font-size:12px">i ${backups.length - 10} starszych</div>` : '') + (v => v ? `<div class="row" style="justify-content:flex-end">${v}</div>` : '')(bkVerAll(backups, g.id)) : d.backups ? '<div class="mut" style="font-size:13px">brak backupów</div>' : `<div class="mut">${spin}</div>`}
-      </section>
-      <section class="card col"><div class="lab">Ostatnie zadania</div>${d.tasks || d.errors.tasks ? tasksList(d.tasks) : `<div class="mut">${spin}</div>`}</section></div>` : ''}
-    ${g.kind === 'node' ? storCard(g, d) : ''}
-    ${g.kind === 'node' && (d.tasks || d.node) ? `<div class="gcols">${d.tasks ? `<section class="card col"><div class="lab">Ostatnie zadania na ${esc(g.name)}</div>${tasksList(d.tasks)}</section>` : ''}${nodeInfo(d)}</div>` : ''}
-    ${g.kind === 'node' && g.data ? nodeExtras(d) : ''}`;
+    ${g.kind === 'node' ? tabPanel('node', nodeTabs) : tabPanel('guest', [
+      ac && ac.db && { k: 'docker', t: 'Docker', n: ac.dn, bad: ac.dbad, body: () => `<div class="aptab">${ac.db}</div>` },
+      ac && { k: 'uslugi', t: 'Usługi', n: ac.sn, bad: ac.sbad, body: () => `<div class="aptab">${ac.sb}</div>` },
+      { k: 'kopie', t: 'Kopie', n: d.backups ? backups.filter(x => !bkPart(x)).length : '', bad: late || !!(d.backups && !backups.length), body: () => (late ? '<div class="sec" style="font-size:13px">Dawno nie było nowej kopii.</div>' : '') + bkBody() },
+      !noSnap && { k: 'migawki', t: 'Migawki', n: d.snapshots ? snaps.length : '', body: snapBody },
+      { k: 'zadania', t: 'Zadania', n: '', bad: tbad, body: () => d.tasks || d.errors.tasks ? tasksList(d.tasks, g.name) : `<div class="mut">${spin}</div>` }])}`;
 }
 // śledzenie zadań Proxmoxa (UPID): co 2 s, do końca; potem komunikat i odświeżenie karty
-function pendingFor(g) { return Object.values(U.ptasks || {}).find(t => !t.done && t.kind === g.kind && String(t.id) === String(g.id)); }
+// Zadanie uruchomione gdzie indziej (albo przed odświeżeniem strony) widać po blokadzie maszyny w Proxmoxie.
+function pendingFor(g) {
+  const id = String(g.id), t = Object.values(U.ptasks || {}).find(t => !t.done && t.kind === g.kind && String(t.id) === id);
+  if (t || !['lxc', 'qemu'].includes(g.kind)) return t;
+  if ((U.tl || []).some(l => l.src === 'bk' && (l.j ? l.j.running && l.j.queue.some(q => String(q.id) === id && q.state === 'run') : l.gid === id))) return { label: ACT_LABEL.backup };
+  const m = U.mon && U.mon.items.find(x => x.type === g.kind && String(x.id) === id), c = U.guest, st = c && c.kind === g.kind && String(c.id) === id && c.data && c.data.status;
+  return (m ? m.backup : st && st.lock === 'backup') ? { label: ACT_LABEL.backup } : undefined;
+}
+// Po odświeżeniu strony podpina z powrotem to, co wciąż trwa w Proxmoxie
+const TASKACT = { start: 'start', shutdown: 'shutdown', reboot: 'reboot', stop: 'stop', snapshot: 'snapshot', rollback: 'rollback', delsnapshot: 'delsnapshot' };
+const taskKnown = u => !!((U.ptasks || {})[u] || tlOf(u) || (U.gone || {})[u]);
+function bkProbe() {
+  if (!hasAPI() || U.probing || Date.now() - (U.probeAt || 0) < 8000 || (U.tl || []).some(l => l.src === 'bk' && (!l.j || l.j.running))) return;
+  U.probing = true; U.probeAt = Date.now();
+  call('backupLive', { upid: '' }).then(j => { if (j && j.running && !taskKnown(j.id) && !(U.tl || []).some(l => l.src === 'bk')) bkLive(isView() ? '' : j.id, '', true); }).catch(() => {}).finally(() => { U.probing = false; });
+}
+function taskAttach(g, tasks) {
+  for (const t of isView() ? [] : tasks || []) {
+    if (t.endtime || !t.upid || taskKnown(t.upid)) continue;
+    const a = TASKACT[String(t.type).replace(/^(vz|qm)/, '')];
+    if (t.type === 'vzdump') bkLive(t.upid, `<span data-nt>${esc(g.name)}</span>`, true).gid = String(g.id);
+    else if (a && ['lxc', 'qemu'].includes(g.kind)) trackTask(t.upid, { kind: g.kind, id: g.id, name: g.name, label: ACT_LABEL[a], found: true });
+  }
+}
 // Zadania Proxmoxa (backup, migawka, start…) – okienko w rogu z przebiegiem na żywo: co 2 s stan i log zadania.
 // Zostaje po zakończeniu: udane znika samo po 20 s, nieudane czeka na zamknięcie.
 function trackTask(upid, info) {
   U.ptasks = U.ptasks || {};
-  const t = U.ptasks[upid] = Object.assign({ upid, started: Date.now(), log: [], open: true }, info);
+  const t = U.ptasks[upid] = Object.assign({ upid, started: Date.now(), lines: [] }, info);
+  if (info.found) dockQuiet(); else { U.dockSel = upid; U.dockMin = false; }
   render();
-  const finish = () => { U.monAt = 0; monPoll(true); guestLoad(null, true); render(); };
+  const finish = () => { (U.gone = U.gone || {})[upid] = 1; U.monAt = 0; monPoll(true); guestLoad(null, true); render(); };
   const poll = () => call('task', { upid }).then(r => {
     const s = r.status || {};
-    t.log = (r.log || []).map(l => l.t).filter(x => x != null && x !== 'no content');
+    t.lines = logLines(r.log);
+    if (s.starttime) t.started = s.starttime * 1000;
     if (s.status === 'stopped') {
       t.done = Date.now(); t.ok = s.exitstatus === 'OK'; t.exit = s.exitstatus || '?';
-      if (t.ok) { toast(`${info.name}: ${info.label} – gotowe ✓`, true); setTimeout(() => { if (U.ptasks[upid] && !U.ptasks[upid].keep) { delete U.ptasks[upid]; render(); } }, 20000); }
+      if (t.ok) { toast(`${info.name}: ${info.label} – gotowe ✓`, true); setTimeout(() => { if (U.ptasks[upid] && !U.ptasks[upid].keep) dockDrop(upid); }, 20000); }
       else toast(`${info.name}: ${info.label} – błąd: ${t.exit}`);
       finish();
     } else { render(); setTimeout(poll, 2000); }
   }).catch(e => { t.done = Date.now(); t.ok = false; t.exit = e.message || String(e); finish(); });
   setTimeout(poll, 1200);
-}
-// postęp z logu: vzdump i kopiowanie piszą „… 45% …”
-const taskPct = t => { for (let i = t.log.length - 1; i >= 0 && i > t.log.length - 6; i--) { const m = /(\d{1,3})%/.exec(t.log[i]); if (m && +m[1] <= 100) return +m[1]; } return null; };
-function taskPanel() {
-  const ts = Object.values(U.ptasks || {});
-  if (!ts.length) return '';
-  return `<aside class="ptwin" aria-label="Zadania Proxmoxa">${ts.map(t => {
-    const sec = Math.round(((t.done || Date.now()) - t.started) / 1000), pct = t.done ? null : taskPct(t);
-    const lines = t.log.slice(t.full ? -400 : -7);
-    return `<section class="ptask ${t.done ? (t.ok ? 'ok' : 'bad') : ''}" data-key="${esc(t.upid)}">
-      <div class="row" style="gap:8px;flex-wrap:nowrap">${t.done ? (t.ok ? `<span class="pill ok">${I('check')}gotowe</span>` : `<span class="pill bad">${I('x')}błąd</span>`) : `<span class="pill acc">${spin}trwa</span>`}
-        <b class="grow" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.name)} · ${esc(t.label)}</b><span class="mut mono" style="font-size:12px">${dur(sec)}</span>
-        <button class="btn sm ico" data-act="ptOpen" data-k="${esc(t.upid)}" title="${t.open ? 'Zwiń' : 'Pokaż przebieg'}" aria-label="${t.open ? 'Zwiń' : 'Pokaż przebieg'}">${I(t.open ? 'minus' : 'expand', 's')}</button>
-        ${t.done ? `<button class="btn sm ico" data-act="ptClose" data-k="${esc(t.upid)}" title="Zamknij" aria-label="Zamknij">${I('x', 's')}</button>` : ''}</div>
-      ${pct != null ? `<div class="progress" style="min-width:0"><i style="width:${pct}%"></i></div>` : ''}
-      ${t.done && !t.ok ? `<div class="bad" style="font-size:12.5px;white-space:normal">${esc(t.exit)}</div>` : ''}
-      ${t.open ? `<div class="ptlog${t.full ? ' full' : ''}">${lines.length ? lines.map(l => `<div class="${/error|failed|błąd/i.test(l) ? 'c-bad' : /warn/i.test(l) ? 'c-warn' : /TASK OK|finished|successful/i.test(l) ? 'c-ok' : ''}">${esc(l)}</div>`).join('') : '<div class="c-dim">czekam na pierwsze linie z Proxmoxa…</div>'}</div>
-        ${t.log.length > 7 ? `<button class="linkbtn" data-act="ptFull" data-k="${esc(t.upid)}" style="font-size:12px;align-self:flex-start">${t.full ? 'tylko ostatnie linie' : `cały przebieg (${t.log.length} linii)`}</button>` : ''}` : ''}
-    </section>`;
-  }).join('')}</aside>`;
 }
 // ---------------------------------------------------------------- opcje kontenera LXC (pct set przez hosta PVE)
 const CTK = ['hostname', 'cores', 'memory', 'swap', 'onboot', 'order', 'up', 'protection', 'description', 'tags', 'diskGB', 'ip', 'gw', 'bridge', 'vlan', 'nameserver', 'searchdomain', 'nesting', 'keyctl', 'fuse'];
@@ -1971,7 +2348,7 @@ function noCard() {
 const ACT_LABEL = { start: 'uruchamianie', shutdown: 'wyłączanie', reboot: 'restart', stop: 'zatrzymywanie', backup: 'backup', snapshot: 'migawka', rollback: 'cofanie migawki', delsnapshot: 'usuwanie migawki' };
 function doGuestAct(g, act, snap, start) {
   return act === 'x' ? null : call('guestAction', { kind: g.kind, id: +g.id, act, snap: snap || '', start: !!start })
-    .then(r => trackTask(r.upid, { kind: g.kind, id: g.id, name: g.name, label: ACT_LABEL[act] }))
+    .then(r => act === 'backup' ? (bkLive(r.upid, `<span data-nt>${esc(g.name)}</span>`).gid = String(g.id), render()) : trackTask(r.upid, { kind: g.kind, id: g.id, name: g.name, label: ACT_LABEL[act] }))
     .catch(e => toast(e.message || String(e)));
 }
 function gactModal(m) {
@@ -2060,9 +2437,10 @@ function viewTools() {
 function toReboots(done) { const e = document.querySelector('[data-key="reboots"]'); if (e && U.view === 'monitoring') e.scrollIntoView({ block: 'center' }); if (done) U.toReb = false; }
 function rebootsCard() {
   const need = needReboot(), b = busy();
-  if (isView() && !need.length) return '';
-  const hosts = isView() ? [] : S.targets.filter(t => !need.some(m => m.kind !== 'CT' && m.target === t)).map(t => ({ t, kind: t === S.cfg.Pve ? 'PVE' : t === S.cfg.Pbs ? 'PBS' : 'HOST', s: statusOf(t) }));
-  return `<section class="card col" style="gap:8px" data-key="reboots"><div class="row"><div class="lab">Restarty</div><span class="mut" style="font-size:12.5px">${need.length ? '' : S.lastTime ? 'żadna maszyna nie zgłasza potrzeby restartu ✓' : 'potrzebę restartu widać po sprawdzeniu aktualizacji'}</span></div>
+  // restart bez zgłoszonej potrzeby jest na karcie hosta; tu host zostaje tylko wtedy, gdy jego karty nie da się otworzyć (brak API)
+  const hosts = isView() || hasAPI() ? [] : S.targets.filter(t => t === S.cfg.Pve).filter(t => !need.some(m => m.kind !== 'CT' && m.target === t)).map(t => ({ t, kind: t === S.cfg.Pve ? 'PVE' : t === S.cfg.Pbs ? 'PBS' : 'HOST', s: statusOf(t) }));
+  if (!need.length && !hosts.length) return '';
+  return `<section class="card col" style="gap:8px" data-key="reboots"><div class="row"><div class="lab">Restarty</div><span class="mut" style="font-size:12.5px"></span></div>
     ${need.length ? `<div class="rbrow">${need.map(m => `<div class="rbchip need" data-key="${esc(m.key)}">${kindPill(m)}<b>${esc(m.name)}</b><span class="sec" style="font-size:12px">${esc(m.reboot)}</span><button class="btn sm" data-act="reboot" data-k="${esc(m.key)}" ${b ? 'disabled' : ''}>${I('rot', 's')}Restart…</button></div>`).join('')}</div>` : ''}
     ${hosts.length ? `<div class="rbrow">${hosts.map(h => `<div class="rbchip" data-key="h${esc(h.t)}"><span class="kind k-${h.kind}">${h.kind}</span><b>${esc((h.s && h.s.kv.hostname) || h.t)}</b><span class="mut" style="font-size:12px">${h.s && !h.s.err ? 'działa ' + dur(h.s.kv.uptime) : ''}</span><button class="btn sm" data-act="rebootHost" data-t="${esc(h.t)}" ${b || !h.s || h.s.err ? 'disabled' : ''}>Restart…</button></div>`).join('')}</div>
     <div class="mut" style="font-size:12px" data-hint>Restart hosta bez zgłoszonej potrzeby – zawsze z potwierdzeniem.</div>` : ''}</section>`;
@@ -2214,7 +2592,7 @@ function viewAPI(f) {
     ${t && t.err ? `<div class="banner badb">${esc(t.err)}</div>` : ''}
     ${U.apiHelp ? `<div class="term box" style="max-height:none;font-size:12px">${esc(`# na hoście Proxmox VE (raz) – użytkownik i token tylko z potrzebnymi uprawnieniami
 pveum user add baldur@pve --comment "Baldur"
-pveum role add Baldur --privs "VM.Audit,VM.PowerMgmt,VM.Snapshot,VM.Snapshot.Rollback,VM.Backup,Datastore.Audit,Datastore.AllocateSpace,Sys.Audit"
+pveum role add Baldur --privs "VM.Audit,VM.PowerMgmt,VM.Snapshot,VM.Snapshot.Rollback,VM.Backup,Datastore.Audit,Datastore.AllocateSpace,Sys.Audit,SDN.Audit"
 pveum acl modify / --users baldur@pve --roles Baldur
 pveum user token add baldur@pve baldur --privsep 0
 # skopiuj „value” – to sekret; w Baldurze: baldur@pve!baldur=SEKRET`).split('\n').map(l => `<div class="ln">${l || ' '}</div>`).join('')}</div>` : ''}
@@ -2238,7 +2616,7 @@ function viewNotify(f) {
       <span class="mut" style="font-size:12.5px">czas serwera: ${esc(S.serverTime || '')} (${esc(S.serverTZ || '')})</span><span data-hint="here">Samo sprawdzenie, niczego nie aktualizuje. Po restarcie Baldura nadrabia dzisiejsze, jeśli przegapił.</span>
     </div>
     <div class="row" style="gap:12px"><button class="btn" data-act="winOpen">${I('tool')}Okno serwisowe…</button><span class="pill ${S.win.cfg.on ? 'ok' : 'ghost'}">${S.win.cfg.on ? `${I('check')}${schedHTML(S.win.cfg.schedule)}` : 'wyłączone'}</span><span data-hint="here">Nocne aktualizacje wybranych kontenerów i hostów, z raportem rano.</span></div>
-    <label class="switch"><input type="checkbox" data-act="imgChk" ${f.ImgCheck !== '0' ? 'checked' : ''}> szukaj nowszych obrazów Dockera <span data-hint="here">Przy każdym sprawdzaniu aktualizacji Baldur pyta rejestry (Docker Hub, ghcr.io i inne), czy pod tym samym znacznikiem jest nowszy obraz. Niczego nie pobiera.</span></label>
+    <label class="switch"><input type="checkbox" data-act="imgChk" ${f.ImgCheck !== '0' ? 'checked' : ''}> szukaj nowszych obrazów Dockera <span data-hint="here">Przy każdym sprawdzaniu aktualizacji Baldur pyta rejestry (Docker Hub, ghcr.io i inne), czy pod tym samym znacznikiem jest nowszy obraz. Sam ich nie pobiera; zaktualizujesz je na karcie maszyny albo w oknie serwisowym.</span></label>
     <div class="form"><div class="field"><label for="f-TimeZone">Strefa czasowa Baldura</label><input id="f-TimeZone" class="inp" list="tzlist" data-act="form" data-k="TimeZone" value="${esc(f.TimeZone || '')}" placeholder="${isWindow() ? 'jak w systemie' : 'np. Europe/Berlin'}" autocomplete="off" spellcheck="false"><datalist id="tzlist">${tzNames()}</datalist><small>godziny w logach, historii i harmonogramie</small></div>${isWindow() ? '' : `<div class="field"><label>Język powiadomień</label>${flagSeg('nlang', S.cfg.Lang || LANG, LANGS, 'Język powiadomień')}<small>ntfy, Pushover i Home Assistant</small></div>`}</div>
     <div class="form">
       ${inp('NotifyHA', 'Home Assistant – webhook', 'http://ADRES_HA:8123/api/webhook/baldur – w HA automatyzacja z wyzwalaczem „Webhook”', 'np. http://homeassistant.local:8123/api/webhook/baldur', 'url')}
@@ -2407,11 +2785,6 @@ function changelog() {
 }
 
 // ---------------------------------------------------------------- aktualizacja Baldura (upuszczenie paczki)
-function dropOverlay() {
-  const ok = isWeb() && S.self && S.self.can;
-  return `<div class="drop">${I('dl')}<h2>${ok ? 'Upuść, żeby zaktualizować Baldura' : 'Tu nie można zaktualizować Baldura'}</h2>
-    <div class="mut" style="max-width:520px">${ok ? 'Paczka <span class="mono acc">baldur-server-*.tar.gz</span>. Baldur sprawdzi ją, zanim cokolwiek podmieni.' : isWeb() ? esc((S.self && S.self.why) || '') : 'Okno na Windows aktualizuje się nowym plikiem exe – samoaktualizacja jest w wersji na serwerze.'}</div></div>`;
-}
 function uploadFile(f) {
   if (!f) return;
   if (!isWeb()) { toast('Samoaktualizacja działa w wersji na serwerze.'); return; }
@@ -2495,6 +2868,17 @@ function modal() {
   if (m.type === 'pbsreload') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Przeładować usługę kopii?" style="max-width:540px"><h2>Przeładować usługę kopii?</h2>
       <div style="font-size:13.5px">Serwer kopii uruchomi nowy proces usługi i otworzy magazyny od zera. Zadania, które właśnie trwają, dokończą się w starym.</div>
       <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn go" data-act="pbsReloadOk">${I('rot')}Przeładuj</button></div></section></div>`;
+  if (m.type === 'progs') return progModal(m);
+  if (m.type === 'ver') return verModal(m);
+  if (m.type === 'put') return putModal(m);
+  if (m.type === 'tag') return tagModal(m);
+  if (m.type === 'dk') return dkModal(m);
+  if (m.type === 'dockctl') { const st = m.act === 'stop', ttl = (st ? 'Zatrzymać ' : 'Zrestartować ') + m.name + '?'; return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="${esc(ttl)}" style="max-width:460px"><h2>${esc(ttl)}</h2>
+      <div style="font-size:13.5px">${st ? 'Kontener będzie stał, dopóki go nie uruchomisz.' : 'Krótka przerwa w działaniu tego kontenera.'}</div>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn ${st ? 'purp' : 'viol'}" data-act="dockCtlOk">${I(st ? 'stop' : 'rot')}${st ? 'Zatrzymaj' : 'Restart'}</button></div></section></div>`; }
+  if (m.type === 'bkstop' && m.pbs) return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Przerwać zadanie?" style="max-width:520px"><h2>Przerwać zadanie?</h2>
+      <div style="font-size:13.5px">Serwer kopii przerwie je od razu. To, co już zrobił, zostaje; resztę dokończy przy następnym uruchomieniu.</div>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn danger" data-act="bkStopOk">${I('stop')}Zatrzymaj</button></div></section></div>`;
   if (m.type === 'bkstop') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Przerwać kopię?" style="max-width:520px"><h2>Przerwać kopię?</h2>
       <div style="font-size:13.5px">Proxmox przerwie ją od razu, w połowie maszyny. Kopie maszyn, które już się skończyły, zostają.</div>
       <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn danger" data-act="bkStopOk">${I('stop')}Zatrzymaj</button></div></section></div>`;
@@ -2506,12 +2890,12 @@ function modal() {
       <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn go" data-act="bkSaveOk">${I('check')}${m.isNew ? 'Utwórz' : 'Zapisz'}</button></div></section></div>`;
   if (m.type === 'acdel') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Usuń konto" style="max-width:440px"><h2>Usunąć konto ${esc(m.user)}?</h2><div class="mut" style="font-size:13px">Jego urządzenia zostaną od razu wylogowane.</div>
       <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn danger" data-act="acDelOk">Usuń</button></div></section></div>`;
-  if (m.type === 'elevate') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Potwierdź hasło" style="max-width:440px"><h2>${I('term')} Terminal – potwierdź hasło</h2>
-      <div class="mut" style="font-size:13px">Terminal daje roota na ${esc(m.title || 'maszynie')}. Wpisz hasło do Baldura – przez 15 minut kolejne terminale z tego urządzenia otworzą się bez pytania.</div>
+  if (m.type === 'elevate') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Potwierdź hasło" style="max-width:440px"><h2>${m.then ? I('ul') + ' Wgrywanie – potwierdź hasło' : I('term') + ' Terminal – potwierdź hasło'}</h2>
+      <div class="mut" style="font-size:13px">${m.then ? 'Pliki zapisuje root, dlatego wpisz hasło do Baldura. Przez 15 minut na tym urządzeniu nie zapyta ponownie.' : ''}</div><div class="mut" style="font-size:13px" ${m.then ? 'hidden' : ''}>Terminal daje roota na ${esc(m.title || 'maszynie')}. Wpisz hasło do Baldura – przez 15 minut kolejne terminale z tego urządzenia otworzą się bez pytania.</div>
       <input id="elevpw" class="inp" type="password" autocomplete="current-password" aria-label="Hasło do Baldura" placeholder="hasło" autofocus>
       ${U.tfInfo && U.tfInfo.on ? '<input id="elevcode" class="inp mono" inputmode="numeric" autocomplete="one-time-code" aria-label="Kod z aplikacji" placeholder="kod z aplikacji (6 cyfr)">' : ''}
       ${m.err ? `<div class="bad" style="font-size:13px">${esc(m.err)}</div>` : ''}
-      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn go" data-act="elevate" ${m.busy ? 'disabled' : ''}>${m.busy ? spin : I('check')}Otwórz terminal</button></div></section></div>`;
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn go" data-act="elevate" ${m.busy ? 'disabled' : ''}>${m.busy ? spin : I('check')}${m.then ? 'Dalej' : 'Otwórz terminal'}</button></div></section></div>`;
   if (m.type === 'update') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Aktualizacja Baldura">${updateModal(m)}</section></div>`;
   if (m.type === 'ctopts') {
     const risks = m.changes.filter(c => c.risk), rs = m.changes.some(c => c.restart);
@@ -2558,7 +2942,7 @@ function modal() {
   if (m.type === 'key' || m.type === 'prep') {
     const key = m.type === 'key';
     return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="${key ? 'Logowanie kluczem' : 'Przygotuj host'}"><h2>${key ? 'Logowanie kluczem' : 'Przygotuj host'} – ${esc(m.t)}</h2>
-      <div style="color:var(--tx2)">${key ? 'Baldur zaloguje się raz hasłem i dopisze Twój klucz publiczny do ~/.ssh/authorized_keys. Gdy nie masz klucza – utworzy ~/.ssh/id_ed25519.' : 'Dopisze /etc/sudoers.d/baldur: ten użytkownik może bez hasła uruchamiać tylko apt-get. Potrzebne raz, dla zwykłego użytkownika (np. admin na nas1).'}</div>
+      <div style="color:var(--tx2)">${key ? 'Baldur zaloguje się raz hasłem i dopisze Twój klucz publiczny do ~/.ssh/authorized_keys. Gdy nie masz klucza – utworzy ~/.ssh/id_ed25519.' : 'Dopisze /etc/sudoers.d/baldur: ten użytkownik może bez hasła uruchamiać tylko apt-get i odczyt stanu dysków (smartctl). Potrzebne raz, dla zwykłego użytkownika (np. admin na nas1).'}</div>
       <div class="field"><label for="k-pass">${key ? 'Hasło do ' + esc(m.t) : 'Hasło sudo użytkownika ' + esc(m.t.split('@')[0])}</label><input id="k-pass" class="inp" type="password" data-act="mval" data-k="password" autocomplete="off"><small>używane tylko teraz, nigdzie nie zapisywane</small></div>
       <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn go" data-act="${key ? 'doKey' : 'doPrep'}" ${m.password ? '' : 'disabled'}>${key ? 'Wgraj klucz' : 'Przygotuj'}</button></div></section></div>`;
   }
@@ -2589,9 +2973,6 @@ document.addEventListener('click', e => {
     case 'theme': setTheme(el.dataset.v); break;
     case 'themeTog': setTheme(theme() === 'jasny' ? 'ciemny' : 'jasny'); break;
     case 'pal': setPal(el.dataset.kind, el.dataset.v, el.dataset.mode); break;
-    case 'ptOpen': { const t = (U.ptasks || {})[el.dataset.k]; if (t) { t.open = !t.open; t.keep = true; render(); } break; }
-    case 'ptFull': { const t = (U.ptasks || {})[el.dataset.k]; if (t) { t.full = !t.full; t.keep = true; render(); } break; }
-    case 'ptClose': delete (U.ptasks || {})[el.dataset.k]; render(); break;
     case 'ctOpen': ctOpen(); break;
     case 'noOpen': noOpen(); break;
     case 'noPlan': noPlan(); break;
@@ -2634,14 +3015,14 @@ document.addEventListener('click', e => {
     case 'upgradeAll': U.modal = { type: 'upgrade', keys: upgradable().map(m => m.key) }; render(); break;
     case 'doUpgrade': { const keys = U.modal.keys; U.modal = null; act('upgrade', { keys }).then(() => { render(); }); render(); break; }
     case 'stop': act('stop'); break;
-    case 'hideJob': U.hideJob = S.job ? S.job.id : 0; U.openJob = false; if (U.jobFull && U.jobBack) U.view = U.jobBack; U.jobFull = false; U.jobBack = ''; U.jobPick = null; render(); break;
-    case 'sideTog': store.set('baldur-menu', store.get('baldur-menu') === 'zwiniete' ? '' : 'zwiniete'); render(); break;
+    case 'hideJob': U.hideJob = S.job ? S.job.id : 0; U.openJob = false; U.lastTask = null; if (U.jobFull && U.jobBack) U.view = U.jobBack; U.jobFull = false; U.jobBack = ''; U.jobPick = null; render(); break;
+    case 'sideTog': store.set('baldur-menu', menuMini() ? 'rozwiniete' : 'zwiniete'); render(); break;
     case 'dockMin': U.dockMin = !U.dockMin; render(); break;
     case 'jobFull': U.jobBack = U.view; U.jobFull = true; U.view = 'pulpit'; render(); break; // pełny ekran przebiegu jest na Pulpicie; „Do okienka” wraca tam, skąd go otwarto
     case 'jobDock': U.jobFull = false; if (U.jobBack) U.view = U.jobBack; U.jobBack = ''; render(); break;
     case 'hideNote': U.noteHidden = true; render(); break;
     case 'openJob': U.openJob = true; U.view = 'pulpit'; render(); break;
-    case 'jobPick': U.jobPick = el.dataset.k; U.allLines = false; render(); break;
+    case 'jobPick': U.jobPick = el.dataset.k; U.allLines = false; U.tkFull = true; keepTask(); render(); break;
     case 'allLines': U.allLines = !U.allLines; store.set('baldur-log-wszystko', U.allLines ? '1' : ''); render(); break;
     case 'onlyWarn': U.onlyWarn = !U.onlyWarn; store.set('baldur-log-bledy', U.onlyWarn ? '1' : ''); render(); break;
     case 'follow': U.follow = !U.follow; store.set('baldur-log-stoi', U.follow ? '' : '1'); render(); break;
@@ -2738,12 +3119,44 @@ document.addEventListener('click', e => {
     case 'changePw': act('changePassword', { old: U.pw.old, new: U.pw.nw }, 'Hasło zmienione ✓').then(() => { U.pw = null; for (const id of ['pw-old', 'pw-new', 'pw-new2']) { const x = document.getElementById(id); if (x) x.value = ''; } U.sessLoaded = false; render(); }); break;
     case 'bkReload': if (U.bkTab === 'pbs') pbsLoad(); else bkLoad(); break;
     case 'bkTab': U.bkTab = el.dataset.v; render(); break;
-    case 'bkHide': U.bkJob = null; U.bkFull = false; U.dockSel = ''; render(); break;
-    case 'bkFull': U.bkFull = !U.bkFull; render(); break;
-    case 'dockSwap': U.dockSel = el.dataset.v; U.jobPick = null; render(); break;
+    case 'bkHide': U.bkFull = false; dockDrop(el.dataset.v); break;
+    case 'tkFull': U.tkFull = !U.tkFull; keepTask(); render(); break;
+    case 'logTog': logTog(); break;
+    case 'verOpen': { const cp = U.bk.copies.copies || {}, rows = bkMach().map(m => { const w = verWait(cp[m.vmid]); return { id: +m.vmid, kind: m.type === 'qemu' ? 'VM' : 'CT', name: m.name || '', n: w.length, size: w.reduce((a, x) => a + (x.size || 0), 0), volid: w.length ? w[0].volid : '' }; }).filter(x => x.n); U.modal = { type: 'ver', rows, sel: new Set(rows.filter(x => x.kind === 'CT').map(x => x.id)) }; render(); break; }
+    case 'verSel': el.checked ? U.modal.sel.add(+el.dataset.id) : U.modal.sel.delete(+el.dataset.id); render(); break;
+    case 'verGo': { const m = U.modal, ver = m.rows.filter(x => m.sel.has(x.id)).map(x => ({ id: x.id, volid: x.volid, n: x.n })); U.modal = null; render(); rawCall('verifyAll', { ver }).then(() => verAttach()).catch(e => toast(e.message || String(e))); break; }
+    case 'chBig': U.chBig = U.chBig === el.dataset.k ? '' : el.dataset.k; render(); break;
+    case 'sysOpen': U.sysOpen = U.sysOpen || {}; U.sysOpen[el.dataset.t] = !U.sysOpen[el.dataset.t]; render(); break;
+    case 'ipCopy': (navigator.clipboard ? navigator.clipboard.writeText(el.dataset.v) : Promise.reject()).then(() => toast('Skopiowane ✓', true)).catch(() => toast('Zaznacz i skopiuj ręcznie')); break;
+    case 'hnAgain': hostNetLoad(true); break;
+    case 'svcFold': store.set('baldur-adresy', svcOpen() ? '0' : '1'); render(); break;
+    case 'smOpen': { const o = U.smOpen = U.smOpen || {}, v = el.dataset.v; o[v] = !o[v]; render(); break; }
+    case 'smAgain': smTarget(el.dataset.t, true); break;
+    case 'tagOpen': tagOpen(el.dataset.v); break;
+    case 'tagCol': U.modal.bg = el.dataset.v; render(); break;
+    case 'tagSug': U.modal.name = el.dataset.v; U.modal.bg = U.modal.bg0 = tagHex(el.dataset.v); tagDo(m => rawCall('tagPut', { kind: m.kind, id: m.id, name: m.name, start: true })); break;
+    case 'tagSave': tagDo(async m => { if (!m.old) await rawCall('tagPut', { kind: m.kind, id: m.id, name: m.name, start: true }); if (m.old || m.bg !== tagHex(m.name)) await rawCall('tagSave', { key: m.old || m.name, name: m.name, data: m.bg, act: '' }); }); break;
+    case 'tagDel': tagDo(m => rawCall('tagPut', { kind: m.kind, id: m.id, name: m.old, start: false })); break;
+    case 'dkOpen': U.modal = { type: 'dk', key: el.dataset.k, sel: new Set(imgUp(el.dataset.k).filter(x => x.up && !x.keep).map(x => x.name)), safe: true }; render(); break;
+    case 'dkSel': el.checked ? U.modal.sel.add(el.dataset.v) : U.modal.sel.delete(el.dataset.v); render(); break;
+    case 'dkSafe': U.modal.safe = el.checked; render(); break;
+    case 'dkGo': { const m = U.modal; U.modal = null; render(); rawCall('dockUp', { sel: { [m.key]: [...m.sel] }, start: m.safe }).catch(e => toast(e.message || String(e))); break; }
+    case 'putPick': putPick(); break;
+    case 'putRm': U.modal.files.splice(+el.dataset.v, 1); U.modal.dup = null; render(); break;
+    case 'putGo': putGo(el.dataset.v); break;
+    case 'winDk': U.winEd.f.docker = el.checked; render(); break;
+    case 'winDkS': { const d = U.winEd.f.dockSet, k = el.dataset.k, keep = el.dataset.v === '1'; if (el.checked === !keep) delete d[k]; else d[k] = el.checked; render(); break; }
+    case 'cardTab': store.set(TABK + el.dataset.kind, el.dataset.v); render(); break;
+    case 'progOpen': U.modal = { type: 'progs', target: el.dataset.t }; progLoad(el.dataset.t, true); render(); break;
+    case 'progSel': { const p = U.progs[U.modal.target]; el.checked ? p.sel.add(el.dataset.k) : p.sel.delete(el.dataset.k); render(); break; }
+    case 'progGo': { const t = el.dataset.t, keys = [...U.progs[t].sel]; U.modal = null; render(); call('progsInstall', { target: t, keys }).then(() => { U.dockMin = false; render(); }).catch(e => toast(e.message || String(e))); break; }
+    case 'netTog': store.set(WXK.net, netOn() ? '0' : '1'); render(); break;
+    case 'quaySize': store.set(QUAYK, quaySmall() ? '' : 'pasek'); render(); break;
+    case 'bkFull': U.bkFull = !U.bkFull; keepTask(); render(); break;
+    case 'dockSwap': U.dockSel = el.dataset.v; U.dockMin = false; render(); break;
     case 'bkRow': U.bkRow = U.bkRow || {}; U.bkRow[el.dataset.id] = !U.bkRow[el.dataset.id]; render(); break;
     case 'bkVer': U.bkRmBusy = true; render();
-      rawCall('backupVerify', { id: +el.dataset.id, key: el.dataset.v, kind: el.dataset.kind || '' }).then(r => { if (r && r.upid && ['kopie', 'maszyna'].includes(U.view)) bkLogOpen(r.upid, 'Weryfikacja', true); })
+      rawCall('backupVerify', { id: +el.dataset.id, key: el.dataset.v, kind: el.dataset.kind || '' }).then(r => { if (r && r.upid) bkLogOpen(r.upid, 'Weryfikacja', true); })
         .catch(e => toast(e.message || String(e))).finally(() => { U.bkRmBusy = false; render(); }); break;
     case 'bkSeen': rawCall('backupSeen', { key: el.dataset.k }).catch(e => toast(e.message || String(e))); break;
     case 'bkRm': U.modal = { type: 'bkrm', id: +el.dataset.id, name: el.dataset.name, volid: el.dataset.v, t: +el.dataset.t, size: +el.dataset.s }; render(); break;
@@ -2753,8 +3166,8 @@ document.addEventListener('click', e => {
         if (g && +g.id === m.id && g.data) g.data.backups = (g.data.backups || []).filter(keep);
         if (c && c.list) { c.list = c.list.filter(keep); c.count = c.list.length; } })
         .catch(e => toast(e.message || String(e))).finally(() => { U.bkRmBusy = false; render(); setTimeout(() => { if (U.view === 'kopie') bkLoad(true); else if (U.guest && +U.guest.id === m.id) guestLoad(['backups'], true); }, 1500); }); break; }
-    case 'bkStop': U.modal = { type: 'bkstop' }; render(); break;
-    case 'bkStopOk': { const l = U.bkJob; U.modal = null; if (l && l.j) { l.j.stop = true; render(); rawCall('backupStop', { upid: l.upid }).then(() => toast('Kopia przerwana', true)).catch(e => { l.j.stop = false; toast(e.message || String(e)); }); } break; }
+    case 'bkStop': { const u = tlOf(el.dataset.v); if (u && u.src === 'up') { u.abort(); break; } } U.modal = { type: 'bkstop', k: el.dataset.v, pbs: /^(pbs|va)$/.test((tlOf(el.dataset.v) || {}).src) }; render(); break;
+    case 'bkStopOk': { const l = tlOf(U.modal.k), pbs = U.modal.pbs; U.modal = null; if (l && (l.j || !l.done)) { l.stop = true; render(); rawCall(l.src === 'va' ? 'verifyAllStop' : pbs ? 'pbsStop' : 'backupStop', { upid: l.upid }).then(() => toast(pbs ? 'Zadanie przerwane' : 'Kopia przerwana', true)).catch(e => { l.stop = false; toast(e.message || String(e)); render(); }); } else render(); break; }
     case 'bkNew': bkOpen(''); break;
     case 'bkDel': U.modal = { type: 'bkdel' }; render(); break;
     case 'bkDelOk': { const e = U.bkEd; U.modal = null; if (!e) break; e.busy = true; render(); rawCall('backupDelete', { key: e.id }).then(() => { U.bkEd = null; toast('Zadanie usunięte ✓', true); bkLoad(true); }).catch(x => { e.busy = false; e.err = x.message || String(x); render(); }); break; }
@@ -2777,8 +3190,7 @@ document.addEventListener('click', e => {
     case 'pbsRun': { const b = U.pbs = U.pbs || {}, t = el.dataset.t; if (b.busy) break; b.busy = true; render();
       rawCall('pbsRun', { kind: el.dataset.kind, key: el.dataset.k }).then(r => { toast('Zadanie uruchomione ✓', true); if (r && r.upid) bkLogOpen(r.upid, t, true); })
         .catch(e => toast(e.message || String(e))).finally(() => { b.busy = false; pbsLoad(true); }); break; }
-    case 'bkLog': bkLogOpen(el.dataset.upid, el.dataset.t); break;
-    case 'bkLogClose': U.bkLog = null; render(); if (U.view === 'maszyna' && U.guest) guestLoad(['backups'], true); else if (U.view === 'kopie' && U.bkTab !== 'pbs') bkLoad(true); break;
+    case 'bkLog': if (/:vzdump:/.test(el.dataset.upid)) bkLive(el.dataset.upid, esc(el.dataset.t || '')); else bkLogOpen(el.dataset.upid, el.dataset.t); break;
     case 'bkEdit': bkOpen(el.dataset.k); break;
     case 'bkAdd': { const id = +el.dataset.id, js = U.bk.plan.jobs, j = js.find(x => +x.enabled && bkSel(x) === 'pick') || js.find(x => bkSel(x) !== 'pool') || js[0]; if (j) bkOpen(j.id, id); break; }
     case 'bkClose': U.bkEd = null; render(); break;
@@ -2832,7 +3244,7 @@ document.addEventListener('click', e => {
       break;
     }
     case 'monSort': U.monSort = el.dataset.v; render(); break;
-    case 'openGuest': U.guest = { kind: el.dataset.kind, id: el.dataset.id, name: el.dataset.name, t: el.dataset.t || '', range: (U.guest && U.guest.range) || 'hour' }; U.view = 'maszyna'; U.snapName = ''; render(); document.querySelector('.main') && (document.querySelector('.main').scrollTop = 0); break;
+    case 'openGuest': U.guest = { kind: el.dataset.kind, id: el.dataset.id, name: el.dataset.name, t: el.dataset.t || '', range: (U.guest && U.guest.range) || 'hour' }; U.view = 'maszyna'; U.snapName = ''; U.chBig = ''; render(); document.querySelector('.main') && (document.querySelector('.main').scrollTop = 0); break;
     case 'wanRange': U.wan.r = el.dataset.v; wanLoad(true); render(); break;
     case 'storOpen': U.guest.stor = U.guest.stor === el.dataset.v ? '' : el.dataset.v; render(); break;
     case 'grange': U.guest.range = el.dataset.v; U.guest.err = ''; guestLoad(['rrd']); render(); break;
@@ -2843,6 +3255,9 @@ document.addEventListener('click', e => {
       U.modal = { type: 'gact', g, act: a, snap: el.dataset.s || '', start: true }; render(); break;
     }
     case 'upUndo': U.modal = { type: 'gact', g: { kind: 'lxc', id: +el.dataset.id, name: el.dataset.name }, act: 'rollback', snap: el.dataset.s, start: true }; render(); break;
+    case 'dockCtl': { const d = el.dataset; if (d.v === 'start') dockCtl(d.t, d.n, 'start'); else { U.modal = { type: 'dockctl', t: d.t, name: d.n, act: d.v }; render(); } break; }
+    case 'dockCtlOk': { const m = U.modal; U.modal = null; dockCtl(m.t, m.name, m.act); break; }
+    case 'offStart': doGuestAct({ kind: el.dataset.kind, id: el.dataset.id, name: el.dataset.name }, 'start'); break;
     case 'gstart': U.modal.start = el.checked; break;
     case 'gdo': { const m = U.modal; U.modal = null; render(); doGuestAct(m.g, m.act, m.snap, m.start); break; }
     case 'apiHelp': U.apiHelp = !U.apiHelp; render(); break;
@@ -2866,6 +3281,9 @@ document.addEventListener('input', e => {
   const el = e.target, a = el.dataset && el.dataset.act;
   if (a === 'pkgQ') { U.pkgQ = el.value; render(); }
   if (a === 'snapName') U.snapName = el.value;
+  if (a === 'tagName' && U.modal) { U.modal.name = el.value.trim(); render(); }
+  if (a === 'tagColIn' && U.modal) { U.modal.bg = el.value.slice(1).toLowerCase(); render(); }
+  if (a === 'putf' && U.modal) { U.modal[el.dataset.k] = el.value; if (el.dataset.k === 'dir' && U.modal.dup) { U.modal.dup = null; render(); } }
   if (a === 'winf' && U.winEd) { U.winEd.f[el.dataset.k] = el.value; render(); }
   if (a === 'bkf' && edNow()) { const f = edNow().f, k = el.dataset.k; if (k === 'time' || k === 'raw') f.p[k] = el.value; else if (k === 'dom') { f.p.domTxt = el.value; f.p.doms = [...new Set((el.value.match(/\d+/g) || []).map(Number).filter(n => n >= 1 && n <= 31))].sort((x, y) => x - y); } else if (k.startsWith('keep-')) f.prune[k] = el.value.replace(/\D/g, '').slice(0, 4); else f[k] = el.value; edNow().err = ''; render(); }
   if (a === 'form') { F()[el.dataset.k] = el.value; render(); }
@@ -2876,7 +3294,7 @@ document.addEventListener('input', e => {
   if (a === 'repLog') { U.modal.log = el.checked; repLoad(); }
   if (a === 'bday') act('setBirthday', { data: el.value.trim() }, 'Zapisane ✓').catch(() => {});
   if (a === 'wxTog') { store.set(el.dataset.k, el.checked ? '1' : '0'); render(); }
-  if (a === 'ncf' && U.nc && U.nc.f) { U.nc.f[el.dataset.k] = el.value; if (el.dataset.k === 'ip') U.nc.ipState = null; if (el.dataset.k === 'bridge') { const br = U.nc.info.bridges.find(x => x.iface === el.value); if (br && br.gateway) U.nc.f.gateway = br.gateway; } render(); }
+  if (a === 'ncf' && U.nc && U.nc.f) { U.nc.f[el.dataset.k] = el.value; if (el.dataset.k === 'ip') U.nc.ipState = null; if (['bridge', 'vlan', 'bridge2', 'vlan2'].includes(el.dataset.k)) ncNet(); render(); }
   if (a === 'pw') { U.pw[el.dataset.k] = el.value; const b = document.querySelector('[data-act=changePw]'); if (b) b.disabled = !(U.pw.old && U.pw.nw.length >= 8 && U.pw.nw === U.pw.nw2); }
   if (a === 'mval' && U.modal) {
     U.modal[el.dataset.k] = el.value;
@@ -2940,7 +3358,7 @@ function chartHover(svg, clientX) {
   tip.box.innerHTML = `<div class="when">${when}</div>${rows}`; trDom(tip.box);
   const x = r.left + (c.L + (p0[0] - c.t0) / Math.max(1, c.t1 - c.t0) * (c.W - c.L - c.R)) * k;
   tip.line.style.cssText = `left:${x}px;top:${r.top}px;height:${r.height * (148 / 170)}px`;
-  tip.line.hidden = false; tip.box.hidden = false;
+  tip.line.hidden = false; tip.box.hidden = false; tip.svg = svg; tip.top = r.top;
   const bw = tip.box.offsetWidth, bh = tip.box.offsetHeight;
   let bx = x + 12; if (bx + bw > window.innerWidth - 8) bx = x - 12 - bw;
   tip.box.style.left = Math.max(8, bx) + 'px';
@@ -2952,22 +3370,42 @@ document.addEventListener('touchstart', e => { const s = e.target.closest && e.t
 document.addEventListener('touchmove', e => { const s = e.target.closest && e.target.closest('svg.chart[data-ci]'); if (s) chartHover(s, e.touches[0].clientX); }, { passive: true });
 document.addEventListener('scroll', chartHide, true);
 
+// wysokość widocznej części okna: na iPadzie 100vh liczy też miejsce pod paskiem przeglądarki, a Brave potrafi przewinąć całą stronę
+let fitW = 0;
+function fitH() {
+  if (innerWidth !== fitW) { fitW = innerWidth; if (S) render(); } // obrót tabletu
+  const v = window.visualViewport, a = document.activeElement, kb = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+  if (!v || !kb) document.documentElement.style.setProperty('--fh', Math.round(v && v.scale === 1 ? Math.min(innerHeight, v.height) : innerHeight) + 'px');
+  if (!kb && !isPhone() && (window.scrollY || document.documentElement.scrollTop)) window.scrollTo(0, 0);
+}
+fitH(); window.addEventListener('resize', fitH); window.addEventListener('orientationchange', () => setTimeout(fitH, 300)); document.addEventListener('focusout', () => setTimeout(fitH, 250));
+if (window.visualViewport) { visualViewport.addEventListener('resize', fitH); visualViewport.addEventListener('scroll', fitH); }
+
 // upuszczanie paczki z nową wersją
 let dragN = 0;
 const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
 document.addEventListener('keydown', e => { if (e.key === 'Tab') document.documentElement.dataset.kbd = '1'; }, true);
 document.addEventListener('pointerdown', () => { delete document.documentElement.dataset.kbd; }, true);
-document.addEventListener('dragenter', e => { if (!hasFiles(e) || isView()) return; e.preventDefault(); dragN++; if (!U.drop) { U.drop = true; render(); } });
-document.addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = isWeb() && S.self && S.self.can ? 'copy' : 'none'; });
-document.addEventListener('dragleave', e => { if (!hasFiles(e)) return; dragN = Math.max(0, dragN - 1); if (!dragN && U.drop) { U.drop = false; render(); } });
-document.addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); dragN = 0; U.drop = false; render(); if (isWeb() && S.self && S.self.can) uploadFile(e.dataTransfer.files[0]); });
+document.addEventListener('dragenter', e => { if (!hasFiles(e) || isView()) return; e.preventDefault(); dragN++; dropBar(e); });
+document.addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); if (isView()) { e.dataTransfer.dropEffect = 'none'; return; } const d = putTargetOf(e.target); e.dataTransfer.dropEffect = d && !d.vm && !d.off || isWeb() && S.self && S.self.can ? 'copy' : 'none'; dropBar(e); });
+document.addEventListener('dragleave', e => { if (!hasFiles(e)) return; dragN = Math.max(0, dragN - 1); if (!dragN) dropEnd(); });
+document.addEventListener('drop', e => {
+  if (!hasFiles(e)) return; e.preventDefault(); dragN = 0; dropEnd(); if (isView()) return;
+  const it = [...(e.dataTransfer.items || [])].map(x => x.webkitGetAsEntry && x.webkitGetAsEntry()), files = [...e.dataTransfer.files].filter((f, i) => !(it[i] && it[i].isDirectory));
+  if (files.length === 1 && BALPKG.test(files[0].name) && isWeb() && S.self && S.self.can) return uploadFile(files[0]);
+  if (!files.length) return toast('Folder najpierw spakuj, np. do pliku zip.');
+  const d = putTargetOf(e.target);
+  if (!d) return toast('Upuść plik na maszynę, na którą ma trafić.');
+  putOpen(d, files);
+});
+window.addEventListener('beforeunload', e => { if (putRun()) e.preventDefault(); });
 if (window.matchMedia) { matchMedia('(max-width: 720px)').addEventListener('change', () => render()); matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { applyTheme(); applyPal(); render(); }); }
 
 setInterval(() => {
   if (S && S.job && S.job.running) render();
   if (U.view === 'monitoring' || U.view === 'maszyna' || (U.view === 'pulpit' && S && S.cfg.Layout === 'nabrzeze')) monPoll(false);
   if ((U.view === 'siec' || U.spWin) && S && S.speed && S.speed.running && S.speed.running === U.spT && !U.spLoading) spLoad(); // pomiar na żywo
-  if (U.view === 'kopie' && U.bk && U.bk.plan && !U.bkEd && !U.bkLog && document.visibilityState !== 'hidden' && Date.now() - (U.bk.at || 0) > (bkRunning() ? 5000 : 120000)) bkLoad(true); // trwająca kopia: stan co 5 s
+  if (U.view === 'kopie' && U.bk && U.bk.plan && !U.bkEd && document.visibilityState !== 'hidden' && Date.now() - (U.bk.at || 0) > (bkRunning() ? 5000 : 120000)) bkLoad(true); // trwająca kopia: stan co 5 s
   guestTick();
   if (U.view === 'dysk' && U.disk && U.disk.d && U.disk.d.running && Date.now() - (U.disk.at || 0) > 2500) { U.disk.at = Date.now(); diskLoad(); }
   if (U.modal && U.modal.type === 'update' && U.modal.phase === 'apply' && !U.modal.slow && Date.now() - U.modal.at > 60000) { U.modal.slow = true; render(); }
@@ -2998,7 +3436,7 @@ async function elevate() {
   if (!m || m.type !== 'elevate' || m.busy) return;
   const pw = i ? i.value : '', ce = document.getElementById('elevcode'), code = ce ? ce.value : '';
   m.busy = true; m.err = ''; render();
-  try { await call('elevate', { password: pw, code }); U.modal = null; render(); termOpen(m.target); }
+  try { await call('elevate', { password: pw, code }); U.modal = null; render(); m.then ? m.then() : termOpen(m.target); }
   catch (e) { m.busy = false; m.err = e.message; render(); const j = document.getElementById('elevpw'); if (j) { j.value = ''; j.focus(); } }
 }
 function termName(target, title) {
@@ -3008,9 +3446,10 @@ function termName(target, title) {
 // powrót z terminala, mapy dysku i kreatora kontenera – tam, skąd się przyszło (karta maszyny, Monitoring, Pulpit)
 function setBack() { if (!['terminal', 'dysk', 'nowy'].includes(U.view)) U.back = U.view; }
 function backView() { const v = U.back || 'monitoring'; return v === 'maszyna' && !U.guest ? 'monitoring' : v; }
+const backTo = (attrs, txt) => `<button class="btn sm ico back" ${attrs} title="${esc(txt)}" aria-label="${esc(T('Wstecz') + ': ' + T(txt))}">${I('back', 's')}</button>`;
 function backBtn() {
   const v = backView(), txt = v === 'maszyna' ? U.guest.name : v === 'pulpit' ? 'Pulpit' : v === 'pakiety' ? 'Pakiety' : 'Monitoring';
-  return `<button class="btn sm" data-act="view" data-v="${v}">${I('back', 's')}${esc(txt)}</button>`;
+  return backTo(`data-act="view" data-v="${v}"`, txt);
 }
 async function termOpen(target) {
   if (U.termBusy) return;
@@ -3110,7 +3549,8 @@ function termPlace() {
   const slot = U.view === 'terminal' && document.querySelector('.termslot');
   const s = TM.s[TM.act];
   if (!slot || !s) { h.hidden = true; TM.shown = ''; return; }
-  const r = slot.getBoundingClientRect();
+  const r = slot.getBoundingClientRect(), dk = document.querySelector('.jobdock');
+  if (dk) r.height = Math.max(120, Math.min(r.height, dk.getBoundingClientRect().top - r.top - 6)); // okienko na dole nie chowa się pod terminalem
   if (h.hidden || TM.shown !== TM.act) s.focused = false;
   TM.shown = TM.act;
   h.hidden = false;
@@ -3130,11 +3570,33 @@ function konsolaTargets() {
   for (const x of (U.mon ? U.mon.items : []).filter(x => x.type === 'lxc')) byId[x.id] = { t: 'ct:' + x.id, kind: 'CT ' + x.id, name: x.name, sub: x.status === 'running' ? '' : 'zatrzymany', off: x.status !== 'running' };
   return hosts.concat(Object.values(byId).sort((a, b) => +a.t.slice(3) - +b.t.slice(3)));
 }
+// programy przydatne w terminalu: czego nie ma na tej maszynie i doinstalowanie zaznaczonych
+const PROGD = { btop: 'procesor, pamięć i procesy na żywo', ncdu: 'co zajmuje miejsce', mc: 'menedżer plików', tmux: 'sesje, które zostają po rozłączeniu', lsof: 'kto trzyma otwarty plik albo port', curl: 'pobieranie i sprawdzanie adresów', jq: 'czytanie JSON', 'mtr-tiny': 'trasa i straty pakietów', 'bind9-dnsutils': 'dig, pytania do DNS', ripgrep: 'szybkie szukanie w plikach',
+  inxi: 'jaki sprzęt siedzi w środku', smartmontools: 'stan dysków (SMART)', 'nvme-cli': 'stan dysków NVMe', 'lm-sensors': 'temperatury i wentylatory', 's-tui': 'temperatura i zegary pod obciążeniem', 'iotop-c': 'kto obciąża dysk', 'iptraf-ng': 'ruch na kartach sieciowych', nethogs: 'ruch według programu', ethtool: 'ustawienia karty sieciowej', iperf3: 'pomiar łącza między maszynami' };
+function progLoad(target, force) {
+  const all = U.progs = U.progs || {}, p = all[target];
+  if (isView() || p && (p.busy || !force)) return;
+  all[target] = Object.assign(p || {}, { busy: true, err: '' });
+  call('progs', { target }).then(r => { const x = all[target]; x.info = r; if (!x.sel || force) x.sel = new Set((r.list || []).filter(i => !i.have && !i.none && !r.pve).map(i => i.pkg)); })
+    .catch(e => { all[target].err = e.message || String(e); }).finally(() => { all[target].busy = false; render(); });
+}
+function progBtn(target) {
+  const p = (U.progs || {})[target];
+  if (!p) setTimeout(() => progLoad(target), 0);
+  return p && p.info && p.info.apt ? `<button class="btn sm" data-act="progOpen" data-t="${esc(target)}" title="Sprawdza, których programów nie ma, i doinstalowuje zaznaczone">${I('tool', 's')}Narzędzia</button>` : ''; // bez apt (np. Home Assistant) nie ma przycisku
+}
+function progModal(m) {
+  const p = (U.progs || {})[m.target] || {}, r = p.info || { list: [] }, sel = p.sel || new Set(), n = sel.size, s = TM.s[TM.act];
+  const grp = (t, l) => l.length ? `<div class="col" style="gap:0"><div class="lab" style="margin-bottom:4px">${t}</div>${l.map(x => `<label class="prow ${x.have || x.none ? 'off' : ''}" data-key="${esc(x.pkg)}"><input type="checkbox" data-act="progSel" data-k="${esc(x.pkg)}" ${sel.has(x.pkg) ? 'checked' : ''} ${x.have || x.none ? 'disabled' : ''}><b class="mono" data-nt>${esc(x.pkg)}</b><span class="mut">${PROGD[x.pkg] || ''}</span>${x.have ? `<span class="pill ok">${I('check')}jest</span>` : x.none ? '<span class="pill ghost">brak w repozytorium</span>' : '<span class="pill sec">brak</span>'}</label>`).join('')}</div>` : '';
+  return `<div class="modal-bg" data-key="progs"><section class="modal optwin" role="dialog" aria-modal="true" aria-label="Narzędzia" style="width:min(720px,100%)"><div class="row owhead"><h2><span>Narzędzia</span>${s ? ` <span class="mut" style="font-weight:400;font-size:14px" data-nt>· ${esc(s.title)}</span>` : ''}</h2><div class="grow"></div><button class="btn sm ico" data-act="close" aria-label="Zamknij" title="Zamknij">${I('x', 's')}</button></div>
+    <div class="owbody col" style="gap:16px">${p.err ? `<div class="banner badb">${esc(p.err)}</div>` : ''}${r.sudo === false ? '<div class="banner warnb"><span>Ten użytkownik nie może uruchomić apt-get bez hasła. W Ustawieniach jest „Przygotuj host”.</span></div>' : ''}${grp('Podstawowe', r.list.filter(x => !x.hw))}${grp('Sprzęt', r.list.filter(x => x.hw))}</div>
+    <div class="row owfoot">${p.busy ? `<span class="mut">${spin} sprawdzam…</span>` : ''}<div class="grow"></div><button class="btn" data-act="close">Anuluj</button><button class="btn start" data-act="progGo" data-t="${esc(m.target)}" ${n && !busy() && !p.busy && r.sudo !== false ? '' : 'disabled'}>${I('plus')}Zainstaluj (${n})</button></div></section></div>`;
+}
 function viewTerminal() {
   const s = TM.s[TM.act];
   if (!s) { U.view = 'monitoring'; return viewMonitor(); }
   const tabs = Object.values(TM.s).map(x => `<button class="${x.id === TM.act ? 'on' : ''}" data-act="termTab" data-id="${esc(x.id)}">${x.alive ? '' : '✕ '}${esc(x.title)}</button>`).join('');
-  return `<div class="top">${backBtn()}<div class="seg" style="margin:0">${tabs}</div><div class="grow"></div><button class="btn sm" data-act="termCopy" title="Kopiuj zaznaczenie, a gdy nic nie jest zaznaczone – cały terminal. Zaznaczenie myszą kopiuje się samo; prawy przycisk kopiuje zaznaczenie, a bez zaznaczenia wkleja.">${I('copy', 's')}Kopiuj</button>${palSelect('term')}
+  return `<div class="top">${backBtn()}<div class="seg" style="margin:0">${tabs}</div><div class="grow"></div>${progBtn(s.target)}<button class="btn sm" data-act="termCopy" title="Kopiuj zaznaczenie, a gdy nic nie jest zaznaczone – cały terminal. Zaznaczenie myszą kopiuje się samo; prawy przycisk kopiuje zaznaczenie, a bez zaznaczenia wkleja.">${I('copy', 's')}Kopiuj</button>${palSelect('term')}
       ${s.alive ? '' : `<button class="btn sm" data-act="termOpen" data-t="${esc(s.target)}">${I('rot', 's')}Połącz ponownie</button>`}
       <button class="btn sm" data-act="termClose" data-id="${esc(s.id)}">${I('x', 's')}Zamknij</button></div>
     <div class="termslot"></div>`;
@@ -3268,7 +3730,7 @@ function viewDisk() {
         <section class="card col"><div class="lab">Największe pliki</div>${big.map(f => row(f.path, f.bytes, big[0].bytes, dcat(f.path))).join('') || '<div class="mut">brak plików powyżej 50 MB</div>'}</section></div>
       ${im.length ? `<section class="card col"><div class="lab">Obrazy Dockera${un ? ` · nieużywane ${B0(un)}` : ''}</div>${im.slice(0, 20).map(i => row(i.name, i.bytes, im[0].bytes, 3, '', i.unused ? ' <span class="pill ghost">nieużywany</span>' : '')).join('')}</section>` : ''}`;
   }
-  return `<div class="top">${k.from ? `<button class="btn sm" data-act="diskBack">${I('back', 's')}<span data-nt>${esc(k.from.pool)}</span></button>` : backBtn()}<h1>Dysk: ${esc(k.name)}</h1><div class="grow"></div>
+  return `<div class="top">${k.from ? backTo('data-act="diskBack"', k.from.pool) : backBtn()}<h1>Dysk: ${esc(k.name)}</h1><div class="grow"></div>
       ${d && d.mine ? `<span class="pill acc">${spin}liczę…</span><button class="btn danger" data-act="diskStop" title="Przerwij liczenie – poprzedni wynik zostaje">${I('stop')}Zatrzymaj</button>` : `<button class="btn start" data-act="diskScan" ${d && d.running ? 'disabled' : ''}>${I(r ? 'rot' : 'play', 's')}${r && r.path === k.path ? 'Policz od nowa' : 'Policz'}</button>`}</div>
     <div class="row crumbs">${crumbs}${r ? `<span class="mut" style="font-size:12.5px;margin-left:10px">policzone ${new Date(r.at).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${r.path !== k.path ? ' dla ' + esc(r.path) : ''} w ${r.secs} s · tutaj ${n ? B0(n.b) : 'brak danych – policz ten katalog'}${r.partial ? ' · <b class="sec">przerwane limitem czasu – wynik niepełny</b>' : ''}</span>` : ''}</div>
     ${st}${disks}${body}`;
@@ -3292,6 +3754,24 @@ function ncOpen() {
     if (info.suggestIP) ncCheckIP();
   }).catch(e => { if (U.nc) { U.nc.loading = false; U.nc.err = e.message; render(); } });
 }
+// adres i brama podstawiają się z sieci, w której stoją już inne kontenery (VLAN, a bez niego most). Wpisanych ręcznie nie zmienia.
+const ncHint = (vlan, bridge) => (U.nc.info.nets || []).find(n => +n.vlan === vlanN(vlan) && (n.vlan || n.bridge === bridge));
+function ncNet() {
+  const nc = U.nc, f = nc.f, i = nc.info, au = nc.auto = nc.auto || { ip: f.ip, gw: f.gateway, ip2: '' };
+  const h = ncHint(f.vlan, f.bridge), br = i.bridges.find(x => x.iface === f.bridge), own = !f.vlan && br && br.gateway;
+  const ip = own && i.suggestIP ? i.suggestIP + '/' + (i.prefix || 24) : h && h.next ? h.next + '/' + h.prefix : '', gw = own ? br.gateway : h ? h.gw || '' : '';
+  if (!f.ip || f.ip === au.ip) { if (f.ip !== ip) nc.ipState = null; f.ip = au.ip = ip; }
+  if (!f.gateway || f.gateway === au.gw) f.gateway = au.gw = gw;
+  const h2 = f.two ? ncHint(f.vlan2, f.bridge2) : null, ip2 = h2 && h2.next ? h2.next + '/' + h2.prefix : '';
+  if (!f.ip2 || f.ip2 === au.ip2) f.ip2 = au.ip2 = ip2;
+}
+const ip4 = s => s.split('.').reduce((a, x) => a * 256 + +x, 0);
+const inNet = (ip, net) => { const [n, p] = net.split('/'), k = 2 ** (32 - +p); return Math.floor(ip4(ip) / k) === Math.floor(ip4(n) / k); };
+function ncNote(vlan, bridge, ip) { // skąd adres albo dlaczego go nie ma
+  const h = ncHint(vlan, bridge), a = String(ip).split('/')[0];
+  if (!h) return vlan ? (a ? '' : `<span class="sec">W VLAN ${esc(String(vlan))} nie ma jeszcze kontenera ze stałym adresem. Wpisz adres albo wybierz DHCP.</span>`) : '';
+  return /^\d+\.\d+\.\d+\.\d+$/.test(a) && !inNet(a, h.net) ? `<span class="sec">Inne kontenery w tej sieci mają adresy z ${esc(h.net)}.</span>` : '';
+}
 function ncCheckIP() {
   const nc = U.nc, ip = (nc.f.ip || '').split('/')[0];
   nc.ipState = { ip, busy: true }; render();
@@ -3305,6 +3785,7 @@ function ncPick(id) {
   if (!f.hostname || (old && f.hostname === old.id)) f.hostname = r ? r.id : '';
   Object.assign(f, r ? { cores: r.cores, memory: r.memory, swap: r.swap, disk: r.disk, port: r.port, admin: r.admin, pub: '', start: true, notify: !nc.info.hasNtfy, addSvc: true } : { cores: 2, memory: 1024, swap: 512, disk: 8 });
   if (r && r.docker) f.nesting = true;
+  if (r && r.priv) f.unpriv = false; else if (old && old.priv) f.unpriv = true;
   if (r && !/debian-1[23]-/.test(f.template)) { const t = nc.info.templates.find(x => /debian-13-/.test(x.volid)) || nc.info.templates.find(x => /debian-12-/.test(x.volid)); if (t) f.template = t.volid; }
   render();
 }
@@ -3386,8 +3867,8 @@ function viewNowy() {
       ${sel('bridge', 'Most', info.bridges.map(x => [x.iface, x.iface + (x.cidr ? ' · ' + x.cidr : '') + (x.comments ? ' · ' + x.comments.trim() : '')]))}
       ${num('vlan', 'VLAN ID', '', 1, 4094, 'brak')}
       <div class="field"><label>Adres</label><div class="seg" style="margin:0;align-self:flex-start"><button class="${f.static ? 'on' : ''}" data-act="ncStatic" data-v="1">statyczny</button><button class="${f.static ? '' : 'on'}" data-act="ncStatic" data-v="0">DHCP</button></div></div>
-      ${f.static ? `<div class="field"><label for="nc-ip">IP / maska</label><div class="row" style="gap:6px;flex-wrap:nowrap"><input id="nc-ip" class="inp mono" data-act="ncf" data-k="ip" value="${esc(f.ip)}" placeholder="192.168.50.180/24" style="width:100%"><button class="btn sm" data-act="ncIP" ${ips && ips.busy ? 'disabled' : ''}>Sprawdź</button></div><small data-keep>${ipNote}</small></div>
-      ${txt('gateway', 'Brama', 'np. 192.168.50.100', info.gateway ? 'z mostu ' + esc(f.bridge) : '')}` : ''}
+      ${f.static ? `<div class="field"><label for="nc-ip">IP / maska</label><div class="row" style="gap:6px;flex-wrap:nowrap"><input id="nc-ip" class="inp mono" data-act="ncf" data-k="ip" value="${esc(f.ip)}" placeholder="192.168.50.180/24" style="width:100%"><button class="btn sm" data-act="ncIP" ${ips && ips.busy ? 'disabled' : ''}>Sprawdź</button></div><small data-keep>${ncNote(f.vlan, f.bridge, f.ip) || ipNote}</small></div>
+      ${txt('gateway', 'Brama', 'np. 192.168.50.100', !f.vlan && info.gateway && f.gateway === info.gateway ? 'z mostu ' + esc(f.bridge) : '')}` : ''}
       ${txt('dns', 'Serwery DNS', 'jak host', 'adresy IP rozdzielone spacją')}
       ${txt('search', 'Domena wyszukiwania', 'jak host')}
     </div>
@@ -3407,7 +3888,8 @@ function viewNowy() {
       ${S.pubKey ? `<button class="btn sm" style="align-self:flex-start" data-act="ncBaldurKey">${I('key', 's')}Dopisz też klucz Baldura</button>` : ''}
     </section>
     ${rcp ? `<section class="card col"><div class="row"><div class="lab">Usługa</div><b data-nt>${esc(rcp.name)}</b><div class="grow"></div><button class="btn sm" data-act="ncSteps">${I('scroll', 's')}Pokaż polecenia</button></div>
-      ${rcp.port ? `<div class="form">${num('port', 'Port', '', 1, 65535)}${txt('pub', 'Adres publiczny', 'np. https://app.example.com', 'tylko gdy usługa stanie za reverse proxy')}${rcp.admin ? txt('admin', 'Konto administratora', '', 'hasło wylosuje Baldur i pokaże na końcu') : ''}</div>
+      ${rcp.warn ? `<div class="banner"><span>${esc(rcp.warn)}</span></div>` : ''}
+      ${rcp.port ? `<div class="form">${rcp.fixed ? `<div class="field"><label>Port</label><span class="mono" style="padding:8px 0" data-nt>${rcp.port}</span></div>` : num('port', 'Port', '', 1, 65535)}${txt('pub', 'Adres publiczny', 'np. https://app.example.com', 'tylko gdy usługa stanie za reverse proxy')}${rcp.admin ? txt('admin', 'Konto administratora', '', 'hasło wylosuje Baldur i pokaże na końcu') : ''}</div>
       <div class="row" style="gap:6px 22px">${rcp.id === 'ntfy' ? chk('notify', 'ustaw jako kanał powiadomień Baldura') : ''}${chk('addSvc', 'dodaj do adresów usług')}</div>` : ''}
     </section>` : ''}
     </div>
@@ -3539,14 +4021,48 @@ function bkLimit(jobs) {
 }
 // kopie jednej maszyny (karta maszyny i rozwinięty wiersz na ekranie Kopie)
 // kopie, które serwer kopii umie sprawdzić; sprawdzona nie ma przycisku, nieudana ma, żeby dało się powtórzyć
-const bkCanVer = x => !!S.cfg.Pbs && !isView() && /T[\d:]+Z$/.test(x.volid);
+const bkPart = x => !+x.size; // kopia bez rozmiaru: jeszcze powstaje albo została przerwana
+const bkCanVer = x => !bkPart(x) && !!S.cfg.Pbs && !isView() && /T[\d:]+Z$/.test(x.volid);
 function bkVerAll(list, id) { // „Zweryfikuj pozostałe” – wszystkie jeszcze nie sprawdzone kopie maszyny w jednym zadaniu
   const l = list.filter(x => bkCanVer(x) && !(x.verified || (x.verification || {}).state)), v = l.length ? l[0].volid : '', st = x => x.volid.split(':')[0];
   return l.length > 1 ? `<button class="btn sm" data-act="bkVer" data-kind="all" data-id="${esc(id)}" data-v="${esc(v)}" ${U.bkRmBusy ? 'disabled' : ''}>${I('shield', 's')}<span>Zweryfikuj niesprawdzone (${l.filter(x => st(x) === st(l[0])).length})</span></button>` : '';
 }
+// zbiorcza weryfikacja: po maszynie naraz, kolejkę prowadzi serwer Baldura
+const verWait = c => (c && c.list || []).filter(x => bkCanVer(x) && !x.verified);
+const verLive = () => (U.tl || []).filter(l => (l.src === 'pbs' || l.src === 'va') && !l.done && /verif/.test(l.src === 'va' ? 'verif' : l.upid));
+const verNow = volid => verLive().some(l => l.cj && l.cj.queue.some(q => q.state === 'run' && volid.endsWith('/' + q.key)));
+function verBtn(ms, cp) {
+  if (isView() || !cp || !S.cfg.Pbs) return '';
+  const n = ms.reduce((a, m) => a + verWait(cp[m.vmid]).length, 0);
+  return `<button class="btn sm" data-act="verOpen" ${n && !verLive().length ? '' : 'disabled'}>${I('shield', 's')}<span>Zweryfikuj niesprawdzone (${n})</span></button>`;
+}
+function verModal(m) {
+  const n = m.rows.filter(r => m.sel.has(r.id)), sz = n.reduce((a, r) => a + r.size, 0), cnt = n.reduce((a, r) => a + r.n, 0);
+  return `<div class="modal-bg" data-key="ver"><section class="modal optwin" role="dialog" aria-modal="true" aria-label="Weryfikacja kopii" style="width:min(560px,100%)"><div class="row owhead"><h2>Weryfikacja kopii</h2><span data-hint="here">Serwer kopii czyta każdą kopię od początku do końca i porównuje sumy kontrolne. Duża maszyna to nawet kilka godzin. Rozmiary są sprzed kompresji.</span><div class="grow"></div><button class="btn sm ico" data-act="close" aria-label="Zamknij" title="Zamknij">${I('x', 's')}</button></div>
+    <div class="owbody col" style="gap:0">${m.rows.map(r => `<label class="verrow" data-key="${r.id}"><input type="checkbox" data-act="verSel" data-id="${r.id}" ${m.sel.has(r.id) ? 'checked' : ''}><span class="kind k-${r.kind}" data-nt>${r.kind} ${r.id}</span><b data-nt>${esc(r.name)}</b><span class="mut">${r.n} ${plural(r.n, 'kopia', 'kopie', 'kopii')}</span><span class="mono mut" data-nt>${szFmt(r.size)}</span></label>`).join('')}</div>
+    <div class="row owfoot"><span class="mut" style="font-size:13px"><span>razem:</span> <span>${cnt} ${plural(cnt, 'kopia', 'kopie', 'kopii')}</span> · <span data-nt>${szFmt(sz)}</span></span><div class="grow"></div><button class="btn" data-act="close">Anuluj</button><button class="btn start" data-act="verGo" ${n.length ? '' : 'disabled'}>${I('play')}Zweryfikuj</button></div></section></div>`;
+}
+// okienko zbiorczej weryfikacji: logi kolejnych zadań złożone w jeden, a maszyny czekające jako pastylki
+function verAttach(quiet) {
+  if (isView() || !S.cfg.Pbs || (U.tl || []).some(l => l.src === 'va' && !l.done)) return;
+  call('verifyAllGet').then(v => {
+    if (!v || quiet && !v.running) return;
+    const l = tlAdd({ upid: 'weryfikacja-' + v.started, src: 'va', title: 'Weryfikacja', lines: [], started: v.started * 1000, logs: {}, va: v }, quiet);
+    const poll = () => { if (!U.tl.includes(l)) return; call('verifyAllGet').then(async w => {
+      if (!w || w.started !== v.started) { l.done = Date.now(); l.ok = false; l.exit = 'przerwane'; return; }
+      l.va = w; l.stop = !!w.stop;
+      for (const it of w.items) if (it.upid && !(l.logs[it.upid] || {}).end) { const r = await call('pbsTask', { upid: it.upid }).catch(() => null); if (r) l.logs[it.upid] = { t: logLines(r.log), end: it.state !== 'run' }; }
+      l.lines = w.items.flatMap((it, i) => { const t = (l.logs[it.upid] || { t: [] }).t; return (it.err ? t.concat('TASK ERROR: ' + it.err) : t).filter(x => i === w.items.length - 1 || !/: TASK OK$/.test(x)); });
+      l.fail = 0;
+      if (!w.running) { const bad = w.items.filter(x => x.state === 'err').length; l.done = (w.finished || Date.now() / 1000) * 1000; l.ok = !bad && !w.stop; l.exit = w.stop ? 'przerwane' : bad ? 'są błędy' : 'OK'; if (U.view === 'kopie') { bkLoad(true); if (U.pbs) pbsLoad(true); } }
+    }).catch(() => { if (++l.fail > 20) { l.done = Date.now(); l.ok = false; l.exit = 'brak połączenia'; } }).finally(() => { if (U.tl.includes(l)) { render(); if (!l.done) setTimeout(poll, 2500); } }); };
+    render(); poll();
+  }).catch(() => {});
+}
 function bkCopyRows(list, id, name) {
-  const at = `data-id="${esc(id)}" data-name="${esc(name || '')}"`, dis = U.bkRmBusy ? 'disabled' : '';
-  return `<div class="lgrid bkcopies">${list.map(x => `<div class="lrow" data-key="b${esc(x.volid)}"><span>${new Date(x.ctime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}</span><span class="mono mut" style="text-align:right">${szFmt(x.size || 0)}</span><span class="row" style="gap:6px;flex-wrap:nowrap">${x.verified === 'ok' ? `<span class="pill ok" title="zweryfikowany" aria-label="zweryfikowany">${I('check')}</span>` : x.verified ? `<span class="pill bad" title="błąd weryfikacji" aria-label="błąd weryfikacji">${I('x')}</span>` : ''}${x.protected ? `<span class="pill acc" title="chroniony" aria-label="chroniony">${I('lock')}</span>` : ''}</span><span class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(x.notes || '')}">${esc(x.notes || '')}</span><span class="row" style="gap:6px;flex-wrap:nowrap;justify-content:flex-end">${bkCanVer(x) && x.verified !== 'ok' ? `<button class="btn sm ico" data-act="bkVer" ${at} data-v="${esc(x.volid)}" title="Zweryfikuj" aria-label="Zweryfikuj" ${dis}>${I('shield', 's')}</button>` : ''}${x.protected ? `<span class="btn sm ico" style="visibility:hidden" aria-hidden="true">${I('trash', 's')}</span>` : `<button class="btn sm ico danger" title="Usuń" aria-label="Usuń" data-act="bkRm" ${at} data-v="${esc(x.volid)}" data-t="${x.ctime}" data-s="${x.size || 0}" ${dis}>${I('trash', 's')}</button>`}</span></div>`).join('')}</div>`;
+  const at = `data-id="${esc(id)}" data-name="${esc(name || '')}"`, dis = U.bkRmBusy ? 'disabled' : '', busyBk = ['lxc', 'qemu'].some(k => (pendingFor({ kind: k, id }) || {}).label === ACT_LABEL.backup);
+  const now = x => bkPart(x) && busyBk;
+  return `<div class="lgrid bkcopies">${list.map(x => `<div class="lrow" data-key="b${esc(x.volid)}"><span>${new Date(x.ctime * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}</span><span class="mono mut" style="text-align:right">${bkPart(x) ? '–' : szFmt(x.size)}</span><span class="row" style="gap:6px;flex-wrap:nowrap">${now(x) ? `<span class="pill acc">${spin}trwa</span>` : bkPart(x) ? '<span class="pill bad">niedokończona</span>' : ''}${x.verified === 'ok' ? `<span class="pill ok" title="zweryfikowany" aria-label="zweryfikowany">${I('check')}</span>` : x.verified ? `<span class="pill bad" title="błąd weryfikacji" aria-label="błąd weryfikacji">${I('x')}</span>` : ''}${x.protected ? `<span class="pill acc" title="chroniony" aria-label="chroniony">${I('lock')}</span>` : ''}</span><span class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(x.notes || '')}">${esc(x.notes || '')}</span><span class="row" style="gap:6px;flex-wrap:nowrap;justify-content:flex-end">${verNow(x.volid) ? `<span class="btn sm ico verspin" title="sprawdza się">${spin}</span>` : bkCanVer(x) && x.verified !== 'ok' ? `<button class="btn sm ico" data-act="bkVer" ${at} data-v="${esc(x.volid)}" title="Zweryfikuj" aria-label="Zweryfikuj" ${dis}>${I('shield', 's')}</button>` : ''}${x.protected || now(x) ? `<span class="btn sm ico" style="visibility:hidden" aria-hidden="true">${I('trash', 's')}</span>` : `<button class="btn sm ico danger" title="Usuń" aria-label="Usuń" data-act="bkRm" ${at} data-v="${esc(x.volid)}" data-t="${x.ctime}" data-s="${x.size || 0}" ${dis}>${I('trash', 's')}</button>`}</span></div>`).join('')}</div>`;
 }
 const bkMach = () => ((U.bk && U.bk.plan && U.bk.plan.res) || []).filter(x => !+x.template && +x.vmid).sort((a, b) => a.vmid - b.vmid);
 function bkLoad(quiet) {
@@ -3554,7 +4070,7 @@ function bkLoad(quiet) {
   if (b.loading) return;
   b.loading = true; b.at = Date.now();
   if (!quiet) render();
-  call('backupInfo', { act: 'plan' }).then(p => { b.plan = p; b.err = ''; const run = (p.tasks || []).find(t => !t.endtime), l = U.bkJob; if (run && !(l && (l.upid === (run.upid || '') || !l.j || l.j.running))) bkLive(run.upid || '', '', true); }).catch(e => { b.err = e.message || String(e); }).finally(() => { b.loading = false; render(); });
+  call('backupInfo', { act: 'plan' }).then(p => { b.plan = p; b.err = ''; const run = (p.tasks || []).find(t => !t.endtime); if (run && !(U.tl || []).some(l => l.src === 'bk' && (l.upid === (run.upid || '') || !l.j || l.j.running))) bkLive(run.upid || '', '', true); }).catch(e => { b.err = e.message || String(e); }).finally(() => { b.loading = false; render(); });
   if (!b.cLoading) { b.cLoading = true; call('backupInfo', { act: 'copies' }).then(c => { b.copies = c; }).catch(() => { b.copies = b.copies || { copies: {}, failed: ['?'] }; }).finally(() => { b.cLoading = false; render(); }); }
 }
 // sprawy, z których bierze się licznik przy „Kopie”
@@ -3565,7 +4081,7 @@ function viewKopie() {
   const tabs = hasPbs && hasAPI() ? `<div class="seg bktabs"><button class="${U.bkTab === 'pbs' ? '' : 'on'}" data-act="bkTab" data-v="m">Maszyny</button><button class="${U.bkTab === 'pbs' ? 'on' : ''}" data-act="bkTab" data-v="pbs">Serwer kopii${w.pbs ? ` <span class="badge sec" data-nt>${w.pbs}</span>` : ''}</button></div>` : '';
   if (hasPbs && (U.bkTab === 'pbs' || !hasAPI())) return viewPbs(tabs);
   if (!hasAPI()) return `<div class="top"><h1>Kopie zapasowe</h1></div><div class="card empty">${isView() ? 'Ten ekran potrzebuje API Proxmoxa.' : 'Ten ekran potrzebuje API Proxmoxa – wpisz adres i token w Ustawieniach.'}</div>`;
-  if (!b.plan && !b.loading && !b.err) setTimeout(bkLoad, 0);
+  if (!b.plan && !b.loading && !b.err) { setTimeout(bkLoad, 0); setTimeout(() => verAttach(true), 0); }
   const top = more => `<div class="top"><h1>Kopie zapasowe</h1>${tabs}${more || ''}<div class="grow"></div><button class="btn" data-act="bkReload" ${b.loading ? 'disabled' : ''}>${b.loading ? spin : I('rot')}Odśwież</button></div>`;
   if (!b.plan) return top() + (b.err ? `<div class="banner badb">${esc(b.err)}</div>` : `<div class="card empty">${spin} czytam zadania kopii z Proxmoxa…</div>`);
   const p = b.plan, jobs = p.jobs || [], ms = bkMach(), cp = b.copies ? b.copies.copies || {} : null, now = Date.now() / 1000;
@@ -3578,7 +4094,7 @@ function viewKopie() {
   const sto = (p.storage || []).find(s => s.storage === (S.cfg.BackupSto || 'pbs')) || (p.storage || [])[0];
   const none = cp ? ms.filter(m => state(m) === 'none' || nb.has(+m.vmid)).length : 0;
   const wait = `<span class="mut">${spin}</span>`;
-  const running = !!(U.bkJob && U.bkJob.j && U.bkJob.j.running) || (p.tasks || []).some(t => !t.endtime); // jedna kopia naraz: przyciski czekają
+  const running = (U.tl || []).some(l => l.src === 'bk' && l.j && l.j.running) || (p.tasks || []).some(t => !t.endtime); // jedna kopia naraz: przyciski czekają
   const jobName = j => `${schedHTML(j.schedule)}${j.comment ? ` <span class="mut" style="font-weight:400" data-nt>· ${esc(j.comment)}</span>` : ''}`;
   const names = ids => ids.map(id => { const m = ms.find(x => +x.vmid === id); return m ? esc(m.name) : id; }).join(', ');
   const what = j => { const s = bkSel(j), ids = bkIds(s === 'pick' ? j.vmid : j.exclude); return s === 'pool' ? `<span>pula</span> <span data-nt>${esc(j.pool)}</span>` : s === 'all' ? '<span>wszystkie maszyny</span>' : s === 'except' ? `<span>wszystkie maszyny</span> <span class="mut">· <span>poza</span> <span data-nt>${names(ids)}</span></span>` : `<span data-nt>${names(ids)}</span>`; };
@@ -3605,32 +4121,157 @@ function viewKopie() {
       <div class="card tile"><div class="ti">${I('save')}</div><div><div class="lab">Ostatnia kopia</div><div class="v sm">${!cp ? wait : last ? whenHTML(last) : '–'}</div></div></div>
       <div class="card tile"><div class="ti">${I('play')}</div><div><div class="lab">Następna</div><div class="v sm">${nx ? whenHTML(nx) : '–'}</div></div></div>
       <div class="card tile ${none ? 'warn' : ''}"><div class="ti">${I('shield')}</div><div><div class="lab ${none ? 'sec' : ''}">Bez kopii</div><div class="v ${none ? 'sec' : cp ? 'ok' : ''}">${cp ? none : wait}</div></div></div>
-      <div class="card tile"><div class="ti">${I('archive')}</div><div><div class="lab"><span>Miejsce na</span> <span data-nt>${esc(sto ? sto.storage : '?')}</span></div><div class="v" data-nt>${sto && +sto.total ? `${Math.round(sto.used / sto.total * 100)}% <small>${tb(sto.used)} / ${tb(sto.total)}</small>` : '–'}</div></div></div>
+      <div class="card tile"><div class="ti">${I('archive')}</div><div><div class="lab"><span>Miejsce na</span> <span data-nt>${esc(sto ? sto.storage : '?')}</span></div><div class="v" data-nt>${sto && +sto.total ? `${Math.round(sto.used / sto.total * 100)}% <small>${((a, b) => a.split(' ')[1] === b.split(' ')[1] ? a.split(' ')[0] + ' / ' + b : a + ' / ' + b)(tb(sto.used), tb(sto.total))}</small>` : '–'}</div></div></div>
     </section>
     <section class="card col"><div class="row"><div class="lab">Harmonogram</div>${isView() ? '' : '<span data-hint="here">Te same zadania co w Proxmoxie: Centrum danych → Kopia zapasowa.</span>'}<div class="grow"></div><button class="btn sm" data-act="bkNew" ${b.busy ? 'disabled' : ''}>${I('plus', 's')}Nowe zadanie…</button></div>
       ${jobs.length ? `<div class="lgrid bkjobs">${jobs.map(jobRow).join('')}</div>` : '<div class="mut" style="font-size:13px">W Proxmoxie nie ma jeszcze żadnego zadania kopii.</div>'}</section>
-    <div class="grid2 bkgrid"><section class="card col"><div class="lab">Maszyny</div>
+    <div class="grid2 bkgrid"><section class="card col"><div class="row"><div class="lab">Maszyny</div><div class="grow"></div>${verBtn(ms, cp)}</div>
       <table class="tbl phc"><thead><tr><th style="width:80px"></th><th>Maszyna</th><th>Ostatnia kopia</th><th>Rozmiar</th><th>Kopii</th><th>Zadanie</th><th></th></tr></thead><tbody>${ms.map(mrow).join('')}</tbody></table></section>
       <section class="card col"><div class="lab">Ostatnie przebiegi</div>
         ${(p.tasks || []).length ? `<table class="tbl phc"><thead><tr><th style="width:80px">Wynik</th><th>Co</th><th>Kiedy</th><th>Trwało</th><th></th></tr></thead><tbody>${p.tasks.slice(0, 12).map(trow).join('')}</tbody></table>` : '<div class="mut" style="font-size:13px">brak przebiegów</div>'}</section></div>`;
 }
 // kopia na żywo w okienku na dole (to samo co przy aktualizacji); found = wykryta na liście zadań, a nie uruchomiona stąd
 function bkLive(upid, titleHTML, found) {
-  const l = U.bkJob = { upid, titleHTML: titleHTML || '', j: null, fail: 0 };
-  if (!found) { U.dockSel = 'bk'; U.dockMin = false; }
-  const poll = () => { if (U.bkJob !== l) return; call('backupLive', { upid }).then(j => {
-    if (!j) { if (l.j) l.j.running = false; else U.bkJob = null; return; }
-    j.stop = !!(l.j && l.j.stop) && j.running; l.j = j; l.fail = 0;
-  }).catch(() => { l.fail++; }).finally(() => { if (U.bkJob !== l) return; render(); if (!l.j || l.j.running) { if (l.fail < 15) setTimeout(poll, 2000); } else { if (U.view === 'kopie') bkLoad(true); if (!l.j.ok && S.cfg.Pbs && !isView()) pbsLoad(true); } }); };
+  const l = tlAdd({ upid, src: 'bk', titleHTML: titleHTML || '' }, found);
+  render();
+  const poll = () => { if (!U.tl.includes(l)) return; call('backupLive', { upid }).then(j => {
+    if (!j) { if (l.j) l.j.running = false; else dockDrop(l.k, true); return; }
+    l.j = j; l.fail = 0; if (!j.running) l.stop = false;
+  }).catch(() => { l.fail++; }).finally(() => { if (!U.tl.includes(l)) return; render(); if (!l.j || l.j.running) { l.seen = !!l.j; if (l.fail < 15) setTimeout(poll, 2000); } else if (l.seen) { if (U.view === 'kopie') bkLoad(true); (U.gone = U.gone || {})[upid] = 1; U.monAt = 0; monPoll(true); if (U.view === 'maszyna' && U.guest) guestLoad(['info', 'backups'], true); if (!l.j.ok && S.cfg.Pbs && !isView()) pbsLoad(true); } }); };
   poll();
+  return l;
 }
-function bkJobVisible() {
-  const l = U.bkJob;
-  if (!l || !l.j) return null;
+// log zadania Proxmoxa albo serwera kopii (UPID) w tym samym okienku – na żywo, dopóki trwa
+function bkLogOpen(upid, title, pbs) {
+  const l = tlAdd({ upid, src: pbs ? 'pbs' : 'pve', title, lines: [], started: upidTime(upid, pbs) * 1000 });
+  const poll = () => { if (!U.tl.includes(l)) return; call(pbs ? 'pbsTask' : 'task', { upid }).then(r => {
+    const s = r.status || {};
+    l.lines = logLines(r.log); l.fail = 0;
+    if (s.starttime) l.started = s.starttime * 1000;
+    if (s.status === 'stopped') {
+      l.exit = s.exitstatus || ''; l.ok = /^(OK|WARNINGS)/.test(l.exit); l.done = (s.endtime || logEnd(l.lines, l.started / 1000) || Date.now() / 1000) * 1000; l.stop = false;
+      if (l.seen) { if (pbs && (U.pbs || U.view === 'kopie')) pbsLoad(true); if (U.view === 'maszyna' && U.guest) guestLoad(['backups'], true); else if (U.view === 'kopie') bkLoad(true); }
+    } else l.seen = true;
+  }).catch(e => { if (++l.fail >= 5 || !l.seen) { l.done = Date.now(); l.ok = false; l.exit = e.message || String(e); } }).finally(() => { if (U.tl.includes(l)) { render(); if (!l.done) setTimeout(poll, 2000); } }); };
+  render(); poll();
+}
+const logLines = l => (l || []).map(x => x.t).filter(x => x != null && x !== 'no content');
+// czas startu jest szesnastkowo w numerze zadania: w Proxmoxie w piątym polu, w serwerze kopii w szóstym
+function upidTime(u, pbs) { const t = parseInt(String(u).split(':')[pbs ? 5 : 4], 16), now = Date.now() / 1000; return t > 1e9 && t < now + 86400 ? t : now; }
+const PLT = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:\d\d)): ?/;
+function logEnd(lines, from) { for (let i = lines.length - 1; i >= 0; i--) { const m = PLT.exec(lines[i]); if (m) return Math.max(from, Date.parse(m[1]) / 1000); } return 0; }
+// ---- wspólne okienko: zadanie Baldura, kopie na żywo i zadania Proxmoxa
+const tlOf = k => (U.tl || []).find(l => l.k === k);
+function tlAdd(l, quiet) {
+  l.k = l.upid || 'bk'; l.fail = 0; l.j = null;
+  U.tl = (U.tl || []).filter(x => x.k !== l.k && (x.src === 'bk' ? !x.j || x.j.running : !x.done)); // obejrzany log ustępuje następnemu
+  U.tl.push(l);
+  if (quiet) dockQuiet(); else { U.dockSel = l.k; U.dockMin = false; }
+  return l;
+}
+// zadanie znalezione, a nie uruchomione tutaj: na telefonie okienko zostaje zwinięte, chyba że przed odświeżeniem było rozwinięte
+function dockQuiet() { let o = ''; try { o = sessionStorage.getItem('baldur-dock'); } catch (_) {} if (isPhone() && !U.dockHad) U.dockMin = o !== '1'; }
+function dockDrop(k, gone) { // zamknięte okienko można przywrócić przyciskiem „Log”
+  const t = tlOf(k) || (U.ptasks || {})[k];
+  if (t && !gone && (t.done || t.j && !t.j.running)) U.lastTask = t;
+  U.tl = (U.tl || []).filter(x => x.k !== k);
+  if (U.ptasks) delete U.ptasks[k];
+  if (U.dockSel === k) U.dockSel = '';
+  render();
+}
+function keepTask() { const t = (U.ptasks || {})[U.dockSel]; if (t) t.keep = true; }
+function dockList(dj) {
+  const out = dj ? [{ k: 'job', j: dj }] : [];
+  for (const l of U.tl || []) { const j = l.src === 'bk' ? bkJobOf(l) : l.src === 'up' ? putJobOf(l) : taskJob(l); if (j) out.push({ k: l.k, j }); }
+  for (const t of Object.values(U.ptasks || {})) out.push({ k: t.upid, j: taskJob(t) });
+  return out;
+}
+const lastJob = () => S.job && S.job.kind !== 'key' && S.job.kind !== 'prepare' ? S.job : null;
+const dockOn = () => { const j = jobVisible(); return !!(j && (j.running || U.openJob || j.kind !== 'check') || (U.tl || []).length || Object.keys(U.ptasks || {}).length); };
+// „Log”: chowa okienko, a schowane przywraca z ostatnim zadaniem
+function logTog() {
+  if (dockOn()) {
+    const j = jobVisible(), run = j && j.running || (U.tl || []).some(l => l.src === 'bk' ? l.j && l.j.running : !l.done) || Object.values(U.ptasks || {}).some(t => !t.done);
+    if (run) U.dockMin = !U.dockMin; // trwające tylko się zwija
+    else { const t = (U.tl || []).find(l => l.k === U.dockSel) || (U.ptasks || {})[U.dockSel]; U.lastTask = t || null; U.tl = []; U.ptasks = {}; U.openJob = false; if (S.job) U.hideJob = S.job.id; }
+    return render();
+  }
+  const t = U.lastTask, j = lastJob(), end = t ? (t.done || (t.j && t.j.finished || 0) * 1000) : 0;
+  U.dockMin = false;
+  if (t && !(j && j.finished * 1000 > end)) { t.keep = true; if (t.src) U.tl = [t]; else (U.ptasks = U.ptasks || {})[t.upid] = t; U.dockSel = t.k || t.upid; }
+  else if (j) { U.openJob = true; U.hideJob = 0; U.dockSel = 'job'; }
+  render();
+}
+const logBtn = cls => U.lastTask || lastJob() || dockOn() ? `<button class="btn ${cls || ''} ${dockOn() && !U.dockMin ? 'on' : ''}" data-act="logTog" title="Przebieg ostatniego zadania" aria-label="Log" aria-pressed="${dockOn() && !U.dockMin}">${I('file')}${cls ? '' : 'Log'}</button>` : '';
+function bkJobOf(l) {
+  if (!l.j) return null;
   const j = l.j, ms = bkMach();
-  j.title = 'Kopia zapasowa'; j.titleHTML = `<span>Kopia</span>${l.titleHTML ? ': ' + l.titleHTML : ''}`;
-  for (const q of j.queue) { const m = ms.find(x => String(x.vmid) === q.id); q.name = m && m.name ? m.name : q.id; if (!q.kind) q.kind = m && m.type === 'qemu' ? 'VM' : 'CT'; }
+  j.title = 'Kopia zapasowa'; j.titleHTML = `<span>Kopia</span>${l.titleHTML ? ': ' + l.titleHTML : ''}`; j.stop = !!l.stop && j.running;
+  const rq = j.running && j.queue.find(q => q.state === 'run'), pm = rq && /(\d{1,3})% \(/.exec((rq.log || []).slice(-4).reverse().find(x => /\d% \(/.test(x)) || '');
+  if (pm) { j.now = Math.min(100, +pm[1]); j.pct = (j.queue.filter(q => q.state !== 'wait' && q.state !== 'run').length + j.now / 100) / j.queue.length; }
+  for (const q of j.queue) { const m = ms.find(x => String(x.vmid) === q.id); const mi = !m && U.mon && U.mon.items.find(x => x.type !== 'node' && String(x.id) === q.id); q.name = m && m.name || mi && mi.name || (l.gid === q.id && U.guest && String(U.guest.id) === q.id ? U.guest.name : q.id); if (!q.kind) q.kind = m && m.type === 'qemu' ? 'VM' : 'CT'; }
   return j;
+}
+// log zadania w tym samym kształcie co zadanie Baldura: pastylki = kopie (albo maszyny), lines = skrót po polsku, full = oryginał
+function taskJob(l) {
+  const f = l.lines, sig = f.length + '|' + (l.va ? l.va.items.map(x => x.state).join() : '') + '|' + (l.done || 0) + '|' + LANG + '|' + (f[f.length - 1] || '');
+  if (!l.cj || l.sig !== sig) { l.sig = sig; l.cj = taskParse(l); }
+  const j = l.cj;
+  j.running = !l.done; j.started = Math.floor(l.started / 1000); j.finished = Math.floor((l.done || l.started) / 1000);
+  j.ok = !!l.ok; j.result = l.ok ? (/^WARN/.test(l.exit || '') ? 'gotowe, z ostrzeżeniami' : 'gotowe') : l.exit || 'błąd'; j.stop = !!l.stop;
+  j.closable = !!l.src; j.canStop = l.src === 'va' || l.src === 'pbs' && /^(verif|sync|prune|garbage)/.test(String(l.upid).split(':')[6] || '');
+  j.title = l.src ? (l.title || 'Log zadania') : l.name + ' · ' + l.label;
+  j.titleHTML = l.src ? `<span>${esc(l.title || 'Log zadania')}</span>` : `<span data-nt>${esc(l.name)}</span> · <span>${esc(l.label)}</span>`;
+  return j;
+}
+const BKID = /(ct|vm|host)\/([^\s\/"]+)(?:\/(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ))?/;
+const bkDay = t => new Date(t).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+function bkWho(m) {
+  const kind = m[1] === 'ct' ? 'CT' : m[1] === 'vm' ? 'VM' : 'HOST';
+  const x = m[1] === 'host' ? null : (U.mon ? U.mon.items : []).find(i => String(i.id) === m[2]) || bkMach().find(i => String(i.vmid) === m[2]) || machines().find(i => i.kind === 'CT' && String(i.id) === m[2]);
+  return { kind, id: m[2], name: x && x.name || (m[1] === 'host' ? m[2] : ''), at: m[3] || '' };
+}
+const whoTxt = w => (w.kind === 'HOST' ? w.name : w.kind + ' ' + w.id + (w.name ? ' ' + w.name : ''));
+const mib = v => v >= 1024 ? (v / 1024).toFixed(1) + ' GB' : Math.round(v) + ' MB';
+function taskParse(l) {
+  const queue = [], lines = [], full = []; let cur = null, timed = false;
+  const say = (t, s) => lines.push((t ? t + '  ' : '') + s), end = st => { if (cur && cur.state === 'run') { cur.state = st || 'ok'; cur = null; } };
+  const open = (w, key, st) => { end(); cur = { key, kind: w.kind, id: w.id, name: w.name || (w.kind === 'CT' ? ' ' : w.id), state: st || 'run', note: w.at ? bkDay(w.at) : '', steps: [], log: [] }; queue.push(cur); return cur; };
+  for (const raw of l.lines) {
+    const m = PLT.exec(raw), t = m ? new Date(m[1]).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '', x = m ? raw.slice(m[0].length) : raw, ln = (t ? t + '  ' : '') + x;
+    if (t) timed = true;
+    full.push(ln);
+    if (l.src !== 'pbs' && l.src !== 'va') continue;
+    let r, b;
+    if (/^\s*SKIPPED: verify /.test(x) && (b = BKID.exec(x))) { const w = bkWho(b); open(w, b[0], 'skip').log.push(ln); cur = null; say(t, `• pominięta: ${whoTxt(w)}, kopia z ${bkDay(w.at)} – sprawdzona niedawno`); continue; }
+    if (/^\s*verify group /.test(x) && (b = BKID.exec(x))) { end(); r = /\((\d+) snapshots?\)/.exec(x); const w = bkWho(b); if (r) say(t, `▸ ${whoTxt(w)}: kopii do sprawdzenia ${r[1]}`); continue; }
+    if (/^\s*verify \S/.test(x) && (b = BKID.exec(x)) && b[3]) { const w = bkWho(b); open(w, b[0]).log.push(ln); say(t, `── ${whoTxt(w)}, kopia z ${bkDay(w.at)}`); continue; }
+    if (/^\s*sync group /.test(x) && (b = BKID.exec(x))) { const w = bkWho(b); open(w, b[0]).log.push(ln); say(t, `── ${whoTxt(w)}`); continue; }
+    if (cur && !/^(TASK|percentage|Failed to verify)/.test(x)) cur.log.push(ln);
+    if ((r = /^\s*verified ([\d.]+)\/([\d.]+) MiB in ([\d.]+) seconds, speed ([\d.]+)\/[\d.]+ MiB\/s \((\d+) errors\)/.exec(x))) {
+      if (+r[5] && cur) cur.state = 'bad';
+      say(t, +r[5] ? `✗ odczytane ${mib(+r[1])}, uszkodzone części: ${r[5]}` : `odczytane ${mib(+r[1])} w ${dur(Math.round(+r[3]))}, ${Math.round(+r[4])} MB/s, bez błędów`);
+    } else if ((r = /^\s*check (\S+)/.exec(x))) say(t, `sprawdzam ${r[1].replace(/\.(d|f)idx$|\.blob$/, '')}`);
+    else if ((r = /^percentage done: ([\d.]+)%(?: \((\d+)\/(\d+))?/.exec(x))) { if (cur && cur.state === 'bad') cur.state = 'err'; end(); if (!r[2] || !/in group/.test(x)) say(t, r[2] ? `postęp ${Math.round(+r[1])}% (${r[2]} z ${r[3]})` : `postęp ${Math.round(+r[1])}%`); }
+    else if ((r = /^\s*sync snapshot .*?(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)/.exec(x))) say(t, `kopia z ${bkDay(r[1])}`);
+    else if ((r = /^\s*sync archive (\S+)/.exec(x))) say(t, `przesyłam ${r[1].replace(/\.(d|f)idx$|\.blob$/, '')}`);
+    else if ((r = /^(would )?(keep|remove) /.exec(x) || /\s(keep|remove)$/.exec(x)) && (b = BKID.exec(x)) && b[3]) { const w = bkWho(b), rm = /remove/.test(r[0]); say(t, rm ? `usunięta: ${whoTxt(w)}, kopia z ${bkDay(w.at)}` : `zostaje: ${whoTxt(w)}, kopia z ${bkDay(w.at)}`); }
+    else if (/^Start GC phase1/.test(x)) say(t, '── krok 1: zaznaczam części używane przez kopie');
+    else if (/^Start GC phase2/.test(x)) say(t, '── krok 2: usuwam części, których nikt nie używa');
+    else if ((r = /^marked (\d+)% \((\d+) of (\d+)/.exec(x))) say(t, `zaznaczone ${r[1]}% (${r[2]} z ${r[3]})`);
+    else if ((r = /^processed (\d+)% /.exec(x))) say(t, `przejrzane ${r[1]}%`);
+    else if ((r = /^Removed garbage: (.+)/.exec(x))) say(t, `▸ zwolnione: ${r[1]}`);
+    else if ((r = /^Pending removals: (.+?)(?: \(in.*)?$/.exec(x))) say(t, `czeka na usunięcie: ${r[1]}`);
+    else if ((r = /^On-Disk usage: (.+?)(?: \(.*)?$/.exec(x))) say(t, `zajęte na dysku: ${r[1]}`);
+    else if ((r = /^Deduplication factor: (.+)/.exec(x))) say(t, `deduplikacja: ${r[1]}×`);
+    else if (/^TASK OK/.test(x)) { if (cur && cur.state === 'bad') cur.state = 'err'; end(); say(t, '✓ koniec, bez błędów'); }
+    else if ((r = /^TASK (?:ERROR: (.+)|WARNINGS: (\d+))/.exec(x))) { if (cur && cur.state !== 'ok') cur.state = 'err'; cur = null; say(t, r[1] ? `✗ ${/^verification failed/.test(r[1]) ? 'sprawdzanie wykryło uszkodzone kopie' : /abort/.test(r[1]) ? 'przerwane' : r[1]}` : `! koniec, ostrzeżeń: ${r[2]}`); }
+    else if (/c-bad|c-warn/.test(lineClass(x))) say(t, x.trim());
+  }
+  if (l.done) for (const q of queue) if (q.state === 'run' || q.state === 'bad') q.state = l.ok ? 'ok' : 'err';
+  for (const q of queue) if (q.state === 'bad') q.state = 'err';
+  if (l.va) for (const it of l.va.items) if (it.state === 'wait' || it.state === 'skip') { const m = /backup\/(ct|vm)\/(\d+)/.exec(it.volid), w = m ? bkWho(m) : { kind: 'CT', id: String(it.id), name: '' }; queue.push({ key: 'w' + it.id, kind: w.kind, id: w.id, name: w.name || ' ', state: it.state, note: it.n > 1 ? '×' + it.n : '', steps: [], log: [] }); }
+  return { id: l.upid, kind: 'task', queue, lines, full, timed };
 }
 // serwer kopii (PBS) – sam odczyt
 function pbsLoad(quiet) {
@@ -3697,24 +4338,6 @@ function viewPbs(tabs) {
       <table class="tbl"><thead><tr><th>Magazyn</th><th style="width:26%">Zajęte</th><th></th><th>Wystarczy na</th></tr></thead><tbody>${(p.stores || []).map(srow).join('')}</tbody></table></section>
       <section class="card col"><div class="lab">Ostatnie zadania</div>
         ${(p.tasks || []).length ? `<table class="tbl phc"><thead><tr><th style="width:80px">Wynik</th><th>Co</th><th>Kiedy</th><th>Trwało</th><th></th></tr></thead><tbody>${p.tasks.slice(0, 14).map(trow).join('')}</tbody></table>` : '<div class="mut" style="font-size:13px">brak zadań</div>'}</section></div>`;
-}
-// log przebiegu kopii – na żywo, dopóki trwa
-function bkLogOpen(upid, title, pbs) {
-  const l = U.bkLog = { upid, title, pbs: !!pbs, lines: [], running: true, ok: null, err: '' };
-  const poll = () => { if (U.bkLog !== l) return; call(pbs ? 'pbsTask' : 'task', { upid }).then(r => {
-    const s = r.status || {};
-    l.lines = (r.log || []).map(x => x.t).filter(x => x != null && x !== 'no content');
-    l.running = s.status !== 'stopped'; l.ok = l.running ? null : /^OK/.test(s.exitstatus || ''); l.exit = s.exitstatus || ''; l.err = '';
-    if (!l.running) { if (pbs) pbsLoad(true); else bkLoad(true); }
-  }).catch(e => { l.err = e.message || String(e); l.running = false; }).finally(() => { if (U.bkLog === l) { render(); if (l.running) setTimeout(poll, 2000); } }); };
-  render(); poll();
-}
-function bkLogWin() {
-  const l = U.bkLog;
-  if (!l || !['kopie', 'maszyna'].includes(U.view)) return '';
-  return `<div class="modal-bg" data-key="bklog"><section class="modal optwin" role="dialog" aria-modal="true" aria-label="Log" style="width:min(1000px,100%)"><div class="row owhead"><h2><span>${l.pbs ? 'Log zadania' : 'Log kopii'}</span>${l.title ? ` <span class="mut" style="font-weight:400;font-size:14px">· <span ${l.pbs ? '' : 'data-nt'}>${esc(l.title)}</span></span>` : ''}</h2>
-      ${l.running ? `<span class="pill acc">${spin}trwa</span>` : l.ok ? `<span class="pill ok">${I('check')}OK</span>` : l.err ? '' : `<span class="pill bad" data-nt>${esc(l.exit || 'błąd')}</span>`}<div class="grow"></div><button class="btn sm ico" data-act="bkLogClose" aria-label="Zamknij" title="Zamknij">${I('x', 's')}</button></div>
-    <div class="owbody">${l.err ? `<div class="banner badb">${esc(l.err)}</div>` : ''}<div class="term box bklog" data-key="bklog${esc(l.upid)}" data-nt style="max-height:62vh;min-height:240px">${l.lines.map((x, i) => `<div class="ln${/^ERROR|error:|failed/i.test(x) ? ' c-bad' : /^WARN/i.test(x) ? ' c-warn' : ''}" data-key="${i}">${esc(x)}</div>`).join('') || `<div class="ln c-dim">${l.running ? 'czekam na pierwsze linie…' : 'pusto'}</div>`}</div></div></section></div>`;
 }
 // okno edycji zadania
 function bkOpen(id, addId) {
@@ -3797,22 +4420,23 @@ function pbsEdWin() {
 // okno serwisowe: nocne aktualizacje kontenerów i innych hostów, z porannym raportem
 function winOpen() {
   const c = S.win.cfg, ms = machines().filter(m => ['CT', 'HOST'].includes(m.kind));
-  U.winEd = { f: { on: c.on, p: schedParse(c.schedule), until: c.until, report: c.report, keys: c.keys.length || c.on ? c.keys.slice() : ms.filter(m => !m.skipped).map(m => m.key) }, err: '' }; render();
+  U.winEd = { f: { on: c.on, p: schedParse(c.schedule), until: c.until, report: c.report, keys: c.keys.length || c.on ? c.keys.slice() : ms.filter(m => !m.skipped).map(m => m.key), docker: !!c.docker, dockSet: Object.assign({}, c.dockSet) }, err: '' }; render();
 }
-const winArg = f => ({ on: f.on, schedule: schedBuild(f.p), until: f.until, report: f.report, keys: f.keys });
+const winArg = f => ({ on: f.on, schedule: schedBuild(f.p), until: f.until, report: f.report, keys: f.keys, docker: !!f.docker, dockSet: Object.fromEntries(Object.entries(f.dockSet || {}).sort()) });
 function winWin() {
   const e = U.winEd;
   if (!e || !S.win) return '';
   const f = e.f, ms = machines().filter(m => ['CT', 'HOST'].includes(m.kind)), rep = S.win.report, run = S.win.running;
   const gone = f.keys.filter(k => !ms.some(m => m.key === k));
   const bad = schedBad(f.p) || !hm(f.until) || !hm(f.report) ? 'Podaj godzinę i dni.' : f.on && !f.keys.length ? 'Wybierz przynajmniej jedną maszynę.' : '';
-  const same = !bad && JSON.stringify(winArg(f)) === JSON.stringify(winArg({ on: S.win.cfg.on, p: schedParse(S.win.cfg.schedule), until: S.win.cfg.until, report: S.win.cfg.report, keys: S.win.cfg.keys }));
+  const same = !bad && JSON.stringify(winArg(f)) === JSON.stringify(winArg({ on: S.win.cfg.on, p: schedParse(S.win.cfg.schedule), until: S.win.cfg.until, report: S.win.cfg.report, keys: S.win.cfg.keys, docker: S.win.cfg.docker, dockSet: S.win.cfg.dockSet }));
   const grp = (ic, col, title, body, hint) => `<div class="ctgrp"><div class="row" style="gap:8px"><span class="tico sm" style="--tc:${col}">${I(ic, 's')}</span><b>${title}</b>${hint ? `<span data-hint="here">${hint}</span>` : ''}</div>${body}</div>`;
   const tm = (k, l) => `<div class="field"><label for="win-${k}">${l}</label><input id="win-${k}" class="inp mono" data-act="winf" data-k="${k}" value="${esc(f[k])}" placeholder="GG:MM" inputmode="numeric" maxlength="5" autocomplete="off"></div>`;
   const body = `<div class="ctgrid bked">
     ${grp('play', '#6FA8E8', 'Kiedy', schedEditor(f.p))}
     ${grp('gauge', '#D4A54A', 'Granice', `<div class="form" style="grid-template-columns:repeat(2,minmax(0,1fr))">${tm('until', 'Nie zaczynaj po')}${tm('report', 'Raport o')}</div>`, 'Po tej godzinie nie zacznie się kolejna maszyna; ta w toku zostanie dokończona. Gdy trwa kopia zapasowa, Baldur czeka na jej koniec.')}
     ${grp('box', '#7AD8A6', 'Maszyny', `<div class="chips">${ms.map(m => { const on = f.keys.includes(m.key); return `<button class="pill ${on ? 'acc' : 'ghost'} big" data-act="winM" data-k="${esc(m.key)}">${on ? I('check') : ''}${m.kind === 'CT' ? `<span class="mono" style="font-size:10.5px;opacity:.8">CT ${esc(m.id)}</span>` : ''}<span data-nt>${esc(m.name)}</span></button>`; }).join('') || '<span class="mut" style="font-size:13px">Najpierw sprawdź aktualizacje.</span>'}${gone.length ? `<button class="pill ghost big" data-act="winGone" title="Usuń z listy maszyny, których już nie ma">${I('x')}<span>nieobecne:</span> ${gone.length}</button>` : ''}</div>`, 'Hosta Proxmox VE i serwera kopii Baldur nie aktualizuje sam i niczego nie restartuje. Pomija maszyny, na których aktualizacja usunęłaby pakiety. Nowe kontenery trzeba tu dodać.')}
+    ${grp('up', '#4C8BD9', 'Obrazy Dockera', `<label class="switch"><input type="checkbox" data-act="winDk" ${f.docker ? 'checked' : ''}> <span>aktualizuj też obrazy Dockera</span></label>${f.docker ? ms.filter(m => f.keys.includes(m.key)).map(m => { const l = (((S.imgs || {}).by || {})[m.key] || []).filter(x => x.up); return l.length ? `<div class="windk" data-key="${esc(m.key)}"><b data-nt>${esc(m.name)}</b>${l.map(x => { const k = m.key + ' ' + x.name, on = k in f.dockSet ? f.dockSet[k] : !x.keep; return `<label class="switch" data-key="${esc(x.name)}"><input type="checkbox" data-act="winDkS" data-k="${esc(k)}" data-v="${x.keep ? 1 : 0}" ${on ? 'checked' : ''}> <span data-nt>${esc(x.name)}</span></label>`; }).join('')}</div>` : ''; }).join('') || '<span class="mut" style="font-size:12.5px">Na wybranych maszynach nie ma kontenerów z plikiem compose.</span>' : ''}`, 'Po pakietach Baldur pobierze nowe obrazy, podmieni kontenery i sprawdzi, czy wstały. Wcześniej robi migawkę albo kopię. Bazy danych i Immich są domyślnie pominięte.')}
     ${rep ? grp('scroll', '#B58CE0', 'Ostatni raport', `<div class="col" style="gap:4px"><b class="${rep.bad ? 'bad' : ''}" style="white-space:normal">${esc(rep.title.replace(/^Baldur: /, ''))}</b><span class="mut" style="font-size:12.5px">${whenHTML(rep.start)}</span><div style="font-size:13px">${rep.body.split('\n').map(l => `<div style="white-space:normal">${esc(l)}</div>`).join('')}</div></div>`) : ''}
   </div>`;
   const foot = `${e.err ? `<div class="banner badb">${esc(e.err)}</div>` : ''}<div class="row owfoot"><label class="switch"><input type="checkbox" data-act="winOn" ${f.on ? 'checked' : ''}> włączone</label>
@@ -3983,7 +4607,7 @@ async function lanRun() {
 }
 
 // start
-call('getState').then(st => window.onBaldurState(st)).catch(e => { document.getElementById('root').innerHTML = `<div class="empty bad">${esc(T(e.message))}</div>`; });
+call('getState').then(st => { window.onBaldurState(st); setTimeout(bkProbe, 0); }).catch(e => { document.getElementById('root').innerHTML = `<div class="empty bad">${esc(T(e.message))}</div>`; });
 if (typeof window.baldurCall !== 'function' && window.EventSource) {
   // strumień stanu; po zerwaniu (restart usługi, uśpiony telefon) – nowy i świeży stan
   let es = null, lastMsg = Date.now();

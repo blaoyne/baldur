@@ -153,6 +153,7 @@ func main() {
 			ViewDispatch: func(m string, b []byte) (any, error) { return dispatchView(app, m, b) },
 			Subscribe:    notify.sub,
 			ReadLog:      app.ReadLog,
+			Put:          app.PutChunk,
 			Page:         ui.WebPage,
 			LoginPage:    ui.LoginPage,
 			Asset:        ui.Asset,
@@ -265,6 +266,9 @@ func wanLoop(app *core.App) {
 func watchLoop(app *core.App) {
 	time.Sleep(2 * time.Minute)
 	for i := 0; ; i++ {
+		if i%48 == 0 { // raz na dobę
+			app.WatchSmart()
+		}
 		sendBackupNotice(app, app.Watch())
 		if i%12 == 0 { // co sześć godzin
 			app.SnapClean()
@@ -277,16 +281,25 @@ func watchLoop(app *core.App) {
 func sendBackupNotice(app *core.App, ps []core.Problem) {
 	c := app.Config()
 	t := notifyTargets(c)
-	if len(ps) == 0 || !t.Any() || c.NotifyBk == "0" {
+	if len(ps) == 0 || !t.Any() {
 		return
 	}
-	lines := make([]string, 0, len(ps))
+	var lines, disks []string
 	for _, p := range ps {
-		lines = append(lines, p.Text)
+		if p.Src == "smart" {
+			disks = append(disks, p.Text)
+		} else if c.NotifyBk != "0" {
+			lines = append(lines, p.Text)
+		}
 	}
-	m := notify.Msg{Title: "Baldur: kopie wymagają uwagi", Body: strings.Join(lines, "\n"), Prio: 4, Tags: []string{"baldur"}, Click: c.PublicURL}
-	for _, err := range notify.Send(t, localize(c.Lang, m)) {
-		log.Printf("notification: %v", err)
+	for title, l := range map[string][]string{"Baldur: kopie wymagają uwagi": lines, "Baldur: dysk wymaga uwagi": disks} {
+		if len(l) == 0 {
+			continue
+		}
+		m := notify.Msg{Title: title, Body: strings.Join(l, "\n"), Prio: 4, Tags: []string{"baldur"}, Click: c.PublicURL}
+		for _, err := range notify.Send(t, localize(c.Lang, m)) {
+			log.Printf("notification: %v", err)
+		}
 	}
 }
 
@@ -376,7 +389,7 @@ func sendJobNotice(app *core.App, j core.Job) {
 			}
 		}
 		m = notify.Msg{Title: title, Body: body, Prio: prio, Tags: []string{"baldur"}}
-	case "upgrade", "install", "tool", "reboot", "create":
+	case "upgrade", "install", "tool", "reboot", "create", "docker":
 		if c.NotifyJobs != "1" && len(j.Broken()) == 0 { // usługa, która nie wstała po aktualizacji – zawsze
 			return
 		}

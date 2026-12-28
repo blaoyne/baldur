@@ -1,5 +1,40 @@
 # Dziennik zmian
 
+## 4.12.4 · 28.12.2026
+- Docker: kontener można uruchomić, zrestartować i zatrzymać z karty maszyny. Baldur sprawdza, czy naprawdę wstał, a gdy nie, pokazuje ostatnią linię jego logu.
+- iPad: strona nie zjeżdża już pod menu, a domki na Nabrzeżu nie są ucięte z boku.
+- Nabrzeże: wszystkie domki stoją w jednym rzędzie, dopóki się mieszczą. Następny rząd powstaje dopiero na węższym ekranie albo przy wielu maszynach, i wtedy rzędy są równo wypełnione. Dom hosta jest mniejszy.
+- Maszyna wyłączona podczas sprawdzania nie jest już pokazywana jako aktualna. Można ją uruchomić z rozwiniętego wiersza, a po starcie widać, że działa i czeka na sprawdzenie.
+- Trwająca kopia i inne zadania Proxmoxa wracają po odświeżeniu strony. Dopóki trwa kopia, przyciski zasilania maszyny są zablokowane, także gdy kopię uruchomiono gdzie indziej.
+- Kopia z karty maszyny pokazuje procent i pasek postępu i daje się zatrzymać.
+- „Zadania” na karcie maszyny: kliknięcie w wiersz otwiera przebieg.
+- Kopia, która jeszcze powstaje, jest oznaczona jako „trwa” i nie da się jej wtedy usunąć ani zweryfikować. Przerwana ma napis „niedokończona”.
+- Monitoring: zatrzymaną maszynę można otworzyć i uruchomić. Restart hosta Proxmoxa jest na jego karcie, a „Restarty” pokazują się tylko wtedy, gdy coś na nie czeka.
+- Telefon: okienko z przebiegiem stoi nad dolnym menu i nie zasłania końca logu, pastylki pokazują nazwy maszyn, a wiersze na Pulpicie są niższe i otwierają kartę maszyny.
+- Znaczniki: gdy trwa kopia, Baldur mówi o tym od razu, zamiast pokazywać błąd Proxmoxa.
+- Karta maszyny pokazuje adres IP, VLAN, bramę, most i MAC każdej karty sieciowej, także przy DHCP. Kliknięcie w adres go kopiuje.
+- Karta hosta, „Sieć”: przy każdej karcie fizycznej i moście widać, jakie maszyny na niej są, z VLAN-em, adresem i MAC-iem, a także szybkość łącza i wolne karty.
+- Monitoring: „Adresy usług” są na samym dole i dają się zwinąć.
+- Karta maszyny, hosta i serwera kopii na nowo: pasek wykresów (kliknięcie powiększa) i jeden panel z zakładkami. Czerwona kropka przy zakładce mówi, że coś wymaga uwagi.
+- Serwer kopii ma własne wykresy: procesor, pamięć, sieć, dysk, obciążenie i zajętość magazynów.
+- Stan dysków (S.M.A.R.T.) na hoście Proxmoxa, serwerze kopii i innych maszynach fizycznych: temperatura, zużycie, czas pracy, uszkodzone sektory. Powiadomienie przychodzi, gdy stan się pogorszy. Na hoście, do którego Baldur nie loguje się jako root, trzeba raz powtórzyć „Przygotuj host”.
+- Aktualizacja obrazów Dockera z Baldura: najpierw migawka albo kopia, potem nowy obraz i sprawdzenie, czy usługa wstała. Może to robić także okno serwisowe. Bazy danych i Immich są domyślnie pominięte, a kontenerów bez pliku compose Baldur nie rusza.
+- Wgrywanie plików: upuść plik na maszynę albo użyj „Wgraj plik” na jej karcie. Przed nadpisaniem Baldur pyta, a przerwane wgrywanie niczego nie zostawia.
+- Znaczniki: kliknięcie na karcie maszyny zmienia nazwę i kolor, „+” dodaje następny. Kolory są wspólne z Proxmoxem.
+- Kopie: „Zweryfikuj niesprawdzone” dla wszystkich kontenerów naraz.
+- Nowy kontener: przepisy Immich, Jellyfin, MeTube, qBittorrent, iVentoy i Uptime Kuma, a po wpisaniu VLAN ID adres i brama ustawiają się same.
+- Okienko z przebiegiem ma uchwyt do zmiany wysokości; dwuklik przywraca domyślną.
+- iPad i inne tablety: strona mieści się w oknie przeglądarki, tabele i nagłówki nie są ucięte, a menu jest domyślnie zwinięte.
+- Menu: Kopie są przed Siecią.
+- Poprawka: „Zatrzymaj” przy zadaniach serwera kopii naprawdę je przerywa.
+- Jedno okienko z przebiegiem: zadania Proxmoxa i serwera kopii otwierają się na dole, tak jak aktualizacje, z pastylką dla każdej kopii albo maszyny, skrótem kroków po polsku i pełnym logiem w oryginale. Dwa zadania naraz mają zakładki. Weryfikację, synchronizację i sprzątanie na serwerze kopii można stamtąd zatrzymać.
+- Przycisk „Log” na pulpicie: przywraca przebieg ostatniego zadania, gdy okienko już się zamknęło, także po ponownym uruchomieniu Baldura.
+- Kontenery Dockera i usługi: rozwinięta maszyna w Monitoringu i karta maszyny pokazują, co na niej działa, z portami i adresami z „Adresów usług”. Zatrzymane kontenery są na górze. Baldur czyta to dopiero po otwarciu maszyny.
+- Terminal: „Narzędzia” sprawdzają, których przydatnych programów nie ma na maszynie, i instalują zaznaczone, bez pakietów zalecanych i tylko wtedy, gdy apt niczego przy tym nie usunie.
+- Nabrzeże: można je zwinąć do wąskiego paska, legenda jest w (i), a klik w switch wyłącza i włącza ruchome kulki.
+- Przycisk wstecz to sama strzałka.
+- Telefon: Terminal, Dysk, Prędkość i Opcje mieszczą się w jednym rzędzie na karcie maszyny.
+
 ## 4.10.2 · 26.12.2026
 - Sprawdzanie aktualizacji jest dużo szybsze: trzy kontenery naraz i jedno wejście do kontenera zamiast kilku. Krócej trwa też początek aktualizacji i narzędzi.
 - Kolejka od początku pokazuje wszystkie maszyny.

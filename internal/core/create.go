@@ -28,6 +28,7 @@ type CreateInfo struct {
 	SuggestIP string           `json:"suggestIP"`
 	Gateway   string           `json:"gateway"`
 	Prefix    int              `json:"prefix"`
+	Nets      []*NetHint       `json:"nets"` // sieci, w których stoją już kontenery: VLAN → adres i brama
 	Keys      string           `json:"keys"`
 	Recipes   []*Recipe        `json:"recipes"`
 	HasNtfy   bool             `json:"hasNtfy"` // Baldur ma już kanał ntfy
@@ -47,6 +48,7 @@ done; wait ) &
 wait
 cat "$d"/* 2>/dev/null; rm -rf "$d"
 grep -h '^net[0-9]*:' /etc/pve/lxc/*.conf 2>/dev/null | grep -o 'ip=[0-9.]*' | sed 's/^ip=/@ip /'
+for f in /etc/pve/lxc/*.conf; do sed -n '/^\[/q; s/^net[0-9]*: */@net /p' "$f"; done 2>/dev/null
 true`
 
 var reIPv4 = regexp.MustCompile(`^(\d{1,3}\.){3}\d{1,3}$`)
@@ -62,9 +64,14 @@ func (a *App) CreateInfo() (*CreateInfo, error) {
 	info := &CreateInfo{Templates: []map[string]any{}, Storages: []map[string]any{}, Bridges: []map[string]any{}, Jobs: []map[string]any{}, Names: []string{}, UsedIPs: []string{}, Keys: cfg.CtKeys, HasNtfy: cfg.NotifyNtfy != ""}
 	info.Recipes, _ = Recipes()
 	used := map[string]bool{}
+	var nets []string
 	_, err := a.run.Run(ctx, cfg.Pve, createInfoCmd, nil, func(l string) {
 		if ip, ok := strings.CutPrefix(l, "@ip "); ok && reIPv4.MatchString(ip) {
 			used[ip] = true
+			return
+		}
+		if n, ok := strings.CutPrefix(l, "@net "); ok {
+			nets = append(nets, n)
 			return
 		}
 		rest, ok := strings.CutPrefix(l, "@j ")
@@ -147,7 +154,86 @@ func (a *App) CreateInfo() (*CreateInfo, error) {
 		}
 		break
 	}
+	taken := map[string]bool{}
+	for ip := range used {
+		taken[ip] = true
+	}
+	for _, b := range info.Bridges {
+		if h, _, err := net.ParseCIDR(str(b["cidr"])); err == nil {
+			taken[h.String()] = true
+		}
+	}
+	info.Nets = netHints(nets, taken)
 	return info, nil
+}
+
+// NetHint – sieć poznana z kontenerów, które już w niej stoją. Bez znacznika VLAN o sieci decyduje most.
+type NetHint struct {
+	Vlan    int    `json:"vlan"`
+	Bridge  string `json:"bridge,omitempty"`
+	Net     string `json:"net"` // np. 10.0.0.0/24
+	Prefix  int    `json:"prefix"`
+	Gateway string `json:"gw,omitempty"`
+	Next    string `json:"next,omitempty"` // pierwszy wolny po najwyższym zajętym
+	n       int
+}
+
+func netHints(lines []string, taken map[string]bool) []*NetHint {
+	by := map[string]*NetHint{}
+	gws := map[string]map[string]int{}
+	res := []*NetHint{}
+	for _, l := range lines {
+		kv := map[string]string{}
+		for _, p := range strings.Split(strings.TrimSpace(l), ",") {
+			k, v, _ := strings.Cut(p, "=")
+			kv[k] = v
+		}
+		host, nw, err := net.ParseCIDR(kv["ip"])
+		if err != nil || host.To4() == nil {
+			continue
+		}
+		vlan, _ := strconv.Atoi(kv["tag"])
+		br := kv["bridge"]
+		if vlan > 0 {
+			br = ""
+		}
+		k := strconv.Itoa(vlan) + "|" + br + "|" + nw.String()
+		h := by[k]
+		if h == nil {
+			pre, _ := nw.Mask.Size()
+			h = &NetHint{Vlan: vlan, Bridge: br, Net: nw.String(), Prefix: pre}
+			by[k], gws[k] = h, map[string]int{}
+			res = append(res, h)
+		}
+		h.n++
+		taken[host.String()] = true
+		if g := kv["gw"]; g != "" {
+			taken[g] = true
+			if gws[k][g]++; h.Gateway == "" || gws[k][g] > gws[k][h.Gateway] {
+				h.Gateway = g
+			}
+		}
+	}
+	for _, h := range res {
+		_, nw, _ := net.ParseCIDR(h.Net)
+		base := nw.IP.To4()
+		hi := 1
+		for ip := range taken {
+			if p := net.ParseIP(ip).To4(); p != nil && nw.Contains(p) && p[2] == base[2] && ip != h.Gateway {
+				hi = max(hi, int(p[3]))
+			}
+		}
+		for _, r := range [][2]int{{hi + 1, 254}, {2, hi}} { // najpierw za ostatnim, a gdy tam nie ma miejsca, w lukach
+			for o := r[0]; o <= r[1] && h.Next == ""; o++ {
+				c := net.IPv4(base[0], base[1], base[2], byte(o))
+				if nw.Contains(c) && !taken[c.String()] && !c.Equal(nw.IP) {
+					h.Next = c.String()
+				}
+			}
+		}
+	}
+	sort.SliceStable(res, func(i, k int) bool { return res[i].n > res[k].n }) // najczęstsza sieć danego VLAN-u pierwsza
+	return res
 }
 
 func str(v any) string { s, _ := v.(string); return s }

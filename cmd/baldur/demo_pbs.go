@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"math"
 	"os"
 	"regexp"
 	"strconv"
@@ -40,7 +41,49 @@ func demoPBS(cmd string, out func(string)) {
 		if strings.Contains(cmd, "/admin/sync/") {
 			typ = "syncjob"
 		}
+		if strings.Contains(cmd, "/verify") {
+			demoVerAt, demoVerStop, demoVerID = time.Now(), false, ""
+			if m := reDemoVer.FindStringSubmatch(cmd); m != nil {
+				demoVerID = "/" + m[1] + "/"
+			}
+		}
 		out(`"` + up(typ, "run", now) + `"`)
+		return
+	}
+	if strings.Contains(cmd, "/nodes/localhost/rrd") {
+		step := map[string]int64{"hour": 60, "day": 1800, "week": 10800, "month": 43200, "year": 604800}[strings.Fields(cmd[strings.Index(cmd, "--timeframe ")+12:])[0]]
+		var l, s1, s2 []map[string]any
+		for i := int64(0); i < 70; i++ {
+			w := 0.5 + 0.5*math.Sin(float64(i)/6) + 0.2*math.Sin(float64(i)/2.1)
+			t := now - (70-i)*step
+			l = append(l, map[string]any{"time": t, "cpu": 0.03 + 0.2*w*w, "iowait": 0.02 + 0.1*w, "loadavg": 0.2 + w, "memtotal": 16500576256.0, "memused": 0.8e9 + 0.2e9*w, "swaptotal": 8589930496.0, "swapused": 12288.0, "netin": 4e6 + 40e6*w*w, "netout": 3e5 * w, "read_bytes": 90.0, "write_bytes": 7000 + 90000*w})
+			s1 = append(s1, map[string]any{"time": t, "total": 3.6e12, "used": 1.86e12 + float64(i)*6e8})
+			s2 = append(s2, map[string]any{"time": t, "total": 208e9, "used": 53e9 + float64(i)*2e7})
+		}
+		sec("node", l)
+		sec("store:nas", s1)
+		sec("store:backup", s1)
+		sec("store:offsite", s2)
+		sec("s3", []string{"offsite"})
+		out("@@end")
+		return
+	}
+	if strings.Contains(cmd, "task stop") {
+		demoVerStop = true
+		return
+	}
+	if strings.Contains(cmd, "/nodes/localhost/tasks/UPID") && strings.Contains(cmd, ":verificationjob:run:") && !demoVerAt.IsZero() {
+		lg, done := demoVerify()
+		st := map[string]any{"status": "running", "starttime": demoVerAt.Unix()}
+		if done {
+			st["status"], st["exitstatus"] = "stopped", "OK"
+			if demoVerStop {
+				st["exitstatus"] = "task aborted"
+			}
+		}
+		sec("status", st)
+		sec("log", lg)
+		out("@@end")
 		return
 	}
 	if strings.Contains(cmd, "/nodes/localhost/tasks/UPID") {
@@ -107,4 +150,49 @@ func demoSched(id, def string) string {
 		return v
 	}
 	return def
+}
+
+// sprawdzanie kopii na żywo: co sekundę kolejna linia
+var (
+	demoVerAt   time.Time
+	demoVerStop bool
+	demoVerID   string
+	reDemoVer   = regexp.MustCompile(`--backup-id \W*(\d+)`)
+)
+
+func demoVerify() ([]map[string]any, bool) {
+	lg := []string{}
+	ids := []string{"ct/101/2026-12-25T00:00:12Z", "ct/101/2026-12-26T00:00:09Z", "ct/107/2026-12-26T00:04:41Z", "vm/100/2026-12-26T00:21:03Z", "ct/111/2026-12-26T00:09:15Z", "ct/112/2026-12-26T00:12:30Z"}
+	if demoVerID != "" {
+		k := ids[:0]
+		for _, x := range ids {
+			if strings.Contains(x, demoVerID) {
+				k = append(k, x)
+			}
+		}
+		ids = k
+	}
+	lg = append(lg, "verify group nas:ct/101 (2 snapshots)")
+	for i, id := range ids {
+		if i == 3 {
+			lg = append(lg, "SKIPPED: verify nas:"+id+" (recently verified)")
+			continue
+		}
+		lg = append(lg, "verify nas:"+id, "  check pct.conf.blob", "  check root.pxar.didx", "  verified 2349.23/5234.23 MiB in 23.12 seconds, speed 101.62/226.40 MiB/s (0 errors)",
+			"percentage done: "+strconv.Itoa((i+1)*100/len(ids))+".00% ("+strconv.Itoa(i+1)+"/"+strconv.Itoa(len(ids))+" snapshots)")
+	}
+	lg = append(lg, "TASK OK")
+	n := int(time.Since(demoVerAt).Seconds()) + 1
+	done := n >= len(lg)
+	if !done {
+		lg = lg[:n]
+	}
+	if demoVerStop {
+		lg, done = append(lg, "TASK ERROR: task aborted"), true
+	}
+	var l []map[string]any
+	for i, t := range lg {
+		l = append(l, map[string]any{"n": i + 1, "t": demoVerAt.Add(time.Duration(i)*time.Second).Format(time.RFC3339) + ": " + t})
+	}
+	return l, done
 }

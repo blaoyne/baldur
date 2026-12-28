@@ -67,6 +67,11 @@ func TestViewer(t *testing.T) {
 	if r, err := v.Do(rq); err != nil || r.StatusCode != 403 {
 		t.Fatal("podgląd wgrał paczkę", err)
 	}
+	rq, _ = http.NewRequest("POST", ts.URL+"/put", strings.NewReader("x"))
+	rq.Header.Set("X-Baldur", "1")
+	if r, err := v.Do(rq); err != nil || r.StatusCode != 403 {
+		t.Fatal("podgląd wgrał plik na maszynę", err)
+	}
 	// swoje urządzenia i nic poza nimi
 	if _, b := api(v, ts.URL, "sessions", true); strings.Count(b, `"id"`) != 1 {
 		t.Fatal("podgląd widzi obce urządzenia", b)

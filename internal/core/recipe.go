@@ -49,6 +49,9 @@ type Recipe struct {
 	Public bool         `json:"public,omitempty"` // bez adresu https usługa nie działa
 	First  string       `json:"-"`                // ścieżka, pod którą zakłada się pierwsze konto
 	Path   string       `json:"-"`
+	Priv   bool         `json:"priv,omitempty"`  // wymaga uprzywilejowanego kontenera
+	Fixed  bool         `json:"fixed,omitempty"` // portu nie da się zmienić
+	Warn   string       `json:"warn,omitempty"`
 	Wait   int          `json:"-"`
 	Docs   string       `json:"docs,omitempty"`
 	Steps  []RecipeStep `json:"steps"`
@@ -97,6 +100,12 @@ func parseRecipe(id, src string) (*Recipe, error) {
 			r.Bad = v
 		case "docker":
 			r.Docker = v == "tak"
+		case "uprzywilejowany":
+			r.Priv = v == "tak"
+		case "port stały":
+			r.Fixed = v == "tak"
+		case "uwaga":
+			r.Warn = v
 		case "strona":
 			r.Path = v
 		case "czekaj":
@@ -229,6 +238,12 @@ func (p *NewCT) checkRecipe() (*Recipe, error) {
 		case r.ID == "ntfy" && o.Admin == "baldur":
 			return nil, errors.New("nazwa baldur jest zajęta na konto do wysyłania powiadomień")
 		}
+	}
+	if r.Fixed && o.Port != r.Port {
+		return nil, errors.New("ta usługa ma stały port " + strconv.Itoa(r.Port))
+	}
+	if r.Priv {
+		p.Unpriv = false
 	}
 	p.Start = true
 	if r.Docker {

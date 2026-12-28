@@ -9,6 +9,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -29,6 +30,8 @@ type Backend struct {
 	ViewDispatch func(method string, body []byte) (any, error)
 	// Upload – paczka z nową wersją (może być nil: wtedy brak samoaktualizacji)
 	Upload func(r io.Reader, name string) (any, error)
+	// Put – kawałek pliku wgrywanego na maszynę
+	Put func(id string, from int64, b []byte) error
 	// Asset – pliki strony jako aplikacji na telefonie (ikony, manifest, service worker)
 	Asset func(name string) (data []byte, ctype string, ok bool)
 	// OnTerm – otwarto terminal (dziennik, powiadomienie)
@@ -127,6 +130,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/", s.api)
 	mux.HandleFunc("/log/", s.logFile)
 	mux.HandleFunc("/upload", s.upload)
+	mux.HandleFunc("/put", s.put)
 	for _, n := range []string{"/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/favicon.png", "/sw.js"} {
 		mux.HandleFunc(n, s.asset)
 	}
@@ -375,6 +379,12 @@ func (s *Server) adminAPI(w http.ResponseWriter, r *http.Request, method string,
 				go s.be.OnTerm(t, s.clientIP(r))
 			}
 		}
+	case "putStart":
+		if !s.NoAuth && !s.auth.Elevated(s.token(r)) {
+			writeJSON(w, http.StatusOK, map[string]string{"error": "potwierdź hasło", "elevate": "1"})
+			return
+		}
+		res, err = s.be.Dispatch(method, b)
 	case "termRead", "termWrite", "termResize", "termClose":
 		var a struct {
 			TID string `json:"tid"`
@@ -523,6 +533,30 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"result": res})
+}
+
+// put – kawałek pliku na wybraną maszynę. Zapis jako root to tyle samo co terminal, więc też wymaga świeżo podanego hasła.
+func (s *Server) put(w http.ResponseWriter, r *http.Request) {
+	secHeaders(w)
+	if !s.authed(r) {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "zaloguj się ponownie", "login": "1"})
+		return
+	}
+	if !s.admin(r) || r.Method != http.MethodPost || r.Header.Get("X-Baldur") != "1" || s.be.Put == nil {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "zabronione"})
+		return
+	}
+	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 16<<20))
+	from, err2 := strconv.ParseInt(r.Header.Get("X-From"), 10, 64)
+	if err != nil || err2 != nil {
+		writeJSON(w, http.StatusOK, map[string]string{"error": "nie udało się odebrać kawałka pliku"})
+		return
+	}
+	if err := s.be.Put(r.Header.Get("X-Id"), from, b); err != nil {
+		writeJSON(w, http.StatusOK, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"result": true})
 }
 
 func (s *Server) logFile(w http.ResponseWriter, r *http.Request) {

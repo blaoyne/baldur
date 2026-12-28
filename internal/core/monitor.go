@@ -77,12 +77,13 @@ type MonVault struct {
 
 // MonState – wynik dla karty
 type MonState struct {
-	At    int64      `json:"at"`
-	Items []*MonItem `json:"items"`
-	Error string     `json:"error,omitempty"`
-	Vault *MonVault  `json:"vault,omitempty"`
-	WAN   *float64   `json:"wan,omitempty"` // ping hosta do Internetu w ms; -1 = brak odpowiedzi, brak pola = nie mierzono
-	API   bool       `json:"api"`           // jest token – karta maszyny działa
+	At    int64             `json:"at"`
+	Items []*MonItem        `json:"items"`
+	Error string            `json:"error,omitempty"`
+	Vault *MonVault         `json:"vault,omitempty"`
+	WAN   *float64          `json:"wan,omitempty"`  // ping hosta do Internetu w ms; -1 = brak odpowiedzi, brak pola = nie mierzono
+	API   bool              `json:"api"`            // jest token – karta maszyny działa
+	Tags  map[string]string `json:"tagc,omitempty"` // własne kolory znaczników: tło albo tło:tekst
 }
 
 type monPrev struct {
@@ -150,9 +151,10 @@ func (a *App) Monitor(wan bool) (MonState, error) {
 		}
 	}
 
+	tc := a.tagColors()
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	st := MonState{At: now.Unix(), Items: []*MonItem{}, WAN: rtt, API: a.cfg.PveToken != "" || FakeAPI != nil}
+	st := MonState{Tags: tc, At: now.Unix(), Items: []*MonItem{}, WAN: rtt, API: a.cfg.PveToken != "" || FakeAPI != nil}
 	for _, r := range raw {
 		if r.Template.String() == "1" {
 			continue

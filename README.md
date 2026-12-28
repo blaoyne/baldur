@@ -22,9 +22,11 @@ and other Debian or Ubuntu machines. Baldur connects over SSH and installs no ag
 - **Monitoring:** live usage, history from the Proxmox API, snapshots, backups, container and host options
 - **Tools:** cleanup, reclaiming disk space, apt repair, journal, Oh My Zsh, web terminal, disk map, speed tests, new container wizard
 - **Service window:** unattended updates of selected containers and hosts, with a report
-- **Docker images:** tells you when a newer image exists under the same tag
+- **What runs where:** Docker containers and services of every machine, with ports and addresses
+- **Docker images:** finds newer images and, when you ask, updates compose services with a snapshot taken first
+- **Disks and files:** S.M.A.R.T. health of physical machines, file upload by dropping on a machine
 - **Notifications:** Home Assistant, ntfy, Pushover
-- **Languages:** English, German, Spanish, Polish. Works on a phone
+- **Languages:** English, German, Spanish, Polish. Works on phones and tablets
 
 Baldur does not update virtual machines through Proxmox. Add a Debian or Ubuntu VM as a separate SSH host instead.
 

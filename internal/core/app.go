@@ -24,7 +24,7 @@ import (
 	"github.com/blaoyne/baldur/internal/sshx"
 )
 
-const Version = "4.10.2"
+const Version = "4.12.4"
 
 // Repo – strona projektu (odnośniki „O programie” i zgłoszenie błędu)
 const Repo = "https://github.com/blaoyne/baldur"
@@ -77,6 +77,7 @@ type Job struct {
 	LogFile  string   `json:"logFile"`
 	Recipe   string   `json:"recipe,omitempty"` // jest wynik przepisu do pokazania (nazwa usługi)
 	Sched    bool     `json:"sched,omitempty"`  // uruchomione przez harmonogram
+	Old      bool     `json:"old,omitempty"`    // sprzed ponownego uruchomienia Baldura: okienko tylko na życzenie (przycisk „Log”)
 	Win      bool     `json:"win,omitempty"`    // kolejka okna serwisowego: po jego granicy nie zaczyna następnej maszyny
 }
 
@@ -107,6 +108,15 @@ func (j *Job) item(key string) *QItem {
 // ---------------------------------------------------------------- App
 
 type App struct {
+	hostNet     *HostNet
+	smartRead   map[string]bool    // maszyny odczytane w ostatnim obiegu
+	smart       map[string]*Smart  // stan dysków
+	puts        map[string]*putJob // wgrywane pliki
+	tagCol      map[string]string  // własne kolory znaczników z Proxmoxa
+	tagAt       time.Time
+	verAll      *VerAll         // zbiorcza weryfikacja kopii
+	netC        json.RawMessage // sieć hosta przeczytana przez SSH, gdy token nie widzi mostów
+	netAt       time.Time
 	hist        []HistEntry // historia aktualizacji (nil = jeszcze nie wczytana)
 	p10k        string      // wzór ~/.p10k.zsh (gzip+base64) dla narzędzia Oh My Zsh
 	mu          sync.Mutex
@@ -205,6 +215,44 @@ func (a *App) saveSnapLocked() {
 	}
 }
 
+func lastJobFile() string { return filepath.Join(config.Dir(), "ostatnie-zadanie.json") }
+
+// saveJobLocked – ostatnie zadanie przeżywa ponowne uruchomienie Baldura (przycisk „Log” na pulpicie)
+func (a *App) saveJobLocked() {
+	if a.job == nil || a.job.Kind == "key" || a.job.Kind == "prepare" {
+		return
+	}
+	b, err := json.Marshal(a.job)
+	if err != nil {
+		return
+	}
+	_ = os.MkdirAll(config.Dir(), 0o755)
+	tmp := lastJobFile() + ".tmp"
+	if os.WriteFile(tmp, b, 0o600) == nil {
+		_ = os.Rename(tmp, lastJobFile())
+	}
+}
+
+func (a *App) loadJob() {
+	b, err := os.ReadFile(lastJobFile())
+	if err != nil {
+		return
+	}
+	var j Job
+	if json.Unmarshal(b, &j) != nil || j.Kind == "" || j.Finished == 0 {
+		return
+	}
+	a.jobs++
+	j.ID, j.Running, j.Stop, j.Old, j.Recipe = a.jobs, false, false, true, "" // wynik przepisu był tylko w pamięci
+	if j.Queue == nil {
+		j.Queue = []*QItem{}
+	}
+	if j.Lines == nil {
+		j.Lines = []string{}
+	}
+	a.job = &j
+}
+
 func New(cfg config.Config, firstRun bool, run Runner, emit func()) *App {
 	ctx, cancel := context.WithCancel(context.Background())
 	if emit == nil {
@@ -213,6 +261,7 @@ func New(cfg config.Config, firstRun bool, run Runner, emit func()) *App {
 	a := &App{cfg: cfg, firstRun: firstRun, run: run, emit: emit, status: map[string]*HostStatus{},
 		keyOk: map[string]string{}, ctx: ctx, cancel: cancel, log: applog.New(config.LogDir()), Mode: "window"}
 	a.loadSnap()
+	a.loadJob()
 	a.loadSvc()
 	return a
 }
@@ -343,7 +392,11 @@ func (a *App) remoteCmdPkgs(args, pkgs string) (string, []byte) {
 	// kawałkami, więc nadpisanie w miejscu w trakcie (odświeżanie stanu) mogłoby go popsuć
 	env := ""
 	if t, ok := strings.CutPrefix(pkgs, "TOOL="); ok {
-		env = "TOOL=" + shq(t) + " "
+		t, list, more := strings.Cut(t, "|") // „TOOL=progs|btop ncdu” – narzędzie z listą pakietów
+		if more {
+			env = "PKGS=" + shq(list) + " "
+		}
+		env += "TOOL=" + shq(t) + " "
 		if t == "ohmyzsh" {
 			a.mu.Lock()
 			if a.p10k != "" {
@@ -539,6 +592,7 @@ func (a *App) endJob(j *Job, ok bool, result string) {
 	j.Finished = time.Now().Unix()
 	j.Ok = ok
 	j.Result = result
+	a.saveJobLocked()
 	a.mu.Unlock()
 	a.log.Printf("=== %s", result)
 	a.log.End()

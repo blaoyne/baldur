@@ -14,7 +14,7 @@ import (
 
 func TestRecipes(t *testing.T) {
 	rs, err := Recipes()
-	if err != nil || len(rs) != 10 || rs[0].ID != "ntfy" || rs[9].ID != "docker" {
+	if err != nil || len(rs) != 16 || rs[0].ID != "ntfy" || rs[15].ID != "docker" {
 		t.Fatalf("%v %v", rs, err)
 	}
 	for _, r := range rs {

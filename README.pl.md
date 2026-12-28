@@ -18,9 +18,11 @@ i inne maszyny z Debianem albo Ubuntu. Baldur łączy się po SSH i nie instaluj
 - **Podgląd:** zużycie na żywo, historia z API Proxmoxa, migawki, backupy, opcje kontenerów i hosta
 - **Narzędzia:** sprzątanie, odzyskiwanie miejsca, naprawa apt, dziennik, Oh My Zsh, terminal, mapa dysku, testy prędkości, kreator kontenera
 - **Okno serwisowe:** samodzielne aktualizacje wybranych kontenerów i hostów, z raportem
-- **Obrazy Dockera:** informacja, że pod tym samym znacznikiem jest nowszy obraz
+- **Co gdzie działa:** kontenery Dockera i usługi każdej maszyny, z portami i adresami
+- **Obrazy Dockera:** wykrywa nowsze obrazy i na polecenie aktualizuje usługi z plikiem compose, z migawką przed zmianą
+- **Dyski i pliki:** stan S.M.A.R.T. maszyn fizycznych, wgrywanie plików przeciągnięciem na maszynę
 - **Powiadomienia:** Home Assistant, ntfy, Pushover
-- **Języki:** polski, angielski, niemiecki, hiszpański. Działa na telefonie
+- **Języki:** polski, angielski, niemiecki, hiszpański. Działa na telefonie i tablecie
 
 Maszyn wirtualnych Baldur nie aktualizuje przez Proxmoxa. VM z Debianem albo Ubuntu dodaj jako osobny host SSH.
 

@@ -302,13 +302,14 @@ func (a *App) dueProblems(now time.Time) []Problem {
 	w.load()
 	var due []Problem
 	live := map[string]bool{}
-	for _, src := range []string{"pve", "late", "pbs"} {
+	for _, src := range []string{"pve", "late", "pbs", "smart"} {
 		for _, p := range w.by[src] {
 			live[p.Key] = true
 			if w.sent[seenPfx+p.Key] != 0 {
 				continue
 			}
-			if t := w.sent[p.Key]; t == 0 || now.Sub(time.Unix(t, 0)) >= remindAfter {
+			// dysk nie wraca do zdrowia: o każdym pogorszeniu mówi się raz
+			if t := w.sent[p.Key]; t == 0 || src != "smart" && now.Sub(time.Unix(t, 0)) >= remindAfter {
 				w.sent[p.Key] = now.Unix()
 				due = append(due, p)
 			}
@@ -316,6 +317,9 @@ func (a *App) dueProblems(now time.Time) []Problem {
 	}
 	dirty := len(due) > 0
 	for k := range w.sent {
+		if strings.HasPrefix(k, "smart:") && !a.smartRead[strings.SplitN(k, ":", 3)[1]] {
+			continue // tej maszyny jeszcze nie odczytano
+		}
 		if !live[strings.TrimPrefix(k, seenPfx)] {
 			delete(w.sent, k)
 			dirty = true
