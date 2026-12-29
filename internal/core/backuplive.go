@@ -271,3 +271,90 @@ func (a *App) BackupRemove(id int, volid string) error {
 	log.Printf("backup: a copy of %d removed by user", id)
 	return nil
 }
+
+// bkOf – kopia maszyny o tym numerze (kontener albo maszyna wirtualna), w PBS albo w pliku
+func bkOf(id int, volid string) bool {
+	return id >= 100 && reBkVolid.MatchString(volid) && !strings.Contains(volid, "..") &&
+		(strings.Contains(volid, fmt.Sprintf("/%d/", id)) || strings.Contains(volid, fmt.Sprintf("-%d-", id)))
+}
+
+// guestGone – czy maszyny o tym numerze na pewno już nie ma w całym klastrze. Pyta host, nie API: token z małymi
+// prawami nie widzi wszystkich maszyn i istniejąca wyglądałaby na usuniętą.
+func (a *App) guestGone(ctx context.Context, id int) error {
+	pve := a.Config().Pve
+	if pve == "" {
+		return errors.New("brak hosta Proxmox VE w ustawieniach")
+	}
+	var b strings.Builder
+	if _, err := a.run.Run(ctx, pve, "cat /etc/pve/.vmlist", nil, func(l string) { b.WriteString(l) }); err != nil {
+		return err
+	}
+	var l struct {
+		Ids map[string]json.RawMessage `json:"ids"`
+	}
+	if json.Unmarshal([]byte(b.String()), &l) != nil || l.Ids == nil {
+		return errors.New("nie udało się sprawdzić listy maszyn na hoście")
+	}
+	if _, ok := l.Ids[strconv.Itoa(id)]; ok {
+		return errors.New("ta maszyna dalej istnieje – jej kopie usuwa się pojedynczo")
+	}
+	return nil
+}
+
+// BackupPurge – usuwa podane kopie maszyny, której już nie ma. Zwraca, ile usunięto; staje na pierwszym błędzie.
+func (a *App) BackupPurge(id int, volids []string) (map[string]any, error) {
+	if len(volids) == 0 || len(volids) > 50 {
+		return nil, errors.New("nieprawidłowa kopia")
+	}
+	for _, v := range volids {
+		if !bkOf(id, v) {
+			return nil, errors.New("nieprawidłowa kopia")
+		}
+	}
+	ctx, cancel := context.WithTimeout(a.ctx, 30*time.Second)
+	defer cancel()
+	if err := a.guestGone(ctx, id); err != nil {
+		return nil, err
+	}
+	n := 0
+	for _, v := range volids {
+		if err := a.BackupRemove(id, v); err != nil {
+			return map[string]any{"n": n, "err": err.Error()}, nil
+		}
+		n++
+	}
+	return map[string]any{"n": n}, nil
+}
+
+// BackupProtect – ochrona kopii: chronionej nie usunie ani retencja, ani nikt ręcznie
+func (a *App) BackupProtect(id int, volid string, on bool) error {
+	if !bkOf(id, volid) {
+		return errors.New("nieprawidłowa kopia")
+	}
+	c := a.api()
+	if c == nil {
+		return errors.New("brak API Proxmoxa – wpisz adres i token w Ustawieniach")
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(a.ctx), 60*time.Second)
+	defer cancel()
+	base := c.NodePath() + "/storage/" + volid[:strings.Index(volid, ":")] + "/content/"
+	_, err := c.Call(ctx, http.MethodPut, base+url.PathEscape(volid), url.Values{"protected": {b01(on)}})
+	if err != nil && FakeAPI == nil && a.Config().Pve != "" { // token bez praw do magazynu
+		last := ""
+		code, rerr := a.run.Run(ctx, a.Config().Pve, "pvesh set "+shq(base+volid)+" --protected "+b01(on)+" 2>&1", nil, func(l string) {
+			if l = strings.TrimSpace(l); l != "" && !(last != "" && strings.HasPrefix(l, "pvesh ")) {
+				last = l
+			}
+		})
+		if rerr == nil && code == 0 {
+			err = nil
+		} else if rerr == nil && last != "" {
+			err = errors.New(last)
+		}
+	}
+	if err != nil {
+		return err
+	}
+	log.Printf("backup: a copy of %d protected=%v", id, on)
+	return nil
+}

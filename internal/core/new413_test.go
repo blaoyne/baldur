@@ -19,7 +19,9 @@ type localRun struct {
 }
 
 func (r *localRun) Run(ctx context.Context, spec, cmd string, in []byte, on func(string)) (int, error) {
+	r.mu.Lock()
 	r.log = append(r.log, cmd)
+	r.mu.Unlock()
 	if r.pct != nil {
 		if c, o := r.pct(cmd); c >= 0 {
 			for _, l := range strings.Split(o, "\n") {

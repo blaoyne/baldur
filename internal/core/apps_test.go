@@ -2,6 +2,7 @@ package core
 
 import (
 	"encoding/json"
+	"fmt"
 	"os/exec"
 	"strings"
 	"testing"
@@ -37,6 +38,30 @@ func TestParseApps(t *testing.T) {
 	}
 	if _, err := parseApps([]string{"nic"}); err == nil {
 		t.Fatal("urwana odpowiedź to błąd")
+	}
+}
+
+// Docker 29 pomija w „inspect” całą linię, gdy szablon sięga po pole, którego kontener nie ma (Health bez healthchecka)
+func TestAppsHealth(t *testing.T) {
+	if strings.Contains(appsCmd, ".State.Health") {
+		t.Fatal("zdrowie nie może iść z inspect")
+	}
+	in := []string{"@docker ok"}
+	st := []string{"Up 3 hours (healthy)", "Up 2 minutes (health: starting)", "Up 5 days (unhealthy)", "Up 5 days", "Exited (0) 3 days ago"}
+	for i := range st {
+		in = append(in, fmt.Sprintf("C|id%d|/k%d|running|0|2026-12-20T10:00:00Z|0001-01-01T00:00:00Z||", i, i))
+	}
+	for i, x := range st {
+		in = append(in, fmt.Sprintf("H|id%d|%s", i, x))
+	}
+	r, err := parseApps(append(in, "@end"))
+	if err != nil || len(r.Cts) != 5 {
+		t.Fatal(r, err)
+	}
+	for i, want := range []string{"healthy", "starting", "unhealthy", "", ""} {
+		if r.Cts[i].Health != want {
+			t.Fatalf("%s: %q", st[i], r.Cts[i].Health)
+		}
 	}
 }
 

@@ -194,6 +194,9 @@ func (a *Auth) viewerPassword(user, pass, keep string) error {
 	}
 	n := *old // nowy obiekt: logowanie rozpoczęte ze starym hasłem już nie przejdzie
 	n.Hash = h
+	if keep == "" { // hasło nadał administrator: urządzenia dodane wcześniej tracą dostęp
+		n.Keys = nil
+	}
 	a.viewers[k] = &n
 	if err := a.saveViewersLocked(); err != nil {
 		a.viewers[k] = old

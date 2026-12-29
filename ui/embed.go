@@ -74,7 +74,7 @@ func WebPage() string {
 var reLoginText = regexp.MustCompile(`>[^<>]*\pL[^<>]*<|(?:aria-label|placeholder)="[^"]*"`)
 
 // LoginPage – strona logowania (wersja na serwer) w podanym języku.
-func LoginPage(lang, msg string, hasAccount, totp, totpOptional bool) string {
+func LoginPage(lang, msg string, hasAccount, totp, totpOptional, keys bool) string {
 	m := ""
 	if msg != "" {
 		m = `<div class="msg" role="alert">` + html.EscapeString(msg) + `</div>`
@@ -90,7 +90,11 @@ func LoginPage(lang, msg string, hasAccount, totp, totpOptional bool) string {
 	if totpOptional { // nie każde konto ma kod z aplikacji
 		code = strings.Replace(strings.Replace(code, " required>", ">", 1), "Kod z aplikacji<", "Kod z aplikacji (jeśli włączony)<", 1)
 	}
-	p := strings.Replace(strings.Replace(loginTpl, "<!--MSG-->", m, 1), "<!--CODE-->", code, 1)
+	key := ""
+	if keys { // przycisk pokazuje skrypt, gdy przeglądarka to umie
+		key = `<button type="button" id="klucz" class="alt" hidden>Zaloguj odciskiem lub twarzą</button><div class="msg" id="kluczmsg" role="alert" hidden></div>`
+	}
+	p := strings.Replace(strings.Replace(strings.Replace(loginTpl, "<!--MSG-->", m, 1), "<!--CODE-->", code, 1), "<!--KEY-->", key, 1)
 	head, body, _ := strings.Cut(p, "<body>")
 	head = strings.Replace(strings.Replace(head, `lang="pl"`, `lang="`+lang+`"`, 1), "Baldur – logowanie", "Baldur – "+i18n.T(lang, "logowanie"), 1)
 	body = reLoginText.ReplaceAllStringFunc(body, func(s string) string {

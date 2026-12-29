@@ -83,20 +83,9 @@ func (a *App) termTarget(t string) (spec, cmd, title string, err error) {
 		return cfg.Pve, "exec pct enter " + id, "CT " + name, nil
 	}
 	if spec, ok := strings.CutPrefix(t, "host:"); ok && slices.Contains(cfg.Targets(), spec) {
-		return spec, "", hostTitle(spec), nil
+		return spec, "", a.hostLabel(spec), nil
 	}
 	return "", "", "", errors.New("nieznana maszyna")
-}
-
-func hostTitle(spec string) string {
-	h := spec
-	if i := strings.Index(h, "@"); i >= 0 {
-		h = h[i+1:]
-	}
-	if i := strings.Index(h, "."); i > 0 {
-		h = h[:i]
-	}
-	return h
 }
 
 func newID() string {

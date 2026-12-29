@@ -132,3 +132,10 @@ func TestChangesFromPackage(t *testing.T) {
 		t.Fatalf("z programu: %+v", info.Changes)
 	}
 }
+
+func TestParseChangesGroups(t *testing.T) {
+	c := ParseChanges("# X\n\n## 2.0.0 · d\n### New and changed\n- a\n\n### Fixes\n- b\n\n## 1.0.0 · d\n### Fixes\n- c\n", "1.0.0", "2.0.0")
+	if len(c) != 1 || strings.Join(c[0].Items, "|") != "### New and changed|a|### Fixes|b" {
+		t.Fatalf("%+v", c)
+	}
+}

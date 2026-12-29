@@ -130,6 +130,10 @@ func (a *App) StateView() json.RawMessage {
 		}
 	}
 	c := a.cfg
+	htags := map[string]string{}
+	for t, l := range a.hostTagsLocked() {
+		htags[al[t]] = l
+	}
 	extra := []string{}
 	for _, t := range a.cfg.Targets() {
 		if t != c.Pve && t != c.Pbs {
@@ -139,9 +143,9 @@ func (a *App) StateView() json.RawMessage {
 	b, err := json.Marshal(map[string]any{
 		"role": "podglad", "api": c.PveToken != "", "version": Version, "mode": a.Mode, "repo": Repo, "firstRun": false, "demoAPI": FakeAPI != nil,
 		"cfg": map[string]string{"Pve": al[c.Pve], "Pbs": al[c.Pbs], "Extra": strings.Join(extra, ","), "Exclude": "", "Snapshot": c.Snapshot, "Autoremove": c.Autoremove,
-			"Layout": c.Layout, "SchedOn": c.SchedOn, "SchedAt": c.SchedAt, "Birthday": c.Birthday, "BackupSto": c.BackupSto, "TimeZone": c.TimeZone, "Lang": c.Lang},
+			"Layout": c.Layout, "SchedOn": c.SchedOn, "SchedAt": c.SchedAt, "BackupSto": c.BackupSto, "TimeZone": c.TimeZone, "Lang": c.Lang},
 		"last": viewMachines(a.last, al), "vms": vms, "lastTime": a.lastTime, "status": sts, "statusTime": a.stTime, "refreshing": a.refresh,
-		"targets": targets, "job": job, "svc": map[string]any{"list": svcs, "certs": certs, "at": a.svc.at, "busy": a.svc.busy, "warnDays": CertWarnDays},
+		"targets": targets, "hostTags": htags, "job": job, "svc": map[string]any{"list": svcs, "certs": certs, "at": a.svc.at, "busy": a.svc.busy, "warnDays": CertWarnDays},
 		"speed": map[string]any{"running": running, "started": a.speed.started}, "bkWarn": a.watchStateLocked(false),
 		"busyT": map[string]any{}, "terms": []any{}, "shell": false, "disk": map[string]any{"running": ""}, "keyOk": map[string]any{}, "hostKeys": map[string]any{},
 		"self": map[string]any{"can": false}, "selfHost": selfHost(), "cfgFile": "", "logDir": "", "sshDir": "", "pubKey": "", "apiURL": "",
@@ -205,7 +209,7 @@ func (a *App) View(method, kind string, id int, rng, part, target string) (any, 
 		return hide(m, err)
 	case "backupLive":
 		return hide(a.BackupLive("", false))
-	case "smart":
+	case "smart", "diskTemps":
 		a.mu.Lock()
 		for t, n := range a.viewAliasLocked() {
 			if target == "host:"+n {
@@ -214,6 +218,9 @@ func (a *App) View(method, kind string, id int, rng, part, target string) (any, 
 			}
 		}
 		a.mu.Unlock()
+		if method == "diskTemps" {
+			return hide(a.DiskTemps(target, rng))
+		}
 		r, err := a.Smart(target, false)
 		if err != nil {
 			return hide(nil, err)

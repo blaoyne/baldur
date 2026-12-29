@@ -18,20 +18,22 @@ import (
 
 // CreateInfo – czym można wypełnić formularz: wolny numer, szablony, magazyny, mosty, zadania backupu, zajęte adresy.
 type CreateInfo struct {
-	NextID    int              `json:"nextid"`
-	Templates []map[string]any `json:"templates"`
-	Storages  []map[string]any `json:"storages"`
-	Bridges   []map[string]any `json:"bridges"`
-	Jobs      []map[string]any `json:"jobs"`
-	Names     []string         `json:"names"`
-	UsedIPs   []string         `json:"usedIPs"`
-	SuggestIP string           `json:"suggestIP"`
-	Gateway   string           `json:"gateway"`
-	Prefix    int              `json:"prefix"`
-	Nets      []*NetHint       `json:"nets"` // sieci, w których stoją już kontenery: VLAN → adres i brama
-	Keys      string           `json:"keys"`
-	Recipes   []*Recipe        `json:"recipes"`
-	HasNtfy   bool             `json:"hasNtfy"` // Baldur ma już kanał ntfy
+	NextID    int               `json:"nextid"`
+	Templates []map[string]any  `json:"templates"`
+	Storages  []map[string]any  `json:"storages"`
+	Bridges   []map[string]any  `json:"bridges"`
+	Jobs      []map[string]any  `json:"jobs"`
+	Names     []string          `json:"names"`
+	IDs       map[string]string `json:"ids"`    // zajęte numery → nazwa
+	BakIDs    []int             `json:"bakIDs"` // numery, które mają kopie, choć maszyny już nie ma
+	UsedIPs   []string          `json:"usedIPs"`
+	SuggestIP string            `json:"suggestIP"`
+	Gateway   string            `json:"gateway"`
+	Prefix    int               `json:"prefix"`
+	Nets      []*NetHint        `json:"nets"` // sieci, w których stoją już kontenery: VLAN → adres i brama
+	Keys      string            `json:"keys"`
+	Recipes   []*Recipe         `json:"recipes"`
+	HasNtfy   bool              `json:"hasNtfy"` // Baldur ma już kanał ntfy
 }
 
 // wszystkie pvesh naraz: każdy startuje sekundę–dwie, a po kolei formularz otwierał się kilkanaście sekund
@@ -44,6 +46,9 @@ j jobs /cluster/backup &
 j res /cluster/resources --type vm &
 ( i=0; for s in $(pvesh get /nodes/$n/storage --content vztmpl --enabled 1 --output-format json 2>/dev/null | grep -o '"storage":"[^"]*"' | cut -d'"' -f4); do
 	i=$((i + 1)); j tmpl.$i /nodes/$n/storage/$s/content --content vztmpl &
+done; wait ) &
+( for s in $(pvesh get /nodes/$n/storage --content backup --enabled 1 --output-format json 2>/dev/null | grep -o '"storage":"[^"]*"' | cut -d'"' -f4); do
+	timeout 15 pvesh get /nodes/$n/storage/$s/content --content backup --output-format json 2>/dev/null | tr '{,}' '\n\n\n' | sed -n 's/^ *"vmid" *: *"\{0,1\}\([0-9]\{1,9\}\).*/@bak \1/p' | sort -u >"$d/bak.$s" &
 done; wait ) &
 wait
 cat "$d"/* 2>/dev/null; rm -rf "$d"
@@ -61,10 +66,11 @@ func (a *App) CreateInfo() (*CreateInfo, error) {
 	}
 	ctx, cancel := context.WithTimeout(a.ctx, 40*time.Second)
 	defer cancel()
-	info := &CreateInfo{Templates: []map[string]any{}, Storages: []map[string]any{}, Bridges: []map[string]any{}, Jobs: []map[string]any{}, Names: []string{}, UsedIPs: []string{}, Keys: cfg.CtKeys, HasNtfy: cfg.NotifyNtfy != ""}
+	info := &CreateInfo{Templates: []map[string]any{}, Storages: []map[string]any{}, Bridges: []map[string]any{}, Jobs: []map[string]any{}, Names: []string{}, IDs: map[string]string{}, BakIDs: []int{}, UsedIPs: []string{}, Keys: cfg.CtKeys, HasNtfy: cfg.NotifyNtfy != ""}
 	info.Recipes, _ = Recipes()
 	used := map[string]bool{}
 	var nets []string
+	bak := map[int]bool{}
 	_, err := a.run.Run(ctx, cfg.Pve, createInfoCmd, nil, func(l string) {
 		if ip, ok := strings.CutPrefix(l, "@ip "); ok && reIPv4.MatchString(ip) {
 			used[ip] = true
@@ -72,6 +78,12 @@ func (a *App) CreateInfo() (*CreateInfo, error) {
 		}
 		if n, ok := strings.CutPrefix(l, "@net "); ok {
 			nets = append(nets, n)
+			return
+		}
+		if n, ok := strings.CutPrefix(l, "@bak "); ok {
+			if id, _ := strconv.Atoi(n); id > 0 {
+				bak[id] = true
+			}
 			return
 		}
 		rest, ok := strings.CutPrefix(l, "@j ")
@@ -109,6 +121,9 @@ func (a *App) CreateInfo() (*CreateInfo, error) {
 				if s, _ := r["name"].(string); s != "" {
 					info.Names = append(info.Names, s)
 				}
+				if id, ok := r["vmid"].(float64); ok {
+					info.IDs[strconv.Itoa(int(id))] = str(r["name"])
+				}
 			}
 		}
 	})
@@ -118,6 +133,13 @@ func (a *App) CreateInfo() (*CreateInfo, error) {
 	if info.NextID == 0 && len(info.Bridges) == 0 {
 		return nil, errors.New("host PVE nie odpowiedział na pvesh – czy " + cfg.Pve + " to Proxmox VE?")
 	}
+	for id := range bak {
+		if _, ok := info.IDs[strconv.Itoa(id)]; !ok {
+			info.BakIDs = append(info.BakIDs, id)
+		}
+	}
+	sort.Ints(info.BakIDs)
+	info.NextID = freeID(info.NextID, info.IDs, bak)
 	sort.Slice(info.Templates, func(i, k int) bool { return str(info.Templates[i]["volid"]) > str(info.Templates[k]["volid"]) })
 	sort.Slice(info.Bridges, func(i, k int) bool { return str(info.Bridges[i]["iface"]) < str(info.Bridges[k]["iface"]) })
 	for ip := range used {
@@ -256,6 +278,88 @@ func (a *App) IPCheck(ip string) (map[string]any, error) {
 		return nil, err
 	}
 	return map[string]any{"ip": ip, "busy": busy}, nil
+}
+
+// freeID – pierwszy numer, którego nie ma żadna maszyna ani żadna stara kopia: kopie nowego kontenera trafiłyby
+// do tej samej listy co kopie dawnego i retencja usuwałaby tamte.
+func freeID(id int, used map[string]string, bak map[int]bool) int {
+	if id == 0 {
+		return 0
+	}
+	for i := id; i < id+10000; i++ {
+		if _, ok := used[strconv.Itoa(i)]; !ok && !bak[i] {
+			return i
+		}
+	}
+	return id
+}
+
+// kandydaci po kolei, po 16 naraz: adres jest wolny, gdy nie ma go konfiguracja żadnego kontenera (także wyłączonego),
+// nie odpowiada na ping i nie widać go w tablicy ARP hosta
+const ipFreeCmd = `used=" $(grep -h '^net[0-9]*:' /etc/pve/lxc/*.conf 2>/dev/null | grep -o 'ip=[0-9.]*' | cut -c4- | tr '\n' ' ') "
+l=; n=0
+try() {
+	for i in $l; do ping -c1 -W1 "$i" >/dev/null 2>&1 & done; wait
+	for i in $l; do ip neigh show "$i" | grep -q lladdr && continue; ping -c1 -W1 "$i" >/dev/null 2>&1 && continue; echo "@free $i"; exit 0; done
+	l=; n=0
+}
+for i in $LIST; do
+	case $used in *" $i "*) continue ;; esac
+	l="$l $i"; n=$((n + 1)); [ $n -lt 16 ] || try
+done
+[ -z "$l" ] || try
+echo "@none"`
+
+// ipCands – adresy tej samej podsieci od podanego w górę, potem te przed nim
+func ipCands(cidr string) ([]string, error) {
+	host, nw, err := net.ParseCIDR(cidr)
+	if err != nil || host.To4() == nil {
+		return nil, errors.New("to nie jest adres IPv4 z maską")
+	}
+	h := host.To4()
+	pre, _ := nw.Mask.Size()
+	last := h[3] | ^nw.Mask[3] // rozgłoszeniowy, gdy podsieć jest /24 albo mniejsza
+	var out []string
+	add := func(o int) {
+		c := net.IPv4(h[0], h[1], h[2], byte(o))
+		if !nw.Contains(c) || c.Equal(nw.IP) || pre >= 24 && byte(o) == last {
+			return
+		}
+		out = append(out, c.String())
+	}
+	for o := int(h[3]); o < 255; o++ {
+		add(o)
+	}
+	for o := 2; o < int(h[3]); o++ {
+		add(o)
+	}
+	return out, nil
+}
+
+// IPFree – pierwszy naprawdę wolny adres, licząc od podanego (a.b.c.d/nn)
+func (a *App) IPFree(cidr string) (map[string]any, error) {
+	l, err := ipCands(cidr)
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(a.ctx, 60*time.Second)
+	defer cancel()
+	free, none := "", false
+	if _, err = a.run.Run(ctx, a.Config().Pve, "LIST='"+strings.Join(l, " ")+"'\n"+ipFreeCmd, nil, func(s string) {
+		if ip, ok := strings.CutPrefix(s, "@free "); ok && reIPv4.MatchString(ip) {
+			free = ip
+		}
+		none = none || s == "@none"
+	}); err != nil {
+		return nil, err
+	}
+	if none {
+		return nil, errors.New("w tej sieci nie ma wolnego adresu")
+	}
+	if free == "" {
+		return nil, errors.New("nie udało się sprawdzić adresów")
+	}
+	return map[string]any{"ip": free}, nil
 }
 
 // NewCT – parametry z formularza

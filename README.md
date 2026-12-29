@@ -35,8 +35,12 @@ and other Debian or Ubuntu machines. Baldur connects over SSH and installs no ag
 - **Services:** checks your addresses before and after updates, warns about expiring certificates
 - **Monitoring:** live usage, history from the Proxmox API, snapshots, backups, container and host options
 - **Tools:** cleanup, reclaiming disk space, apt repair, journal, Oh My Zsh, web terminal, disk map, speed tests, new container wizard
+- **Restore:** a container from a backup, as a new one next to the original or in its place, with a safety backup first
+- **Sign-in:** password, app code, or fingerprint and Face ID; separate read-only accounts
 - **Service window:** unattended updates of selected containers and hosts, with a report
-- **What runs where:** Docker containers and services of every machine, with ports and addresses; start, restart and stop containers
+- **What runs where:** Docker containers and services of every machine, with ports and addresses; live logs, start, restart and stop containers
+- **Syslog server:** entries from the router, switches and other devices (UniFi events included), live and searchable; UDP and TCP, off by default
+- **Docker stacks:** edit docker-compose.yml and .env with a preview of the changes, a snapshot, a service check and a way back to the previous version
 - **Docker images:** finds newer images and, when you ask, updates compose services with a snapshot taken first
 - **Disks and files:** S.M.A.R.T. health of physical machines, file upload by dropping on a machine
 - **Notifications:** Home Assistant, ntfy, Pushover

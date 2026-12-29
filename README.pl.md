@@ -35,8 +35,12 @@ i inne maszyny z Debianem albo Ubuntu. Baldur łączy się po SSH i nie instaluj
 - **Usługi:** sprawdza Twoje adresy przed aktualizacją i po niej, ostrzega o kończących się certyfikatach
 - **Podgląd:** zużycie na żywo, historia z API Proxmoxa, migawki, backupy, opcje kontenerów i hosta
 - **Narzędzia:** sprzątanie, odzyskiwanie miejsca, naprawa apt, dziennik, Oh My Zsh, terminal, mapa dysku, testy prędkości, kreator kontenera
+- **Przywracanie:** kontener z kopii jako nowy obok albo w miejsce obecnego, z kopią bezpieczeństwa przed nadpisaniem
+- **Logowanie:** hasło, kod z aplikacji albo odcisk palca i Face ID; osobne konta tylko do podglądu
 - **Okno serwisowe:** samodzielne aktualizacje wybranych kontenerów i hostów, z raportem
-- **Co gdzie działa:** kontenery Dockera i usługi każdej maszyny, z portami i adresami; uruchamianie, restart i zatrzymywanie kontenerów
+- **Co gdzie działa:** kontenery Dockera i usługi każdej maszyny, z portami i adresami; logi na żywo, uruchamianie, restart i zatrzymywanie kontenerów
+- **Serwer syslog:** wpisy z routera, przełączników i innych urządzeń (także zdarzenia UniFi), na żywo i z szukaniem; UDP i TCP, domyślnie wyłączony
+- **Stacki Dockera:** edycja docker-compose.yml i .env z podglądem zmian, migawką, sprawdzeniem usług i powrotem do poprzedniej wersji
 - **Obrazy Dockera:** wykrywa nowsze obrazy i na polecenie aktualizuje usługi z plikiem compose, z migawką przed zmianą
 - **Dyski i pliki:** stan S.M.A.R.T. maszyn fizycznych, wgrywanie plików przeciągnięciem na maszynę
 - **Powiadomienia:** Home Assistant, ntfy, Pushover

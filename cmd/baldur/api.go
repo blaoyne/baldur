@@ -73,6 +73,7 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 		Snap     string              `json:"snap"`
 		Start    bool                `json:"start"`
 		UPID     string              `json:"upid"`
+		Tail     int                 `json:"tail"`
 		TID      string              `json:"tid"`
 		Cols     int                 `json:"cols"`
 		Rows     int                 `json:"rows"`
@@ -86,6 +87,15 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 		Node     core.NodeOpts       `json:"node"`
 		Report   core.ReportReq      `json:"report"`
 		Win      core.WinCfg         `json:"win"`
+		Restore  core.RestoreReq     `json:"restore"`
+		Stack    core.StackEdit      `json:"stack"`
+		Q        string              `json:"q"`
+		Host     string              `json:"host"`
+		Sev      int                 `json:"sev"`
+		Since    int64               `json:"since"`
+		Before   int64               `json:"before"`
+		Port     int                 `json:"port"`
+		Days     int                 `json:"days"`
 	}
 	if len(raw) > 0 {
 		if err := json.Unmarshal(raw, &arg); err != nil {
@@ -130,8 +140,6 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 		return nil, a.SetLang(arg.Data)
 	case "i18n":
 		return i18n.Dict(arg.Data), nil
-	case "setBirthday":
-		return nil, a.SetBirthday(arg.Data)
 	case "testKeys":
 		go a.TestKeys()
 		return nil, nil
@@ -153,6 +161,22 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 		return nil, a.BackupDelete(arg.Key)
 	case "backupRemove":
 		return nil, a.BackupRemove(arg.ID, arg.Key)
+	case "backupPurge":
+		return a.BackupPurge(arg.ID, arg.Keys)
+	case "backupProtect":
+		return nil, a.BackupProtect(arg.ID, arg.Key, arg.Start)
+	case "restoreInfo":
+		return a.RestoreInfo(arg.ID, arg.Key)
+	case "setHostName":
+		return nil, a.SetHostName(arg.Target, arg.Name)
+	case "destroyInfo":
+		return a.DestroyInfo(arg.ID)
+	case "destroy":
+		return nil, a.Destroy(arg.ID, arg.Confirm, arg.Start)
+	case "restore":
+		return nil, a.Restore(arg.Restore)
+	case "netLink":
+		return nil, a.NetLink(arg.ID, arg.From)
 	case "backupVerify":
 		u, err := a.BackupVerify(arg.ID, arg.Key, arg.Kind == "all")
 		return map[string]string{"upid": u}, err
@@ -177,6 +201,18 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 		return a.Apps(arg.Target)
 	case "dockCtl":
 		return a.DockCtl(arg.Target, arg.Name, arg.Act)
+	case "stackCtl":
+		return a.StackCtl(arg.Target, arg.Name, arg.Act)
+	case "stackRead":
+		return a.StackRead(arg.Target, arg.Name)
+	case "stackCheck":
+		return a.StackCheck(arg.Stack)
+	case "stackApply":
+		return nil, a.StackApply(arg.Stack)
+	case "stackRestore":
+		return nil, a.StackRestore(arg.Stack)
+	case "dockTail":
+		return a.DockTail(arg.Target, arg.Name)
 	case "progs":
 		return a.Progs(arg.Target)
 	case "progsInstall":
@@ -198,6 +234,9 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 	case "tagSave":
 		return nil, a.TagSave(arg.Key, arg.Name, arg.Data, arg.Act)
 	case "tagPut":
+		if arg.Kind == "host" {
+			return nil, a.HostTag(arg.Target, arg.Name, arg.Start)
+		}
 		return nil, a.TagPut(arg.Kind, arg.ID, arg.Name, arg.Start)
 	case "putStart":
 		return a.PutStart(arg.Target, arg.Path, arg.Name, arg.From, arg.Start, arg.Range, arg.Snap)
@@ -288,6 +327,12 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 		return nil, a.TermResize(arg.TID, arg.Cols, arg.Rows)
 	case "termClose":
 		return nil, a.TermClose(arg.TID)
+	case "dlogOpen":
+		return a.DlogOpen(arg.Target, arg.Name, arg.Tail)
+	case "dlogRead":
+		return a.DlogRead(arg.TID, arg.From)
+	case "dlogClose":
+		return nil, a.DlogClose(arg.TID)
 	case "nodeOptions":
 		return a.NodeOptions()
 	case "nodePlan":
@@ -306,6 +351,8 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 		return ui.Xterm(a.Mode != "web" && a.Mode != "dev"), nil
 	case "speedGet":
 		return a.SpeedGet(arg.Target)
+	case "diskTemps":
+		return a.DiskTemps(arg.Target, arg.Range)
 	case "wanGet":
 		return a.WanGet(arg.Range)
 	case "speedStop":
@@ -314,6 +361,8 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 		return nil, a.SpeedRun(arg.Target)
 	case "createInfo":
 		return a.CreateInfo()
+	case "ipFree":
+		return a.IPFree(arg.IP)
 	case "ipCheck":
 		return a.IPCheck(arg.IP)
 	case "recipeResult":
@@ -339,6 +388,10 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 		return nil, a.SetTheme(arg.Theme)
 	case "setFont":
 		return nil, a.SetFont(arg.Font)
+	case "syslog":
+		return a.Syslog(arg.Q, arg.Host, arg.Sev, arg.Since, arg.Before)
+	case "syslogSet":
+		return nil, a.SyslogSet(arg.Start, arg.Port, arg.Days)
 	case "logs":
 		return a.Logs(), nil
 	case "readLog":

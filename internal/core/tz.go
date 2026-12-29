@@ -4,7 +4,6 @@ import (
 	"errors"
 	"github.com/blaoyne/baldur/ui/i18n"
 	"os"
-	"regexp"
 	"time"
 )
 
@@ -56,24 +55,6 @@ func (a *App) SetLang(l string) error {
 	}
 	a.mu.Lock()
 	a.cfg.Lang = l
-	c, first := a.cfg, a.firstRun
-	a.mu.Unlock()
-	a.changed()
-	if first {
-		return nil
-	}
-	return c.Save()
-}
-
-var reBirthday = regexp.MustCompile(`^(0[1-9]|[12]\d|3[01])\.(0[1-9]|1[0-2])$`)
-
-// SetBirthday – „DD.MM” albo puste; ozdoby na Nabrzeżu w tym dniu
-func (a *App) SetBirthday(d string) error {
-	if d != "" && !reBirthday.MatchString(d) {
-		return errors.New("data urodzin: dzień i miesiąc, np. 05.09")
-	}
-	a.mu.Lock()
-	a.cfg.Birthday = d
 	c, first := a.cfg, a.firstRun
 	a.mu.Unlock()
 	a.changed()

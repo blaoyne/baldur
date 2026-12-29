@@ -103,8 +103,8 @@ func (d *tagData) styleStr() string {
 
 func (a *App) tagsRead() (*tagData, error) {
 	pve := a.Config().Pve
-	if pve == "" {
-		return nil, errNoPve
+	if pve == "" { // same hosty: kolory z nazwy
+		return &tagData{style: map[string]string{}, color: map[string][2]string{}, on: map[string][]string{}}, nil
 	}
 	ctx, cancel := context.WithTimeout(a.ctx, 20*time.Second)
 	defer cancel()
@@ -131,6 +131,7 @@ func (a *App) Tags() ([]TagUse, error) {
 	if err != nil {
 		return nil, err
 	}
+	a.addHostTags(d)
 	res := []TagUse{}
 	ix := map[string]int{}
 	for _, id := range d.ids {
@@ -237,14 +238,108 @@ func (a *App) TagSave(old, name, bg, fg string) error {
 			cmds = append(cmds, "pvesh set /cluster/options --tag-style "+quote(now))
 		}
 	}
-	if len(cmds) == 0 {
+	if len(cmds) > 0 && a.Config().Pve != "" {
+		if err := a.tagRun(cmds); err != nil {
+			return err
+		}
+		_, _ = a.tagsRead()
+	}
+	if name == old {
 		return nil
 	}
-	if err := a.tagRun(cmds); err != nil {
-		return err
+	return a.editHostTags(func(_ string, l []string) []string {
+		for i, t := range l {
+			if t == old {
+				l[i] = name
+			}
+		}
+		return l
+	})
+}
+
+// Hosty spoza PVE (serwer kopii, zwykłe maszyny) nie mają znaczników w Proxmoxie, więc trzyma je sam Baldur.
+// Kolory są wspólne: ten sam znacznik wygląda tak samo na kontenerze i na hoście.
+
+func (a *App) tagHosts() []string {
+	return slices.DeleteFunc(a.cfg.Targets(), func(t string) bool { return t == a.cfg.Pve })
+}
+
+// hostTagsLocked – host → „a;b”; tylko hosty, które są w ustawieniach
+func (a *App) hostTagsLocked() map[string]string {
+	out, ok := map[string]string{}, a.tagHosts()
+	for _, l := range strings.Split(a.cfg.HostTags, "\n") {
+		if t, v, cut := strings.Cut(l, " "); cut && v != "" && slices.Contains(ok, t) {
+			out[t] = v
+		}
 	}
-	_, _ = a.tagsRead()
+	return out
+}
+
+func (a *App) addHostTags(d *tagData) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	m := a.hostTagsLocked()
+	for _, t := range a.tagHosts() {
+		if m[t] != "" {
+			d.ids = append(d.ids, "host:"+t)
+			d.on["host:"+t] = strings.Split(m[t], ";")
+		}
+	}
+}
+
+func (a *App) editHostTags(f func(host string, l []string) []string) error {
+	a.mu.Lock()
+	m := a.hostTagsLocked()
+	var out []string
+	for _, t := range a.tagHosts() {
+		var l, n []string
+		if m[t] != "" {
+			l = strings.Split(m[t], ";")
+		}
+		for _, x := range f(t, l) {
+			if !slices.Contains(n, x) {
+				n = append(n, x)
+			}
+		}
+		if len(n) > 0 {
+			out = append(out, t+" "+strings.Join(n, ";"))
+		}
+	}
+	if s := strings.Join(out, "\n"); s != a.cfg.HostTags {
+		a.cfg.HostTags = s
+		c := a.cfg
+		a.mu.Unlock()
+		a.changed()
+		return c.Save()
+	}
+	a.mu.Unlock()
 	return nil
+}
+
+// HostTag – dodaje albo zdejmuje znacznik z hosta spoza PVE
+func (a *App) HostTag(target, name string, on bool) error {
+	a.mu.Lock()
+	known := slices.Contains(a.tagHosts(), target)
+	a.mu.Unlock()
+	if !known {
+		return errors.New("nieznana maszyna")
+	}
+	if !reTagName.MatchString(name) {
+		return errors.New("znacznik: litery bez polskich znaków, cyfry, _ - . + (bez spacji)")
+	}
+	if on {
+		name = strings.ToLower(name)
+	}
+	return a.editHostTags(func(t string, l []string) []string {
+		if t != target {
+			return l
+		}
+		l = slices.DeleteFunc(l, func(x string) bool { return x == name })
+		if on {
+			l = append(l, name)
+		}
+		return l
+	})
 }
 
 // TagPut – dodaje albo zdejmuje znacznik z jednej maszyny

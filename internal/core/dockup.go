@@ -13,8 +13,8 @@ import (
 	"time"
 )
 
-// reKeep – bazy danych i Immich: nowy obraz może wymagać ręcznej migracji, więc domyślnie nie są zaznaczone
-var reKeep = regexp.MustCompile(`(?i)(postgres|pgvecto|vectorchord|timescale|mysql|mariadb|percona|mongo|redis|valkey|keydb|influx|clickhouse|elasticsearch|opensearch|meilisearch|qdrant|couchdb|cassandra|immich)`)
+// reKeep – bazy danych, Immich i Valhalla (gotowy graf tras na dysku): nowy obraz może wymagać ręcznej migracji albo wielu godzin przebudowy, więc domyślnie nie są zaznaczone
+var reKeep = regexp.MustCompile(`(?i)(postgres|pgvecto|vectorchord|timescale|mysql|mariadb|percona|mongo|redis|valkey|keydb|influx|clickhouse|elasticsearch|opensearch|meilisearch|qdrant|couchdb|cassandra|immich|valhalla)`)
 
 var dockPath = "" // tylko dla testów
 
@@ -164,7 +164,7 @@ if [ -n "$bad" ]; then
   echo "@e nie wstało po aktualizacji:$bad"; exit 1
 fi
 [ -z "$slow" ] || echo "jeszcze startuje:$slow"
-for o in $(printf '%s\n' "${old[@]}" | sort -u); do docker image rm "$o" >/dev/null 2>&1 && echo "stary obraz usunięty"; done
+for o in $(printf '%s\n' "${old[@]}" | sort -u); do case "$(docker image inspect -f '{{.RepoTags}}' "$o" 2>/dev/null)" in *baldur-poprzednia/*) continue ;; esac; docker image rm "$o" >/dev/null 2>&1 && echo "stary obraz usunięty"; done
 echo "@ok"
 exit 0
 `

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -50,7 +51,7 @@ func parsePbsHist(out []string) (map[string]any, error) {
 			}
 			o := map[string]float64{"time": t}
 			for from, to := range keys {
-				if v, ok := p[from].(float64); ok {
+				if v, ok := p[from].(float64); ok && v >= 0 { // po restarcie liczniki ruszają od zera i RRD zapisuje ujemną prędkość
 					o[to] = v
 				}
 			}
@@ -64,11 +65,35 @@ func parsePbsHist(out []string) (map[string]any, error) {
 	stores := map[string]any{}
 	for k, raw := range sec {
 		if n, ok := strings.CutPrefix(k, "store:"); ok && rePbsName.MatchString(n) {
-			stores[n] = pts(raw, map[string]string{"used": "used", "total": "total", "available": "avail"})
+			stores[n] = mounted(pts(raw, map[string]string{"used": "used", "total": "total", "available": "avail"}))
 		}
 	}
 	s3 := []string{}
 	_ = json.Unmarshal(sec["s3"], &s3)
 	return map[string]any{"s3": s3, "stores": stores, "rrd": pts(sec["node"], map[string]string{"cpu": "cpu", "iowait": "iowait", "loadavg": "loadavg", "memtotal": "memtotal", "memused": "memused",
 		"swaptotal": "swaptotal", "swapused": "swapused", "netin": "netin", "netout": "netout", "read_bytes": "diskread", "write_bytes": "diskwrite"})}, nil
+}
+
+// mounted – bez punktów sprzed zamontowania udziału: tuż po starcie PBS mierzy w tym miejscu dysk systemowy,
+// więc pojemność jest nagle inna niż zwykle, a zajętość bez sensu
+func mounted(l []map[string]float64) []map[string]float64 {
+	var t []float64
+	for _, p := range l {
+		if v := p["total"]; v > 0 {
+			t = append(t, v)
+		}
+	}
+	if len(t) < 3 {
+		return l
+	}
+	slices.Sort(t)
+	mid := t[len(t)/2]
+	for _, p := range l {
+		if v, ok := p["total"]; ok && (v < mid*0.9 || v > mid*1.1) {
+			delete(p, "used")
+			delete(p, "avail")
+			delete(p, "total")
+		}
+	}
+	return l
 }

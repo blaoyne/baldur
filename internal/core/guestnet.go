@@ -24,6 +24,8 @@ type GuestNet struct {
 	GW   string `json:"gw,omitempty"`
 	Br   string `json:"br,omitempty"`
 	MAC  string `json:"mac,omitempty"`
+	Off  bool   `json:"off,omitempty"` // karta odłączona w Proxmoxie (link_down)
+	N    int    `json:"n"`             // numer karty: net0 → 0
 }
 
 var reNetNum = regexp.MustCompile(`^net(\d+)$`)
@@ -59,7 +61,7 @@ func confNetMap(c map[string]string) []GuestNet {
 	sort.Slice(l, func(i, j int) bool { return l[i].n < l[j].n })
 	out := []GuestNet{}
 	for _, x := range l {
-		g := GuestNet{Name: "net" + strconv.Itoa(x.n)}
+		g := GuestNet{Name: "net" + strconv.Itoa(x.n), N: x.n}
 		ci := c["ipconfig"+strconv.Itoa(x.n)] // cloud-init w maszynie wirtualnej
 		for _, p := range strings.Split(x.v+","+ci, ",") {
 			k, v, _ := strings.Cut(p, "=")
@@ -68,6 +70,8 @@ func confNetMap(c map[string]string) []GuestNet {
 				g.Name = v
 			case k == "bridge":
 				g.Br = v
+			case k == "link_down":
+				g.Off = v == "1"
 			case k == "gw":
 				g.GW = v
 			case k == "tag":

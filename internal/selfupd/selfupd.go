@@ -61,6 +61,9 @@ func ParseChanges(md, current, upTo string) []Change {
 			}
 			continue
 		}
+		if cur != nil && strings.HasPrefix(l, "### ") { // grupa: strona robi z tego nagłówek
+			cur.Items = append(cur.Items, strings.TrimSpace(l))
+		}
 		if it, ok := strings.CutPrefix(strings.TrimSpace(l), "- "); ok && cur != nil {
 			cur.Items = append(cur.Items, strings.TrimSpace(it))
 		}

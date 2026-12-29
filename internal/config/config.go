@@ -39,11 +39,12 @@ type Config struct {
 	CtKeys     string `json:"CtKeys,omitempty"`     // klucze SSH wpisywane do nowych kontenerów (kreator)
 	PublicURL  string `json:"PublicURL,omitempty"`  // adres Baldura do kliknięcia w powiadomieniu
 	// nowe w 3.15
-	TimeZone string `json:"TimeZone,omitempty"` // "Europe/Berlin"; "" = strefa systemu
-	Services string `json:"Services,omitempty"` // adresy usług, po jednym w linii: „adres maszyna”
-	ProxyOn  string `json:"ProxyOn,omitempty"`  // maszyna z reverse proxy (po jej aktualizacji sprawdzane są wszystkie adresy)
-	Lang     string `json:"Lang,omitempty"`     // pl, en, de, es – powiadomienia (i cały program w oknie Windows); w przeglądarce każde urządzenie ma swój
-	Birthday string `json:"Birthday,omitempty"` // "DD.MM" – ozdoby na Nabrzeżu
+	TimeZone  string `json:"TimeZone,omitempty"`  // "Europe/Berlin"; "" = strefa systemu
+	HostNames string `json:"HostNames,omitempty"` // własne nazwy innych hostów: linie „root@adres nazwa”
+	HostTags  string `json:"HostTags,omitempty"`  // znaczniki hostów spoza PVE: linie „root@adres a;b”
+	Services  string `json:"Services,omitempty"`  // adresy usług, po jednym w linii: „adres maszyna”
+	ProxyOn   string `json:"ProxyOn,omitempty"`   // maszyna z reverse proxy (po jej aktualizacji sprawdzane są wszystkie adresy)
+	Lang      string `json:"Lang,omitempty"`      // pl, en, de, es – powiadomienia (i cały program w oknie Windows); w przeglądarce każde urządzenie ma swój
 	// nowe w 3.3 – API Proxmoxa (token): historia, zasilanie, migawki, backupy
 	PveAPI    string `json:"PveAPI,omitempty"`    // https://pve1.example.com:8006
 	PveToken  string `json:"PveToken,omitempty"`  // uzytkownik@pve!nazwa=sekret
@@ -51,6 +52,7 @@ type Config struct {
 	PvePin    string `json:"PvePin,omitempty"`    // odcisk certyfikatu, gdy samopodpisany
 	BackupSto string `json:"BackupSto,omitempty"` // magazyn na ręczne backupy (pbs)
 	// nowe w 4.9
+	Syslog   string `json:"Syslog,omitempty"`   // serwer syslog: „port dni”, "" = wyłączony
 	ImgCheck string `json:"ImgCheck,omitempty"` // "" = pytaj rejestry o nowsze obrazy Dockera, "0" = nie
 }
 
@@ -128,7 +130,7 @@ func Load() (Config, bool, error) {
 	str("Layout", &c.Layout)
 	str("Theme", &c.Theme)
 	str("Font", &c.Font)
-	for k, p := range map[string]*string{"TimeZone": &c.TimeZone, "Birthday": &c.Birthday, "Lang": &c.Lang, "Services": &c.Services, "ProxyOn": &c.ProxyOn, "SchedOn": &c.SchedOn, "SchedAt": &c.SchedAt, "NotifyHA": &c.NotifyHA, "NotifyNtfy": &c.NotifyNtfy,
+	for k, p := range map[string]*string{"TimeZone": &c.TimeZone, "HostNames": &c.HostNames, "HostTags": &c.HostTags, "Lang": &c.Lang, "Services": &c.Services, "ProxyOn": &c.ProxyOn, "SchedOn": &c.SchedOn, "SchedAt": &c.SchedAt, "NotifyHA": &c.NotifyHA, "NotifyNtfy": &c.NotifyNtfy,
 		"NtfyToken": &c.NtfyToken, "PushToken": &c.PushToken, "PushUser": &c.PushUser,
 		"PveAPI": &c.PveAPI, "PveToken": &c.PveToken, "PveNode": &c.PveNode, "PvePin": &c.PvePin, "BackupSto": &c.BackupSto, "NotifyMode": &c.NotifyMode, "NotifyJobs": &c.NotifyJobs, "NotifyTerm": &c.NotifyTerm, "NotifyBk": &c.NotifyBk, "ImgCheck": &c.ImgCheck, "CtKeys": &c.CtKeys, "PublicURL": &c.PublicURL} {
 		str(k, p)
@@ -141,6 +143,9 @@ func Load() (Config, bool, error) {
 	}
 	if c.Layout != "lista" && c.Layout != "karty" && c.Layout != "zadanie" && c.Layout != "nabrzeze" {
 		c.Layout = "lista"
+	}
+	if _, old := raw["Birthday"]; old { // pole usunięte w 4.13.1 – zapisana data znika z pliku od razu
+		_ = c.Save()
 	}
 	return c, false, nil
 }

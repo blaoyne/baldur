@@ -29,6 +29,9 @@ var (
 // ErrPinned – obraz podany przez skrót: z definicji się nie zmienia
 var ErrPinned = errors.New("pinned")
 
+// ErrLocal – Docker Hub nie zna takiego obrazu bez nazwy konta, czyli zbudowano go na tej maszynie
+var ErrLocal = errors.New("local")
+
 // Parse – „jellyfin/jellyfin”, „ghcr.io/x/y:tag”, „nginx”
 func Parse(s string) (Ref, error) {
 	if strings.Contains(s, "@") {
@@ -82,6 +85,9 @@ func (c *Client) Digest(ctx context.Context, r Ref) (string, error) {
 		if res, err = c.head(ctx, u, tok); err != nil {
 			return "", err
 		}
+	}
+	if r.Host == "registry-1.docker.io" && strings.HasPrefix(r.Repo, "library/") && (res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusNotFound) {
+		return "", ErrLocal
 	}
 	if res.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("%s: HTTP %d", r.Host, res.StatusCode)

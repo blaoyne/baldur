@@ -37,7 +37,7 @@ func demoApps(spec, cmd string) []string {
 	n := 0
 	ct := func(name, st, code, health, ports string, h int) string {
 		n++
-		return fmt.Sprintf("C|%064d|/%s|%s|%s|%s|%s|%s|%s", n, name, st, code, ago(h), ago(h), health, ports)
+		return fmt.Sprintf("C|%064d|/%s|%s|%s|%s|%s|%s|%s", n, name, st, code, ago(h), ago(h), health, ports) + demoStackOf(name)
 	}
 	u := func(name, desc string) string { return "U|running|" + name + ".service loaded active running " + desc }
 	sys := []string{u("cron", "Regular background program processing daemon"), u("dbus", "D-Bus System Message Bus"), u("ssh", "OpenBSD Secure Shell server"), u("systemd-journald", "Journal Service"), u("systemd-logind", "User Login Management"), "P|0.0.0.0:22|ssh.service", "@end"}
@@ -47,7 +47,7 @@ func demoApps(spec, cmd string) []string {
 	}
 	switch id {
 	case "101":
-		return append([]string{"@docker ok", ct("immich_server", "running", "0", "healthy", "0.0.0.0#2283,::#2283,", 98), ct("immich_postgres", "running", "0", "healthy", "", 98), ct("immich_redis", "running", "0", "healthy", "", 98), ct("immich_machine_learning", "exited", "137", "", "", 5),
+		return append([]string{"@docker ok", ct("immich_server", "running", "0", "healthy", "0.0.0.0#2283,::#2283,", 98), ct("immich_postgres", "running", "0", "healthy", "", 98), ct("immich_redis", "running", "0", "healthy", "", 98), ct("immich_machine_learning", "exited", "137", "", "", 5), ct("metube", "running", "0", "healthy", "0.0.0.0#8081,", 40), ct("old_test", "running", "0", "", "0.0.0.0#8085,", 900), "F|/opt/immich/docker-compose.yml", "F|/opt/metube/compose.yaml",
 			u("jellyfin", "Jellyfin Media Server"), u("docker", "Docker Application Container Engine"), u("containerd", "containerd container runtime"), "P|0.0.0.0:8096|jellyfin.service"}, sys...)
 	case "102":
 		return append([]string{"@docker ok", ct("uptime-kuma", "running", "0", "healthy", "0.0.0.0#3001,", 300), ct("dozzle", "running", "0", "", "0.0.0.0#8080,", 300), u("docker", "Docker Application Container Engine")}, sys...)

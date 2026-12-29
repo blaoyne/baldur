@@ -24,7 +24,7 @@ import (
 	"github.com/blaoyne/baldur/internal/sshx"
 )
 
-const Version = "4.12.5"
+const Version = "4.16.2"
 
 // Repo – strona projektu (odnośniki „O programie” i zgłoszenie błędu)
 const Repo = "https://github.com/blaoyne/baldur"
@@ -60,6 +60,8 @@ type QItem struct {
 	Plan     int      `json:"plan,omitempty"`   // ile pakietów miało pójść
 	Pre      []string `json:"pre,omitempty"`    // adresy, które odpowiadały przed aktualizacją
 	Broken   []string `json:"broken,omitempty"` // …a po niej już nie
+	Bad      []string `json:"bad,omitempty"`    // stack: kontenery, które nie wstały
+	Failed   bool     `json:"failed,omitempty"` // stack: zmiana weszła, ale nie działa
 }
 
 type Job struct {
@@ -109,6 +111,8 @@ func (j *Job) item(key string) *QItem {
 
 type App struct {
 	hostNet     *HostNet
+	sysMu       sync.Mutex
+	sys         *syslogd
 	smartRead   map[string]bool    // maszyny odczytane w ostatnim obiegu
 	smart       map[string]*Smart  // stan dysków
 	puts        map[string]*putJob // wgrywane pliki
@@ -125,11 +129,13 @@ type App struct {
 	run         Runner
 	mon         *monitor // karta Monitoring
 	terms       terms
+	dlogs       dlogs
 	disk        diskBox
 	speed       speedBox
 	svc         svcBox           // adresy usług
 	liveEnd     map[string]int64 // kiedy Baldur pierwszy raz zobaczył koniec kopii (numer zadania → czas)
 	wan         wanBox           // historia opóźnienia łącza
+	dtemp       dtBox            // historia temperatury dysków
 	recipeRes   *RecipeResult    // wynik ostatniego przepisu, z hasłem – tylko w pamięci
 	NotifyTest  func() error     // próbne powiadomienie z bieżących ustawień
 	pbsReloadAt int64            // kiedy Baldur przeładował usługę kopii (starsze błędy uchwytu już się nie liczą)
@@ -271,8 +277,10 @@ type fingerprinter interface{ Fingerprint(spec string) string }
 
 func (a *App) Close() {
 	a.cancel()
+	a.syslogClose()
 	a.mu.Lock()
 	a.wan.save()
+	a.dtemp.save()
 	a.mu.Unlock()
 	a.log.Close()
 }
@@ -313,6 +321,7 @@ func (a *App) State() json.RawMessage {
 		"job":        a.job,
 		"keyOk":      a.keyOk,
 		"targets":    a.cfg.Targets(),
+		"hostTags":   a.hostTagsLocked(),
 		"mode":       a.Mode,
 		"selfHost":   selfHost(),
 		"repo":       Repo,
@@ -514,7 +523,11 @@ func (a *App) invokeJob(target, kindSelf, args, pkgs string, ev Events, attach s
 	buf := []string{applog.Stamp(fmt.Sprintf("── %s  (%s)", target, what))}
 	var mu sync.Mutex
 	jobID, seen := attach, 0
+	own := a.alias(target)
 	onLine := func(l string) {
+		if own != "" && strings.HasPrefix(l, "@# self ") {
+			l = "@# self " + own
+		}
 		mu.Lock()
 		defer mu.Unlock()
 		if v, ok := strings.CutPrefix(l, "@= job "); ok && jobID == "" {
@@ -1648,6 +1661,7 @@ func (a *App) status1(target, kind string) *HostStatus {
 		mu.Unlock()
 	})
 	st := parseStatus(target, kind, lines)
+	st.rename(a.alias(target))
 	if err != nil {
 		st.Err = err.Error()
 	}
@@ -1859,7 +1873,7 @@ func (a *App) SaveConfig(c config.Config) error {
 	old := a.cfg
 	c.Theme = old.Theme // motyw zmienia tylko SetTheme
 	c.Font = old.Font
-	c.Birthday = old.Birthday
+	c.HostNames, c.HostTags, c.Syslog = old.HostNames, old.HostTags, old.Syslog
 	c.Lang = old.Lang
 	if c.TimeZone == "" {
 		c.TimeZone = old.TimeZone

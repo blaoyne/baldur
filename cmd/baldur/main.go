@@ -92,6 +92,7 @@ func main() {
 		run = dm
 		core.FakeAPI = dm.api
 		core.ShellFunc = dm.shell
+		core.StreamFunc = dm.stream
 		core.FakeProbe = demoProbe
 		core.RegDigest = func(context.Context, registry.Ref) (string, error) { return demoDigest("b"), nil }
 		cfg.Services = demoServices
@@ -111,6 +112,7 @@ func main() {
 			}
 			return sh, nil
 		}
+		core.StreamFunc = pool.Stream
 	}
 	notify := newNotifier()
 	app := core.New(cfg, first, run, notify.poke)
@@ -138,8 +140,15 @@ func main() {
 	go winLoop(app)
 	if *demo {
 		app.WanSeed(demoWan())
+		app.DiskTempSeed(demoDiskTemps(app.Config().Targets()))
+	} else {
+		go diskTempLoop(app)
 	}
 	go wanLoop(app)
+	app.SyslogStart()
+	if *demo && app.Mode != "window" {
+		go demoSyslog(app)
+	}
 
 	if *serve != "" || *dev != "" {
 		addr := *serve
@@ -259,6 +268,15 @@ func wanLoop(app *core.App) {
 	for {
 		app.WanSample()
 		time.Sleep(time.Minute)
+	}
+}
+
+// diskTempLoop – temperatura dysków co 5 minut, a tych czytanych przez smartctl co pół godziny
+func diskTempLoop(app *core.App) {
+	time.Sleep(40 * time.Second)
+	for i := 0; ; i++ {
+		app.DiskTempSample(i%6 == 0)
+		time.Sleep(5 * time.Minute)
 	}
 }
 
@@ -389,7 +407,7 @@ func sendJobNotice(app *core.App, j core.Job) {
 			}
 		}
 		m = notify.Msg{Title: title, Body: body, Prio: prio, Tags: []string{"baldur"}}
-	case "upgrade", "install", "tool", "reboot", "create", "docker":
+	case "upgrade", "install", "tool", "reboot", "create", "docker", "restore", "destroy", "stack":
 		if c.NotifyJobs != "1" && len(j.Broken()) == 0 { // usługa, która nie wstała po aktualizacji – zawsze
 			return
 		}

@@ -663,7 +663,7 @@ func InstallKey(spec, password, pubKey string) error {
 	if err != nil {
 		if strings.Contains(err.Error(), "brak logowania kluczem") {
 			if lastAuthErr := lastAuth(spec); lastAuthErr != "" && !strings.Contains(lastAuthErr, "password") && !strings.Contains(lastAuthErr, "keyboard-interactive") {
-				return errors.New("serwer nie pozwala logować się hasłem przez SSH – dopisz klucz ręcznie (polecenie w INSTALL.md)")
+				return errors.New("serwer nie pozwala logować się hasłem przez SSH – dopisz klucz ręcznie, polecenie jest w tym samym oknie")
 			}
 			return errors.New("serwer nie przyjął hasła (złe hasło?)")
 		}
@@ -742,6 +742,43 @@ func (p *Pool) Shell(spec, cmd string, cols, rows int) (*Shell, error) {
 	}
 	ok = true
 	return &Shell{s: s, in: in, out: out, free: func() { <-sl }}, nil
+}
+
+// Stream – polecenie bez PTY z otwartym wejściem (logi na żywo). Zamknięcie sesji zamyka mu wejście.
+func (p *Pool) Stream(spec, cmd string) (io.ReadWriteCloser, error) {
+	sl := p.slot(spec)
+	select {
+	case sl <- struct{}{}:
+	default:
+		return nil, errors.New("za dużo otwartych sesji na tym połączeniu, spróbuj za chwilę")
+	}
+	ok := false
+	defer func() {
+		if !ok {
+			<-sl
+		}
+	}()
+	c, err := p.Client(spec)
+	if err != nil {
+		return nil, err
+	}
+	s, err := c.NewSession()
+	if err != nil {
+		p.Forget(spec)
+		return nil, err
+	}
+	in, err := s.StdinPipe()
+	if err == nil {
+		var out io.Reader
+		if out, err = s.StdoutPipe(); err == nil {
+			if err = s.Start(cmd); err == nil {
+				ok = true
+				return &Shell{s: s, in: in, out: out, free: func() { <-sl }}, nil
+			}
+		}
+	}
+	s.Close()
+	return nil, err
 }
 
 func (sh *Shell) Read(b []byte) (int, error)  { return sh.out.Read(b) }

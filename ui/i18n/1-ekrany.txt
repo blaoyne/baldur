@@ -73,7 +73,7 @@ i {0} więcej – w Pakietach ¦ and {0} more – in Packages ¦ und {0} weitere
 brak w historii Baldura ¦ nothing in Baldur's history ¦ nichts im Verlauf von Baldur ¦ nada en el historial de Baldur
 Mapa dysku ¦ Disk map ¦ Disk-Karte ¦ Mapa del disco
 Karta maszyny ¦ Machine page ¦ Maschinenseite ¦ Ficha de la máquina
-Aktualizuj tylko tę ¦ Update only this one ¦ Nur diese aktualisieren ¦ Actualizar solo esta
+Aktualizuj {0} ¦ Update {0} ¦ {0} aktualisieren ¦ Actualizar {0}
 Do aktualizacji · {0} ¦ To update · {0} ¦ Zu aktualisieren · {0} ¦ Por actualizar · {0}
 Ostatnie aktualizacje ¦ Recent updates ¦ Letzte Updates ¦ Últimas actualizaciones
 Otwiera Sieć i od razu mierzy łącze tej maszyny do Internetu (ok. pół minuty) ¦ Opens Network and measures this machine's Internet link right away (about half a minute) ¦ Öffnet Netzwerk und misst sofort die Internetleitung dieser Maschine (ca. eine halbe Minute) ¦ Abre Red y mide enseguida la conexión a Internet de esta máquina (medio minuto aprox.)

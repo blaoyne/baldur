@@ -82,6 +82,9 @@ func Latest(repo, current string) (*Release, error) {
 	r := &Release{Version: strings.TrimPrefix(g.Tag, "v"), Current: current, Date: g.At.Local().Format("2006-01-02"), Items: []string{}, URL: repo + "/releases/latest"}
 	r.Newer = Compare(r.Version, current) > 0
 	for _, l := range strings.Split(strings.ReplaceAll(g.Body, "\r", ""), "\n") {
+		if strings.HasPrefix(l, "### ") {
+			r.Items = append(r.Items, strings.TrimSpace(l))
+		}
 		if it, ok := strings.CutPrefix(strings.TrimSpace(l), "- "); ok {
 			r.Items = append(r.Items, strings.TrimSpace(it))
 		}

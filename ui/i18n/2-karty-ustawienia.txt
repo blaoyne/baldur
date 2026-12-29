@@ -120,7 +120,7 @@ Wykonanie odblokuje się po sprawdzeniu na sucho. ¦ Running unlocks after the d
 Sprawdzam {0} z {1}… ¦ Checking {0} of {1}… ¦ Prüfe {0} von {1}… ¦ Comprobando {0} de {1}…
 Sprawdź na sucho ({0}) ¦ Dry run ({0}) ¦ Probelauf ({0}) ¦ Simular ({0})
 sprawdzam na sucho – nic się nie zmienia na maszynach ({0} z {1}) ¦ dry run – nothing changes on the machines ({0} of {1}) ¦ Probelauf – auf den Maschinen ändert sich nichts ({0} von {1}) ¦ simulación: no cambia nada en las máquinas ({0} de {1})
-Wykonanie obejmie tylko {0}, na których jest coś do zrobienia. ¦ Only {0} with something to do will be included. ¦ Ausgeführt wird nur auf {0}, wo es etwas zu tun gibt. ¦ Solo se ejecutará en {0} donde haya algo que hacer.
+Wykonanie obejmie tylko maszyny, na których jest coś do zrobienia: {#0}. ¦ Only machines with something to do will be included: {0}. ¦ Ausgeführt wird nur auf Maschinen, auf denen es etwas zu tun gibt: {0}. ¦ Solo se ejecutará en las máquinas donde haya algo que hacer: {0}.
 Nigdzie nie ma nic do zrobienia ✓ ¦ Nothing to do anywhere ✓ ¦ Nirgends etwas zu tun ✓ ¦ No hay nada que hacer en ninguna ✓
 Plan: {0} ¦ Plan: {0} ¦ Plan: {0} ¦ Plan: {0}
 Narzędzie ¦ Tool ¦ Werkzeug ¦ Herramienta
@@ -168,7 +168,6 @@ Nabrzeże (układ D) ¦ Quayside (layout D) ¦ Hafenzeile (Layout D) ¦ Muelle (
 Tło z pogody i pory dnia ¦ Background from weather and time of day ¦ Hintergrund nach Wetter und Tageszeit ¦ Fondo según el tiempo y la hora
 Ruch sieciowy (kropki) ¦ Network traffic (dots) ¦ Netzwerkverkehr (Punkte) ¦ Tráfico de red (puntos)
 Akcenty okolicznościowe (święta, Nowy Rok, Wielkanoc, 3 maja, 11 listopada) ¦ Seasonal touches (Christmas, New Year, Easter) ¦ Festliche Akzente (Weihnachten, Neujahr, Ostern, 3. Oktober) ¦ Detalles festivos (Navidad, Año Nuevo, Reyes, Pascua, 12 de octubre)
-Urodziny ¦ Birthday ¦ Geburtstag ¦ Cumpleaños
 DD.MM ¦ DD.MM ¦ TT.MM ¦ DD.MM
 Położenie z tej przeglądarki ¦ Location from this browser ¦ Standort aus diesem Browser ¦ Ubicación de este navegador
 {0} · pogoda z Open-Meteo ¦ {0} · weather from Open-Meteo ¦ {0} · Wetter von Open-Meteo ¦ {0} · tiempo de Open-Meteo
@@ -319,7 +318,6 @@ logi: {0} ¦ logs: {0} ¦ Logs: {0} ¦ registros: {0}
 Dziennik zmian ¦ Changelog ¦ Änderungsprotokoll (auf Englisch) ¦ Historial de cambios (en inglés)
 ta wersja ¦ this version ¦ diese Version ¦ esta versión
 Pokaż mniej ¦ Show less ¦ Weniger anzeigen ¦ Mostrar menos
-Wszystkie wersje ({0}) ¦ All versions ({0}) ¦ Alle Versionen ({0}) ¦ Todas las versiones ({0})
 Upuść, żeby zaktualizować Baldura ¦ Drop to update Baldur ¦ Loslassen, um Baldur zu aktualisieren ¦ Suelta para actualizar Baldur
 Tu nie można zaktualizować Baldura ¦ Baldur cannot be updated here ¦ Baldur lässt sich hier nicht aktualisieren ¦ Aquí no se puede actualizar Baldur
 Paczka ¦ Package ¦ Paket ¦ Paquete

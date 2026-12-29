@@ -33,7 +33,7 @@ type DockImg struct {
 	Files  string `json:"files,omitempty"`
 	Env    string `json:"env,omitempty"`
 	Up     bool   `json:"up,omitempty"`   // Baldur umie go zaktualizować
-	Keep   bool   `json:"keep,omitempty"` // baza danych albo Immich: domyślnie niezaznaczony
+	Keep   bool   `json:"keep,omitempty"` // baza danych, Immich albo Valhalla: domyślnie niezaznaczony
 }
 
 type imgBox struct {
@@ -218,7 +218,7 @@ func (a *App) checkImages() {
 			x := &l[i]
 			r := ans[x.Image]
 			switch {
-			case strings.HasPrefix(x.Image, "sha256:") || r == nil:
+			case strings.HasPrefix(x.Image, "sha256:") || r == nil || errors.Is(r.err, registry.ErrLocal):
 				x.State = "local"
 			case errors.Is(r.err, registry.ErrPinned):
 				x.State = "pin"

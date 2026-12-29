@@ -28,5 +28,5 @@ A missing text stays in Polish. `go test ./ui/i18n` checks the files.
 
 ## Releases
 
-Change `Version` in `internal/core/app.go` and both changelogs, then push a tag such as `v4.0.1`. GitHub Actions builds the
+Change `Version` in `internal/core/app.go` and both changelogs (group the entries under "New and changed" and "Fixes"), then push a tag such as `v4.0.1`. GitHub Actions builds the
 packages and creates a draft release.

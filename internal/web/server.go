@@ -24,7 +24,7 @@ type Backend struct {
 	Subscribe func(f func()) (cancel func())
 	ReadLog   func(name string) (string, error)
 	Page      func() string
-	LoginPage func(lang, msg string, hasAccount, totp, totpOptional bool) string
+	LoginPage func(lang, msg string, hasAccount, totp, totpOptional, keys bool) string
 	// konto tylko do podglądu: osobny, okrojony stan i osobna, krótka lista poleceń (nil = podgląd nic nie dostaje)
 	ViewState    func() []byte
 	ViewDispatch func(method string, body []byte) (any, error)
@@ -125,6 +125,7 @@ func (s *Server) Handler() http.Handler {
 		io.WriteString(w, "ok\n")
 	})
 	mux.HandleFunc("/login", s.login)
+	mux.HandleFunc("/login/klucz", s.keyLogin)
 	mux.HandleFunc("/logout", s.logout)
 	mux.HandleFunc("/events", s.events)
 	mux.HandleFunc("/api/", s.api)
@@ -171,7 +172,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if r.Method != http.MethodPost {
 		msg := map[string]string{"zle": "Zły login albo hasło.", "kod": "Zły kod z aplikacji (albo już użyty – poczekaj na następny).", "blokada": "Za dużo prób – spróbuj za kilkanaście minut."}[r.URL.Query().Get("b")]
-		io.WriteString(w, s.be.LoginPage(loginLang(r), msg, s.auth.HasAccount(), s.auth.TOTPOn(), s.auth.TOTPOptional()))
+		io.WriteString(w, s.be.LoginPage(loginLang(r), msg, s.auth.HasAccount(), s.auth.TOTPOn(), s.auth.TOTPOptional(), s.hasKeys(r)))
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 4096)
@@ -191,9 +192,18 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/login?b="+b, http.StatusSeeOther)
 		return
 	}
+	s.setCookie(w, r, tok)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+func (s *Server) setCookie(w http.ResponseWriter, r *http.Request, tok string) {
 	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: tok, Path: "/", HttpOnly: true, Secure: s.https(r),
 		SameSite: http.SameSiteStrictMode, MaxAge: sessionDays * 86400})
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+func (s *Server) hasKeys(r *http.Request) bool {
+	st, err := s.site(r)
+	return err == nil && s.auth.KeysOn(st.rp)
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
@@ -243,6 +253,7 @@ func (s *Server) viewAPI(w http.ResponseWriter, r *http.Request, role, method st
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "zaloguj się ponownie", "login": "1"})
 		return
 	case method == "sessions" || method == "revoke" || method == "changePassword" ||
+		method == "keyList" || method == "keyBegin" || method == "keyAdd" || method == "keyDelete" ||
 		method == "totpInfo" || method == "totpBegin" || method == "totpEnable" || method == "totpDisable":
 		res, err = s.ownAccount(r, method, b)
 	case method == "speedLAN":
@@ -269,6 +280,8 @@ var ErrNotAllowed = errors.New("not allowed")
 // ownAccount – sprawy własnego konta, takie same dla obu ról
 func (s *Server) ownAccount(r *http.Request, method string, b []byte) (res any, err error) {
 	switch method {
+	case "keyList", "keyBegin", "keyAdd", "keyDelete":
+		return s.keyAPI(r, method, b)
 	case "sessions":
 		list := s.auth.Sessions(s.token(r))
 		ips := make([]string, 0, len(list))
@@ -319,7 +332,7 @@ func (s *Server) adminAPI(w http.ResponseWriter, r *http.Request, method string,
 	var res any
 	var err error
 	switch method {
-	case "sessions", "revoke", "changePassword", "totpInfo", "totpBegin", "totpEnable", "totpDisable":
+	case "sessions", "revoke", "changePassword", "totpInfo", "totpBegin", "totpEnable", "totpDisable", "keyList", "keyBegin", "keyAdd", "keyDelete":
 		res, err = s.ownAccount(r, method, b)
 	case "viewers":
 		res = s.auth.Viewers()
@@ -352,6 +365,10 @@ func (s *Server) adminAPI(w http.ResponseWriter, r *http.Request, method string,
 			break
 		}
 		err = s.auth.Elevate(s.token(r), a.Password, a.Code, s.clientIP(r))
+	case "keyElevate":
+		if !s.NoAuth {
+			res, err = s.keyElevate(r, b)
+		}
 	case "speedToken":
 		var t, u string
 		t, u, err = s.lan.newToken()
@@ -379,24 +396,37 @@ func (s *Server) adminAPI(w http.ResponseWriter, r *http.Request, method string,
 				go s.be.OnTerm(t, s.clientIP(r))
 			}
 		}
-	case "putStart":
+	case "dlogOpen":
+		// logi kontenera: bez świeżego hasła, ale też przypięte do urządzenia, które je otworzyło
+		res, err = s.be.Dispatch(method, b)
+		if m, ok := res.(map[string]any); ok && err == nil {
+			id, _ := m["id"].(string)
+			s.termMu.Lock()
+			s.terms[id] = Owner(s.token(r))
+			s.termMu.Unlock()
+		}
+	case "putStart", "stackRead", "stackCheck", "stackApply", "stackRestore": // hasła z .env i pliki z prawami roota
 		if !s.NoAuth && !s.auth.Elevated(s.token(r)) {
 			writeJSON(w, http.StatusOK, map[string]string{"error": "potwierdź hasło", "elevate": "1"})
 			return
 		}
 		res, err = s.be.Dispatch(method, b)
-	case "termRead", "termWrite", "termResize", "termClose":
+	case "termRead", "termWrite", "termResize", "termClose", "dlogRead", "dlogClose":
 		var a struct {
 			TID string `json:"tid"`
 		}
 		_ = json.Unmarshal(b, &a)
 		s.termMu.Lock()
 		own, known := s.terms[a.TID]
-		if method == "termClose" {
+		if method == "termClose" || method == "dlogClose" {
 			delete(s.terms, a.TID)
 		}
 		s.termMu.Unlock()
 		if !s.NoAuth && (!known || own != Owner(s.token(r))) {
+			if method == "dlogRead" || method == "dlogClose" {
+				res = map[string]any{"gone": true, "end": true, "next": 0, "lines": []any{}}
+				break
+			}
 			if method == "termRead" {
 				res = map[string]any{"end": true, "why": "ten terminal otwarto na innym urządzeniu", "next": 0}
 				break

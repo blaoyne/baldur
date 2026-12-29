@@ -445,13 +445,13 @@ func TestBackupNames(t *testing.T) {
 	var puts []string
 	FakeAPI = func(method, path string, form url.Values) (json.RawMessage, error) {
 		if method == "PUT" {
-			puts = append(puts, path+" "+form.Get("notes-template"))
+			puts = append(puts, path+" "+form.Get("storage")+" "+form.Get("notes-template"))
 		}
-		return json.RawMessage(`[{"id":"backup-a1"},{"id":"backup-b2","notes-template":"moje"},{"id":"backup-c3","notes-template":""}]`), nil
+		return json.RawMessage(`[{"id":"backup-a1","storage":"pbs"},{"id":"backup-b2","notes-template":"moje"},{"id":"backup-c3","storage":"nas","notes-template":""}]`), nil
 	}
 	defer func() { FakeAPI = nil }()
 	n, err := a.BackupNames()
-	if err != nil || n != 2 || len(puts) != 2 || puts[0] != "/cluster/backup/backup-a1 {{guestname}} {{vmid}}" || !strings.Contains(puts[1], "backup-c3") {
+	if err != nil || n != 2 || len(puts) != 2 || puts[0] != "/cluster/backup/backup-a1 pbs {{guestname}} {{vmid}}" || !strings.Contains(puts[1], "backup-c3 nas ") {
 		t.Fatalf("%d %v %q", n, err, puts)
 	}
 }

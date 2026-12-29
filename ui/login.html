@@ -18,9 +18,32 @@ label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#BAC2CD}
 input{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #2F3844;background:#10141A;color:#E8ECF1;font:inherit}
 input:focus{outline:2px solid #5A6573;border-color:#D3DAE3}
 button{min-height:46px;border-radius:11px;border:0;background:linear-gradient(180deg,#EEF1F5,#B9C2CD);color:#11151B;font:650 15px inherit;font-family:inherit;cursor:pointer;box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 6px 18px rgba(0,0,0,.35)}
+.alt{background:#1C232D;color:#E8ECF1;border:1px solid #2F3844;box-shadow:none}.alt[disabled]{opacity:.6;cursor:default}
 .msg{color:#F08A7A;font-size:14px}.mut{color:#8C96A4;font-size:12.5px;text-align:center}
 code{font-family:"Cascadia Mono",Consolas,monospace;color:#D3DAE3}
 </style>
+<script>
+addEventListener('DOMContentLoaded', () => {
+  const b = document.getElementById('klucz'), m = document.getElementById('kluczmsg');
+  if (!b || !window.PublicKeyCredential) return;
+  b.hidden = false;
+  const un = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const en = x => btoa(String.fromCharCode(...new Uint8Array(x))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const post = d => fetch('/login/klucz', { method: 'POST', credentials: 'same-origin', headers: { 'X-Baldur': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(d) }).then(r => r.json()).then(r => { if (r.error) throw new Error(r.error); return r.result; });
+  b.onclick = async () => {
+    b.disabled = true; m.hidden = true;
+    try {
+      const o = await post({});
+      const c = await navigator.credentials.get({ publicKey: { challenge: un(o.challenge), rpId: o.rp, userVerification: 'required', timeout: 120000 } });
+      await post({ id: en(c.rawId), client: en(c.response.clientDataJSON), auth: en(c.response.authenticatorData), sig: en(c.response.signature) });
+      location.replace('/');
+    } catch (e) {
+      if (e.name !== 'NotAllowedError' && e.name !== 'AbortError') { m.textContent = e.message; m.hidden = false; }
+      b.disabled = false;
+    }
+  };
+});
+</script>
 </head>
 <body>
 <main>
@@ -31,6 +54,7 @@ code{font-family:"Cascadia Mono",Consolas,monospace;color:#D3DAE3}
 <label>Hasło<input name="pass" type="password" autocomplete="current-password" required></label>
 <!--CODE-->
 <button type="submit">Zaloguj</button>
+<!--KEY-->
 </form>
 <div class="mut">aktualizacje Proxmoxa · Debian · Ubuntu</div>
 <div class="mut">© Blaoyne 2026</div>

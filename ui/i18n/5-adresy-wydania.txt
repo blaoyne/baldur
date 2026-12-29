@@ -701,9 +701,7 @@ Okno serwisowe: obrazy Dockera ¦ Service window: Docker images ¦ Wartungsfenst
 Baldur pobiera nowe obrazy, podmienia kontenery i sprawdza, czy wstały. Reszta usług z tego samego pliku compose działa dalej. Udaną aktualizację kończy usunięcie starego obrazu. ¦ Baldur pulls the new images, replaces the containers and checks that they came up. Other services from the same compose file keep running. After a successful update the old image is removed. ¦ Baldur lädt die neuen Images, ersetzt die Container und prüft, ob sie laufen. Andere Dienste aus derselben Compose-Datei laufen weiter. Nach einem erfolgreichen Update wird das alte Image entfernt. ¦ Baldur descarga las imágenes nuevas, sustituye los contenedores y comprueba que arrancan. Los demás servicios del mismo archivo compose siguen funcionando. Si todo va bien, borra la imagen antigua.
 Baldur łączy się z tą maszyną po SSH. Nie ma jej w Proxmoxie, więc nie ma też wykresów, migawek ani kopii. ¦ Baldur connects to this machine over SSH. It is not in Proxmox, so there are no charts, snapshots or backups. ¦ Baldur verbindet sich per SSH mit dieser Maschine. Sie ist nicht in Proxmox, daher gibt es keine Diagramme, Snapshots oder Sicherungen. ¦ Baldur se conecta a esta máquina por SSH. No está en Proxmox, así que no hay gráficos, instantáneas ni copias.
 Baldur: dysk wymaga uwagi ¦ Baldur: a disk needs attention ¦ Baldur: Eine Festplatte braucht Aufmerksamkeit ¦ Baldur: un disco requiere atención
-Brak zgody na odczyt stanu dysków. Uruchom jeszcze raz „Przygotuj host” w Ustawieniach. ¦ No permission to read disk health. Run “Prepare host” in Settings again. ¦ Keine Berechtigung, den Zustand der Laufwerke zu lesen. Führen Sie „Host vorbereiten“ in den Einstellungen erneut aus. ¦ Sin permiso para leer el estado de los discos. Ejecuta de nuevo «Preparar host» en Ajustes.
-Stan dysków odczyta program smartctl. Zainstalujesz go w Narzędziach (smartmontools). ¦ Disk health is read by smartctl. You can install it in Tools (smartmontools). ¦ Den Zustand der Laufwerke liest smartctl. Sie können es unter Werkzeuge installieren (smartmontools). ¦ El estado de los discos lo lee smartctl. Puedes instalarlo en Herramientas (smartmontools).
-Odczyt raz na dobę i po otwarciu karty; uśpionych dysków nie budzi. Powiadomienie przychodzi, gdy stan dysku się pogorszy. ¦ Read once a day and when the card is opened; sleeping disks are not woken. You get a notification when a disk gets worse. ¦ Wird einmal täglich und beim Öffnen der Karte gelesen; schlafende Laufwerke werden nicht geweckt. Eine Benachrichtigung kommt, wenn sich der Zustand verschlechtert. ¦ Se lee una vez al día y al abrir la ficha; no despierta los discos dormidos. Llega un aviso cuando un disco empeora.
+Odczyt raz na dobę i po otwarciu karty, sama temperatura co 5 minut (dyski talerzowe co pół godziny); uśpionych dysków nie budzi. Powiadomienie przychodzi, gdy stan dysku się pogorszy. ¦ Read once a day and when the card is opened, the temperature alone every 5 minutes (hard disks every half hour); sleeping disks are not woken. You get a notification when a disk gets worse. ¦ Wird einmal täglich und beim Öffnen der Karte gelesen, nur die Temperatur alle 5 Minuten (Festplatten jede halbe Stunde); schlafende Laufwerke werden nicht geweckt. Eine Benachrichtigung kommt, wenn sich der Zustand verschlechtert. ¦ Se lee una vez al día y al abrir la ficha, solo la temperatura cada 5 minutos (discos duros cada media hora); no despierta los discos dormidos. Llega un aviso cuando un disco empeora.
 Odczytaj ponownie ¦ Read again ¦ Erneut lesen ¦ Leer de nuevo
 Dyski ¦ Disks ¦ Laufwerke ¦ Discos
 Błędy odczytu ¦ Read errors ¦ Lesefehler ¦ Errores de lectura
@@ -805,13 +803,13 @@ Zaktualizuj ({#0}) ¦ Update ({#0}) ¦ Aktualisieren ({#0}) ¦ Actualizar ({#0})
 Zaktualizuj obrazy ({#0}) ¦ Update images ({#0}) ¦ Images aktualisieren ({#0}) ¦ Actualizar imágenes ({#0})
 najpierw migawka ¦ snapshot first ¦ vorher Snapshot ¦ antes, una instantánea
 Gdy magazyn nie umie migawek, Baldur zrobi zamiast niej kopię zapasową. ¦ If the storage has no snapshots, Baldur makes a backup instead. ¦ Wenn der Speicher keine Snapshots kann, macht Baldur stattdessen eine Sicherung. ¦ Si el almacenamiento no admite instantáneas, Baldur hace una copia de seguridad.
-Bazy danych i Immich nie są zaznaczone: nowa wersja może wymagać ręcznych kroków. Zajrzyj najpierw do opisu wydania. ¦ Databases and Immich are not selected: a new version may need manual steps. Read the release notes first. ¦ Datenbanken und Immich sind nicht ausgewählt: Eine neue Version kann manuelle Schritte erfordern. Lesen Sie zuerst die Versionshinweise. ¦ Las bases de datos e Immich no están marcadas: una versión nueva puede requerir pasos manuales. Lee antes las notas de la versión.
+Bazy danych, Immich i Valhalla nie są zaznaczone: nowa wersja może wymagać ręcznych kroków. Zajrzyj najpierw do opisu wydania. ¦ Databases, Immich and Valhalla are not selected: a new version may need manual steps. Read the release notes first. ¦ Datenbanken, Immich und Valhalla sind nicht ausgewählt: Eine neue Version kann manuelle Schritte erfordern. Lesen Sie zuerst die Versionshinweise. ¦ Las bases de datos, Immich y Valhalla no están marcadas: una versión nueva puede requerir pasos manuales. Lee antes las notas de la versión.
 bez pliku compose, tylko ręcznie ¦ no compose file, manual only ¦ ohne Compose-Datei, nur manuell ¦ sin archivo compose, solo a mano
 z Portainera, zaktualizuj go tam ¦ from Portainer, update it there ¦ aus Portainer, dort aktualisieren ¦ de Portainer, actualízalo allí
 docker compose · na żywo ¦ docker compose · live ¦ docker compose · live ¦ docker compose · en directo
 aktualizuj też obrazy Dockera ¦ also update Docker images ¦ auch Docker-Images aktualisieren ¦ actualizar también las imágenes de Docker
 Na wybranych maszynach nie ma kontenerów z plikiem compose. ¦ The selected machines have no containers with a compose file. ¦ Auf den gewählten Maschinen gibt es keine Container mit Compose-Datei. ¦ Las máquinas elegidas no tienen contenedores con archivo compose.
-Po pakietach Baldur pobierze nowe obrazy, podmieni kontenery i sprawdzi, czy wstały. Wcześniej robi migawkę albo kopię. Bazy danych i Immich są domyślnie pominięte. ¦ After the packages Baldur pulls new images, replaces the containers and checks that they came up. It takes a snapshot or a backup first. Databases and Immich are skipped by default. ¦ Nach den Paketen lädt Baldur neue Images, ersetzt die Container und prüft, ob sie laufen. Vorher macht er einen Snapshot oder eine Sicherung. Datenbanken und Immich werden standardmäßig übersprungen. ¦ Después de los paquetes, Baldur descarga las imágenes nuevas, sustituye los contenedores y comprueba que arrancan. Antes hace una instantánea o una copia. Las bases de datos e Immich se omiten por defecto.
+Po pakietach Baldur pobierze nowe obrazy, podmieni kontenery i sprawdzi, czy wstały. Wcześniej robi migawkę albo kopię. Bazy danych, Immich i Valhalla są domyślnie pominięte. ¦ After the packages Baldur pulls new images, replaces the containers and checks that they came up. It takes a snapshot or a backup first. Databases, Immich and Valhalla are skipped by default. ¦ Nach den Paketen lädt Baldur neue Images, ersetzt die Container und prüft, ob sie laufen. Vorher macht er einen Snapshot oder eine Sicherung. Datenbanken, Immich und Valhalla werden standardmäßig übersprungen. ¦ Después de los paquetes, Baldur descarga las imágenes nuevas, sustituye los contenedores y comprueba que arrancan. Antes hace una instantánea o una copia. Las bases de datos, Immich y Valhalla se omiten por defecto.
 Migawka ¦ Snapshot ¦ Snapshot ¦ Instantánea
 Sprawdzenie ¦ Check ¦ Prüfung ¦ Comprobación
 Kopia zapasowa zamiast migawki ¦ Backup instead of a snapshot ¦ Sicherung statt Snapshot ¦ Copia en lugar de instantánea
@@ -873,3 +871,333 @@ Kopie z niektórych zadań nie mają nazwy maszyny. ¦ Backups from some jobs la
 Baldur dopisze do tych zadań szablon notatki z nazwą i numerem maszyny, taki sam, jaki można ustawić w Proxmoxie. Dotyczy następnych kopii. ¦ Baldur adds a note template with the machine name and number to these jobs, the same one you can set in Proxmox. It applies to future backups. ¦ Baldur ergänzt diese Aufträge um eine Notizvorlage mit Name und Nummer der Maschine, wie man sie auch in Proxmox setzen kann. Gilt für künftige Sicherungen. ¦ Baldur añade a estas tareas una plantilla de nota con el nombre y el número de la máquina, igual que la de Proxmox. Se aplica a las próximas copias.
 Dodaj nazwy ({0}) ¦ Add names ({0}) ¦ Namen ergänzen ({0}) ¦ Añadir nombres ({0})
 Następne kopie będą miały nazwę maszyny ✓ ¦ Future backups will carry the machine name ✓ ¦ Künftige Sicherungen tragen den Maschinennamen ✓ ¦ Las próximas copias llevarán el nombre de la máquina ✓
+Najpierw snapshot, jeśli storage pozwala (zostają 3 ostatnie, najwyżej 5 dni). ¦ A snapshot first, if the storage allows it (the last 3 are kept, for up to 5 days). ¦ Zuerst ein Snapshot, falls der Speicher es erlaubt (die letzten 3 bleiben, höchstens 5 Tage). ¦ Primero un snapshot, si el almacenamiento lo permite (se conservan los 3 últimos, 5 días como máximo).
+Aktualizacja działa na serwerze niezależnie od połączenia. ¦ The update runs on the server regardless of the connection. ¦ Das Update läuft auf dem Server unabhängig von der Verbindung. ¦ La actualización corre en el servidor al margen de la conexión.
+{#0} maszynie ¦ {0} machine ¦ {0} Maschine ¦ {0} máquina
+{#0} maszynach ¦ {0} machines ¦ {0} Maschinen ¦ {0} máquinas
+ostatnie sprawdzenie się nie udało ¦ the last check failed ¦ die letzte Prüfung ist fehlgeschlagen ¦ la última comprobación falló
+potrzebny po aktualizacji ¦ needed after the update ¦ nach dem Update nötig ¦ necesario tras la actualización
+Przywróć… ¦ Restore… ¦ Wiederherstellen… ¦ Restaurar…
+Przywróć ¦ Restore ¦ Wiederherstellen ¦ Restaurar
+Przywróć kopię ¦ Restore backup ¦ Sicherung wiederherstellen ¦ Restaurar copia
+czytam kopię… ¦ reading the backup… ¦ Sicherung wird gelesen… ¦ leyendo la copia…
+Jako nowy kontener ¦ As a new container ¦ Als neuer Container ¦ Como contenedor nuevo
+Obecny działa dalej. Nowy będzie wyłączony i odłączony od sieci, więc nic się nie zderzy. ¦ The current one keeps running. The new one stays off and disconnected from the network, so nothing collides. ¦ Der jetzige läuft weiter. Der neue bleibt aus und vom Netz getrennt, damit nichts kollidiert. ¦ El actual sigue en marcha. El nuevo queda apagado y desconectado de la red, así nada choca.
+W miejsce ¦ In place of ¦ Anstelle von ¦ En lugar de
+Wszystko, co zmieniło się po tej kopii, zniknie. ¦ Everything changed after this backup will be lost. ¦ Alles, was sich nach dieser Sicherung geändert hat, geht verloren. ¦ Se perderá todo lo que cambió después de esta copia.
+Najpierw kopia obecnego stanu ¦ Back up the current state first ¦ Zuerst den jetzigen Stand sichern ¦ Primero una copia del estado actual
+Bez niej nie będzie do czego wrócić, gdyby przywracanie się nie udało. ¦ Without it there is nothing to go back to if the restore fails. ¦ Ohne sie gibt es kein Zurück, falls die Wiederherstellung fehlschlägt. ¦ Sin ella no habrá a qué volver si la restauración falla.
+Migawki tego kontenera zostaną usunięte. ¦ This container's snapshots will be deleted. ¦ Die Snapshots dieses Containers werden gelöscht. ¦ Se eliminarán los snapshots de este contenedor.
+Wpisz nazwę, żeby potwierdzić: ¦ Type the name to confirm: ¦ Zum Bestätigen den Namen eingeben: ¦ Escribe el nombre para confirmar:
+obok nazwy wolne miejsce ¦ free space next to the name ¦ freier Platz neben dem Namen ¦ junto al nombre, el espacio libre
+W kopii nie ma danych z: ¦ The backup has no data from: ¦ Die Sicherung enthält keine Daten aus: ¦ La copia no tiene datos de:
+Katalogi z hosta zostają, jak były: ¦ Host directories stay as they were: ¦ Host-Verzeichnisse bleiben, wie sie waren: ¦ Los directorios del host quedan como estaban:
+Bez katalogów z hosta, żeby nie zmieniać tych samych plików: ¦ Without host directories, so the same files are not changed twice: ¦ Ohne Host-Verzeichnisse, damit nicht dieselben Dateien geändert werden: ¦ Sin los directorios del host, para no modificar los mismos archivos:
+Nadpisz i przywróć ¦ Overwrite and restore ¦ Überschreiben und wiederherstellen ¦ Sobrescribir y restaurar
+odłączona ¦ disconnected ¦ getrennt ¦ desconectada
+Podłącz ¦ Connect ¦ Verbinden ¦ Conectar
+Karta podłączona ✓ ¦ Card connected ✓ ¦ Karte verbunden ✓ ¦ Tarjeta conectada ✓
+nie da się odczytać tej kopii: {0} ¦ this backup cannot be read: {0} ¦ diese Sicherung ist nicht lesbar: {0} ¦ no se puede leer esta copia: {0}
+nie da się odczytać tej kopii ¦ this backup cannot be read ¦ diese Sicherung ist nicht lesbar ¦ no se puede leer esta copia
+tego kontenera już nie ma – przywróć jako nowy ¦ this container no longer exists – restore it as a new one ¦ diesen Container gibt es nicht mehr – als neuen wiederherstellen ¦ este contenedor ya no existe: restáuralo como nuevo
+kontener ma dysk, którego nie ma w kopii ({0}) – przywrócenie w to miejsce by go skasowało ¦ the container has a disk that is not in the backup ({0}) – restoring in place would delete it ¦ der Container hat eine Platte, die nicht in der Sicherung ist ({0}) – sie würde dabei gelöscht ¦ el contenedor tiene un disco que no está en la copia ({0}): restaurar aquí lo borraría
+to szablon ¦ this is a template ¦ das ist eine Vorlage ¦ es una plantilla
+kontener jest chroniony przed usunięciem (Proxmox → Opcje → Ochrona) ¦ the container is protected from removal (Proxmox → Options → Protection) ¦ der Container ist vor dem Löschen geschützt (Proxmox → Optionen → Schutz) ¦ el contenedor está protegido contra borrado (Proxmox → Opciones → Protección)
+kontener jest zablokowany przez inne zadanie Proxmoxa ¦ the container is locked by another Proxmox task ¦ der Container ist durch eine andere Proxmox-Aufgabe gesperrt ¦ el contenedor está bloqueado por otra tarea de Proxmox
+w tym kontenerze działa Baldur – przywrócić go można tylko w Proxmoxie ¦ Baldur runs in this container – it can only be restored in Proxmox ¦ in diesem Container läuft Baldur – wiederherstellen geht nur in Proxmox ¦ Baldur funciona en este contenedor: solo se puede restaurar en Proxmox
+wpisz nazwę kontenera, żeby potwierdzić ¦ type the container name to confirm ¦ zum Bestätigen den Containernamen eingeben ¦ escribe el nombre del contenedor para confirmar
+numer kontenera: 100–999999999, inny niż teraz ¦ container number: 100–999999999, different from the current one ¦ Containernummer: 100–999999999, anders als jetzt ¦ número de contenedor: 100–999999999, distinto del actual
+Przywracanie: {0} ¦ Restore: {0} ¦ Wiederherstellung: {0} ¦ Restauración: {0}
+Kopia obecnego stanu ¦ Backup of the current state ¦ Sicherung des jetzigen Stands ¦ Copia del estado actual
+Przywracanie do CT {#0} ¦ Restoring to CT {0} ¦ Wiederherstellung nach CT {0} ¦ Restaurando en CT {0}
+Przywracanie CT {#0} ¦ Restoring CT {0} ¦ Wiederherstellung von CT {0} ¦ Restaurando CT {0}
+Odłączenie od sieci i od katalogów hosta ¦ Disconnecting from the network and host directories ¦ Trennen vom Netz und von Host-Verzeichnissen ¦ Desconectando de la red y de los directorios del host
+Zatrzymanie CT {#0} ¦ Stopping CT {0} ¦ CT {0} wird angehalten ¦ Deteniendo CT {0}
+nie udała się kopia obecnego stanu – kontenera nie ruszono ¦ backing up the current state failed – the container was not touched ¦ Sicherung des jetzigen Stands fehlgeschlagen – der Container blieb unberührt ¦ falló la copia del estado actual: el contenedor no se tocó
+nie udało się zacząć przywracania – nic nie zmieniono ¦ the restore could not start – nothing was changed ¦ die Wiederherstellung konnte nicht starten – nichts wurde geändert ¦ no se pudo iniciar la restauración: no se cambió nada
+brak połączenia z hostem – przywracanie mogło się tam dokończyć, sprawdź kontener ¦ no connection to the host – the restore may have finished there, check the container ¦ keine Verbindung zum Host – die Wiederherstellung kann dort fertig geworden sein, Container prüfen ¦ sin conexión con el host: la restauración pudo terminar allí, revisa el contenedor
+przywracanie nieudane – kopia sprzed chwili jest na liście kopii ¦ restore failed – the backup made a moment ago is on the list ¦ Wiederherstellung fehlgeschlagen – die eben erstellte Sicherung steht in der Liste ¦ restauración fallida: la copia de hace un momento está en la lista
+przywracanie nieudane – kontener może być niekompletny ¦ restore failed – the container may be incomplete ¦ Wiederherstellung fehlgeschlagen – der Container ist evtl. unvollständig ¦ restauración fallida: el contenedor puede estar incompleto
+przywracanie nieudane – szczegóły w logu ¦ restore failed – details in the log ¦ Wiederherstellung fehlgeschlagen – Details im Log ¦ restauración fallida: detalles en el registro
+przywrócony i uruchomiony ¦ restored and running ¦ wiederhergestellt und gestartet ¦ restaurado y en marcha
+przywrócony, wyłączony jak przedtem ¦ restored, off as before ¦ wiederhergestellt, aus wie zuvor ¦ restaurado, apagado como antes
+gotowy: CT {#0}, wyłączony i odłączony od sieci ¦ ready: CT {0}, off and disconnected from the network ¦ fertig: CT {0}, aus und vom Netz getrennt ¦ listo: CT {0}, apagado y desconectado de la red
+nie ma takiej karty ¦ no such card ¦ keine solche Karte ¦ no existe esa tarjeta
+nie udało się podłączyć karty ¦ the card could not be connected ¦ die Karte konnte nicht verbunden werden ¦ no se pudo conectar la tarjeta
+adres {0} ma już działający CT {#1} – najpierw zmień adres w Opcjach albo wyłącz tamten ¦ address {0} is already used by running CT {1} – change the address in Options or stop the other one first ¦ Adresse {0} hat schon der laufende CT {1} – erst die Adresse in den Optionen ändern oder den anderen ausschalten ¦ la dirección {0} ya la usa el CT {1} en marcha: cambia la dirección en Opciones o apaga el otro
+nieudane ¦ failed ¦ fehlgeschlagen ¦ fallido
+nie wiadomo ¦ unknown ¦ unbekannt ¦ desconocido
+Zaloguj odciskiem lub twarzą ¦ Sign in with fingerprint or face ¦ Mit Fingerabdruck oder Gesicht anmelden ¦ Entrar con huella o rostro
+Logowanie odciskiem lub twarzą ¦ Fingerprint or face sign-in ¦ Anmeldung mit Fingerabdruck oder Gesicht ¦ Inicio con huella o rostro
+Windows Hello, Face ID, odcisk na telefonie albo PIN urządzenia, zamiast hasła i kodu z aplikacji. Odcisk nie opuszcza urządzenia, Baldur dostaje tylko klucz publiczny. Hasło działa dalej. ¦ Windows Hello, Face ID, a phone fingerprint or the device PIN, instead of the password and app code. The fingerprint never leaves the device; Baldur only gets a public key. The password keeps working. ¦ Windows Hello, Face ID, Fingerabdruck am Handy oder Geräte-PIN statt Passwort und App-Code. Der Abdruck verlässt das Gerät nicht, Baldur bekommt nur den öffentlichen Schlüssel. Das Passwort gilt weiter. ¦ Windows Hello, Face ID, la huella del móvil o el PIN del dispositivo, en lugar de la contraseña y el código. La huella no sale del dispositivo; Baldur solo recibe una clave pública. La contraseña sigue valiendo.
+Nazwa urządzenia ¦ Device name ¦ Gerätename ¦ Nombre del dispositivo
+Dodaj to urządzenie ¦ Add this device ¦ Dieses Gerät hinzufügen ¦ Añadir este dispositivo
+Urządzenie dodane ✓ ¦ Device added ✓ ¦ Gerät hinzugefügt ✓ ¦ Dispositivo añadido ✓
+Urządzenie usunięte ✓ ¦ Device removed ✓ ¦ Gerät entfernt ✓ ¦ Dispositivo eliminado ✓
+Na pewno usuń ¦ Yes, remove ¦ Wirklich entfernen ¦ Sí, eliminar
+Odcisk lub twarz ¦ Fingerprint or face ¦ Fingerabdruck oder Gesicht ¦ Huella o rostro
+Ta przeglądarka tego nie obsługuje. ¦ This browser does not support it. ¦ Dieser Browser unterstützt das nicht. ¦ Este navegador no lo admite.
+dodane ¦ added ¦ hinzugefügt ¦ añadido
+pod adresem ¦ at address ¦ unter der Adresse ¦ en la dirección
+anulowane albo minął czas ¦ cancelled or timed out ¦ abgebrochen oder Zeit abgelaufen ¦ cancelado o tiempo agotado
+to urządzenie jest już na liście ¦ this device is already on the list ¦ dieses Gerät steht schon in der Liste ¦ este dispositivo ya está en la lista
+tym kluczem nie da się zalogować ¦ this key cannot sign in ¦ mit diesem Schlüssel ist keine Anmeldung möglich ¦ con esta clave no se puede entrar
+logowanie odciskiem działa tylko przez HTTPS i pod nazwą domeny, nie po adresie IP ¦ fingerprint sign-in only works over HTTPS and a domain name, not an IP address ¦ Anmeldung per Fingerabdruck geht nur über HTTPS und einen Domainnamen, nicht über eine IP-Adresse ¦ la huella solo funciona con HTTPS y un nombre de dominio, no con una IP
+przeglądarka przysłała nieprawidłową odpowiedź ¦ the browser sent an invalid reply ¦ der Browser hat eine ungültige Antwort geschickt ¦ el navegador envió una respuesta no válida
+minął czas na potwierdzenie – spróbuj jeszcze raz ¦ confirmation timed out – try again ¦ Zeit für die Bestätigung abgelaufen – noch einmal versuchen ¦ se agotó el tiempo de confirmación: inténtalo de nuevo
+urządzenie nie potwierdziło, kim jesteś (odcisk, twarz albo PIN) ¦ the device did not verify you (fingerprint, face or PIN) ¦ das Gerät hat dich nicht bestätigt (Fingerabdruck, Gesicht oder PIN) ¦ el dispositivo no te verificó (huella, rostro o PIN)
+ten rodzaj klucza nie jest obsługiwany ¦ this type of key is not supported ¦ diese Schlüsselart wird nicht unterstützt ¦ este tipo de clave no se admite
+za dużo urządzeń – usuń któreś z listy ¦ too many devices – remove one from the list ¦ zu viele Geräte – eines aus der Liste entfernen ¦ demasiados dispositivos: elimina alguno de la lista
+nie ma takiego urządzenia ¦ no such device ¦ kein solches Gerät ¦ no existe ese dispositivo
+to konto nie ma jeszcze żadnego urządzenia na tej stronie ¦ this account has no device on this site yet ¦ dieses Konto hat hier noch kein Gerät ¦ esta cuenta aún no tiene ningún dispositivo en este sitio
+Numer ¦ Number ¦ Nummer ¦ Número
+Stan dysków odczyta program smartctl, którego tu nie ma. ¦ Disk health is read by smartctl, which is not installed here. ¦ Den Plattenzustand liest smartctl, das hier fehlt. ¦ El estado de los discos lo lee smartctl, que aquí falta.
+Brak zgody na odczyt stanu dysków. ¦ No permission to read disk health. ¦ Keine Berechtigung, den Plattenzustand zu lesen. ¦ Sin permiso para leer el estado de los discos.
+Zainstaluj ¦ Install ¦ Installieren ¦ Instalar
+Serwer nie przyjmuje haseł? ¦ The server does not accept passwords? ¦ Der Server nimmt keine Passwörter an? ¦ ¿El servidor no acepta contraseñas?
+Zaloguj się tam po swojemu na to samo konto, wklej to polecenie, a potem sprawdź. Twoje klucze zostają. ¦ Sign in there your usual way with the same account, paste this command, then check. Your own keys stay. ¦ Melde dich dort wie gewohnt mit demselben Konto an, füge diesen Befehl ein und prüfe dann. Deine Schlüssel bleiben. ¦ Entra allí como siempre con la misma cuenta, pega este comando y comprueba. Tus claves se quedan.
+Proxmox ¦ Proxmox ¦ Proxmox ¦ Proxmox
+Maszyny wirtualne ¦ Virtual machines ¦ Virtuelle Maschinen ¦ Máquinas virtuales
+Kontenery LXC ¦ LXC containers ¦ LXC-Container ¦ Contenedores LXC
+Czcionka terminala i przebiegu ¦ Terminal and output font ¦ Schrift für Terminal und Ausgabe ¦ Fuente del terminal y la salida
+Cascadia Mono, Consolas albo inna z tego urządzenia ¦ Cascadia Mono, Consolas or another one from this device ¦ Cascadia Mono, Consolas oder eine andere von diesem Gerät ¦ Cascadia Mono, Consolas u otra de este dispositivo
+szeroka, wyraźne zera ¦ wide, clear zeros ¦ breit, deutliche Nullen ¦ ancha, ceros claros
+kanciasta, mocne kropki i przecinki ¦ angular, strong dots and commas ¦ kantig, kräftige Punkte und Kommas ¦ angulosa, puntos y comas marcados
+spokojna, znana z terminala na Macu ¦ calm, familiar from the Mac terminal ¦ ruhig, bekannt aus dem Mac-Terminal ¦ tranquila, conocida del terminal de Mac
+Systemowa ¦ System ¦ Systemschrift ¦ Del sistema
+Logi: ¦ Logs: ¦ Logs: ¦ Registros:
+Logi kontenera ¦ Container logs ¦ Container-Logs ¦ Registros del contenedor
+Szukaj w logu ¦ Search the log ¦ Log durchsuchen ¦ Buscar en el registro
+Ile ostatnich linii ¦ Number of recent lines ¦ Anzahl der letzten Zeilen ¦ Número de líneas recientes
+Na dół ¦ To the end ¦ Nach unten ¦ Ir al final
+Wznów ¦ Resume ¦ Fortsetzen ¦ Reanudar
+kontenera już nie ma ¦ the container is gone ¦ der Container existiert nicht mehr ¦ el contenedor ya no existe
+kontener stoi ¦ container stopped ¦ Container gestoppt ¦ contenedor detenido
+kontener stoi · kod {#0} ¦ container stopped · code {#0} ¦ Container gestoppt · Code {#0} ¦ contenedor detenido · código {#0}
+kontener uruchomił się ponownie ¦ the container started again ¦ der Container ist neu gestartet ¦ el contenedor se ha reiniciado
+pominięto linii: ¦ lines skipped: ¦ übersprungene Zeilen: ¦ líneas omitidas:
+log jest pusty ¦ the log is empty ¦ das Log ist leer ¦ el registro está vacío
+na tej maszynie nie ma Dockera ¦ Docker is not installed on this machine ¦ auf dieser Maschine gibt es kein Docker ¦ en esta máquina no hay Docker
+połączenie z maszyną zerwane ¦ connection to the machine lost ¦ Verbindung zur Maschine getrennt ¦ se perdió la conexión con la máquina
+docker logs: kod {#0} ¦ docker logs: code {#0} ¦ docker logs: Code {#0} ¦ docker logs: código {#0}
+otwartych jest już za dużo logów, zamknij któryś ¦ too many logs are open, close one ¦ zu viele Logs sind geöffnet, schließen Sie eines ¦ hay demasiados registros abiertos, cierra uno
+za dużo otwartych sesji na tym połączeniu, spróbuj za chwilę ¦ too many open sessions on this connection, try again in a moment ¦ zu viele offene Sitzungen auf dieser Verbindung, versuchen Sie es gleich noch einmal ¦ demasiadas sesiones abiertas en esta conexión, inténtalo en un momento
+Usunąć ¦ Delete ¦ Löschen: ¦ ¿Eliminar
+Usuń kontener ¦ Delete container ¦ Container löschen ¦ Eliminar contenedor
+czytam ustawienia… ¦ reading the settings… ¦ Einstellungen werden gelesen… ¦ leyendo los ajustes…
+Zniknie razem z dyskami: ¦ It will be gone together with its disks: ¦ Er verschwindet zusammen mit den Festplatten: ¦ Desaparecerá junto con sus discos:
+Kopie zapasowe zostają. ¦ Backups stay. ¦ Die Sicherungen bleiben erhalten. ¦ Las copias de seguridad se conservan.
+Kopie zapasowe zostają. Kontener zniknie z zadań kopii. ¦ Backups stay. The container is removed from the backup jobs. ¦ Die Sicherungen bleiben erhalten. Der Container wird aus den Sicherungsaufträgen entfernt. ¦ Las copias de seguridad se conservan. El contenedor se quita de las tareas de copia.
+Najpierw ostatnia kopia ¦ Make a last backup first ¦ Zuerst eine letzte Sicherung ¦ Hacer antes una última copia
+Usuwanie: {0} ¦ Deleting: {0} ¦ Löschen: {0} ¦ Eliminación: {0}
+Usuwanie CT {#0} ¦ Deleting CT {#0} ¦ CT {#0} wird gelöscht ¦ Eliminando CT {#0}
+usunięty ¦ deleted ¦ gelöscht ¦ eliminado
+usunięty, ostatnia kopia jest na liście ¦ deleted, the last backup is on the list ¦ gelöscht, die letzte Sicherung steht in der Liste ¦ eliminado, la última copia está en la lista
+kopia się nie udała – kontener nie został usunięty ¦ the backup failed – the container was not deleted ¦ die Sicherung ist fehlgeschlagen – der Container wurde nicht gelöscht ¦ la copia ha fallado – el contenedor no se ha eliminado
+kontener nie został usunięty – szczegóły w logu ¦ the container was not deleted – see the log ¦ der Container wurde nicht gelöscht – Details im Log ¦ el contenedor no se ha eliminado – detalles en el registro
+najpierw wyłącz kontener ¦ shut the container down first ¦ fahren Sie den Container zuerst herunter ¦ apaga primero el contenedor
+w tym kontenerze działa Baldur ¦ Baldur runs in this container ¦ in diesem Container läuft Baldur ¦ Baldur funciona en este contenedor
+tego kontenera już nie ma ¦ this container is gone ¦ diesen Container gibt es nicht mehr ¦ este contenedor ya no existe
+Czas ¦ Time ¦ Zeit ¦ Hora
+przywracanie ¦ restore ¦ Wiederherstellung ¦ restauración
+usuwanie ¦ deletion ¦ Löschen ¦ eliminación
+obrazy ¦ images ¦ Images ¦ imágenes
+Zmień nazwę ¦ Rename ¦ Umbenennen ¦ Cambiar nombre
+Nazwa w Baldurze ¦ Name in Baldur ¦ Name in Baldur ¦ Nombre en Baldur
+Na samej maszynie nic się nie zmieni. Puste pole przywraca jej własną nazwę. ¦ Nothing changes on the machine itself. An empty field brings its own name back. ¦ Auf der Maschine selbst ändert sich nichts. Ein leeres Feld stellt ihren eigenen Namen wieder her. ¦ En la máquina no cambia nada. Un campo vacío restaura su propio nombre.
+nazwa: litery, cyfry, spacje, kropki i myślniki, najwyżej 32 znaki ¦ name: letters, digits, spaces, dots and hyphens, up to 32 characters ¦ Name: Buchstaben, Ziffern, Leerzeichen, Punkte und Bindestriche, höchstens 32 Zeichen ¦ nombre: letras, cifras, espacios, puntos y guiones, máximo 32 caracteres
+Zbieram pierwsze pomiary. ¦ Collecting the first readings. ¦ Erste Messwerte werden gesammelt. ¦ Recogiendo las primeras mediciones.
+błąd sprawdzania ¦ check failed ¦ Prüfung fehlgeschlagen ¦ error al comprobar
+Znajdź wolny ¦ Find a free one ¦ Freie suchen ¦ Buscar una libre
+szukam wolnego… ¦ looking for a free one… ¦ suche eine freie… ¦ buscando una libre…
+zajęty przez inny kontener ¦ used by another container ¦ von einem anderen Container belegt ¦ usada por otro contenedor
+zajęty: ¦ taken: ¦ belegt: ¦ ocupado:
+wolny ¦ free ¦ frei ¦ libre
+weź ¦ take ¦ nimm ¦ usar
+są stare kopie z tym numerem; nowe trafią do tej samej listy i z czasem je wyprą ¦ there are old backups with this number; new ones join the same list and will push them out over time ¦ es gibt alte Sicherungen mit dieser Nummer; neue landen in derselben Liste und verdrängen sie mit der Zeit ¦ hay copias antiguas con este número; las nuevas irán a la misma lista y con el tiempo las desplazarán
+ten numer ma już inna maszyna ¦ another machine already has this number ¦ diese Nummer hat schon eine andere Maschine ¦ otra máquina ya tiene este número
+numer: od 100 w górę ¦ number: 100 or higher ¦ Nummer: ab 100 ¦ número: a partir de 100
+w tej sieci nie ma wolnego adresu ¦ there is no free address in this network ¦ in diesem Netz ist keine Adresse frei ¦ no hay ninguna dirección libre en esta red
+nie udało się sprawdzić adresów ¦ the addresses could not be checked ¦ die Adressen konnten nicht geprüft werden ¦ no se pudieron comprobar las direcciones
+to nie jest adres IPv4 z maską ¦ this is not an IPv4 address with a mask ¦ das ist keine IPv4-Adresse mit Maske ¦ no es una dirección IPv4 con máscara
+Wpisz dowolny adres z tej sieci ¦ Enter any address from this network ¦ Gib eine beliebige Adresse aus diesem Netz ein ¦ Escribe cualquier dirección de esta red
+Kopie po usuniętych maszynach ¦ Backups of deleted machines ¦ Sicherungen gelöschter Maschinen ¦ Copias de máquinas eliminadas
+Tych maszyn nie ma już w Proxmoxie, zostały po nich same kopie. Zadania kopii już ich nie sprzątają, więc leżą, dopóki ich nie usuniesz albo nie zrobi tego serwer kopii. ¦ These machines are gone from Proxmox, only their backups are left. Backup jobs no longer prune them, so they stay until you or the backup server remove them. ¦ Diese Maschinen gibt es in Proxmox nicht mehr, nur ihre Sicherungen sind geblieben. Sicherungsaufträge räumen sie nicht mehr auf; sie bleiben, bis du oder der Backup-Server sie löscht. ¦ Estas máquinas ya no están en Proxmox, solo quedan sus copias. Las tareas de copia ya no las limpian, así que permanecen hasta que las elimines tú o el servidor de copias.
+Usuń wszystkie… ¦ Delete all… ¦ Alle löschen… ¦ Eliminar todas…
+Usunąć kopie ¦ Delete backups of ¦ Sicherungen löschen: ¦ ¿Eliminar las copias de
+Usuń kopie ¦ Delete backups ¦ Sicherungen löschen ¦ Eliminar copias
+usuwam: ¦ deleting: ¦ wird gelöscht: ¦ eliminando:
+Tej maszyny już nie ma, więc bez kopii nie da się jej odtworzyć. ¦ This machine is gone, so without the backups it cannot be brought back. ¦ Diese Maschine gibt es nicht mehr; ohne Sicherungen lässt sie sich nicht wiederherstellen. ¦ Esta máquina ya no existe; sin las copias no se podrá recuperar.
+Chronione kopie zostaną: {0} ¦ Protected backups stay: {0} ¦ Geschützte Sicherungen bleiben: {0} ¦ Las copias protegidas se quedan: {0}
+Wpisz numer, żeby potwierdzić: ¦ Type the number to confirm: ¦ Zur Bestätigung die Nummer eingeben: ¦ Escribe el número para confirmar:
+Nie ma tu kopii do usunięcia. ¦ There are no backups to delete here. ¦ Hier gibt es keine Sicherungen zu löschen. ¦ No hay copias que eliminar.
+Kopie usunięte ✓ ¦ Backups deleted ✓ ¦ Sicherungen gelöscht ✓ ¦ Copias eliminadas ✓
+Chroń przed usunięciem ¦ Protect from deletion ¦ Vor dem Löschen schützen ¦ Proteger contra eliminación
+Zdejmij ochronę ¦ Remove protection ¦ Schutz aufheben ¦ Quitar protección
+Kopia chroniona ✓ ¦ Backup protected ✓ ¦ Sicherung geschützt ✓ ¦ Copia protegida ✓
+Ochrona zdjęta ✓ ¦ Protection removed ✓ ¦ Schutz aufgehoben ✓ ¦ Protección quitada ✓
+Tej maszyny już nie ma. Wróci wyłączona i odłączona od sieci; „Podłącz” jest na jej karcie. ¦ This machine is gone. It will come back switched off and disconnected from the network; "Connect" is on its page. ¦ Diese Maschine gibt es nicht mehr. Sie kommt ausgeschaltet und ohne Netzverbindung zurück; „Verbinden“ steht auf ihrer Seite. ¦ Esta máquina ya no existe. Volverá apagada y desconectada de la red; «Conectar» está en su ficha.
+ta maszyna dalej istnieje – jej kopie usuwa się pojedynczo ¦ this machine still exists – delete its backups one by one ¦ diese Maschine gibt es noch – ihre Sicherungen einzeln löschen ¦ esta máquina todavía existe: elimina sus copias una a una
+nie udało się sprawdzić listy maszyn na hoście ¦ the list of machines on the host could not be checked ¦ die Maschinenliste auf dem Host konnte nicht geprüft werden ¦ no se pudo comprobar la lista de máquinas en el host
+Miejsce w magazynie zwolni się po najbliższym zwalnianiu miejsca na serwerze kopii. ¦ The storage space is freed after the next garbage collection on the backup server. ¦ Der Speicherplatz wird nach der nächsten Speicherbereinigung auf dem Backup-Server frei. ¦ El espacio se liberará tras la próxima limpieza en el servidor de copias.
+Kliknij, żeby odwrócić kolejność ¦ Click to reverse the order ¦ Klicken, um die Reihenfolge umzukehren ¦ Haz clic para invertir el orden
+rosnąco ¦ ascending ¦ aufsteigend ¦ ascendente
+malejąco ¦ descending ¦ absteigend ¦ descendente
+Szukaj ¦ Search ¦ Suchen ¦ Buscar
+Szukaj kontenera, stacka albo obrazu ¦ Search for a container, stack or image ¦ Container, Stack oder Image suchen ¦ Buscar contenedor, stack o imagen
+Zaktualizuj obrazy ({0})… ¦ Update images ({0})… ¦ Images aktualisieren ({0})… ¦ Actualizar imágenes ({0})…
+szukam Dockera na maszynach… ¦ looking for Docker on the machines… ¦ suche Docker auf den Maschinen… ¦ buscando Docker en las máquinas…
+Filtr ¦ Filter ¦ Filter ¦ Filtro
+Nie działa ({0}) ¦ Not running ({0}) ¦ Läuft nicht ({0}) ¦ Sin funcionar ({0})
+Nie działa ¦ Not running ¦ Läuft nicht ¦ Sin funcionar
+Nowszy obraz ({0}) ¦ Newer image ({0}) ¦ Neueres Image ({0}) ¦ Imagen más nueva ({0})
+Nowszy obraz ¦ Newer image ¦ Neueres Image ¦ Imagen más nueva
+{0} kontenerów ¦ {0} containers ¦ {0} Container ¦ {0} contenedores
+{0} kontenery ¦ {0} containers ¦ {0} Container ¦ {0} contenedores
+{0} kontener ¦ {0} container ¦ {0} Container ¦ {0} contenedor
+{0} maszyny, {1} kontenerów ¦ {0} machines, {1} containers ¦ {0} Maschinen, {1} Container ¦ {0} máquinas, {1} contenedores
+{0} maszyny, {1} kontenery ¦ {0} machines, {1} containers ¦ {0} Maschinen, {1} Container ¦ {0} máquinas, {1} contenedores
+{0} maszyn, {1} kontenerów ¦ {0} machines, {1} containers ¦ {0} Maschinen, {1} Container ¦ {0} máquinas, {1} contenedores
+{0} maszyn, {1} kontenery ¦ {0} machines, {1} containers ¦ {0} Maschinen, {1} Container ¦ {0} máquinas, {1} contenedores
+Edytuj ¦ Edit ¦ Bearbeiten ¦ Editar
+bez pliku compose ¦ no compose file ¦ ohne Compose-Datei ¦ sin archivo compose
+z Portainera: bez edycji, dopóki plik leży u niego ¦ from Portainer: no editing while it holds the file ¦ aus Portainer: keine Bearbeitung, solange die Datei dort liegt ¦ de Portainer: sin edición mientras él guarde el archivo
+kilka plików compose: bez edycji ¦ several compose files: no editing ¦ mehrere Compose-Dateien: keine Bearbeitung ¦ varios archivos compose: sin edición
+plik dołącza inne pliki: bez edycji ¦ the file includes other files: no editing ¦ die Datei bindet andere Dateien ein: keine Bearbeitung ¦ el archivo incluye otros: sin edición
+pliku compose nie ma na maszynie ¦ the compose file is not on the machine ¦ die Compose-Datei fehlt auf der Maschine ¦ el archivo compose no está en la máquina
+nie odpowiada ¦ not responding ¦ antwortet nicht ¦ no responde
+Nic nie pasuje do szukania. ¦ Nothing matches the search. ¦ Keine Treffer. ¦ Nada coincide con la búsqueda.
+Na żadnej działającej maszynie nie ma Dockera. ¦ No running machine has Docker. ¦ Auf keiner laufenden Maschine ist Docker installiert. ¦ Ninguna máquina en marcha tiene Docker.
+Najpierw sprawdź aktualizacje, żeby Baldur poznał maszyny. ¦ Check for updates first so that Baldur learns the machines. ¦ Zuerst nach Updates suchen, damit Baldur die Maschinen kennt. ¦ Primero busca actualizaciones para que Baldur conozca las máquinas.
+Docker działa, nie ma jeszcze kontenerów ¦ Docker is running, no containers yet ¦ Docker läuft, noch keine Container ¦ Docker funciona, aún sin contenedores
+Krótka przerwa w działaniu całego stacka. ¦ The whole stack will be briefly unavailable. ¦ Der ganze Stack ist kurz nicht erreichbar. ¦ Todo el stack dejará de funcionar un momento.
+Wstecz: Docker ¦ Back: Docker ¦ Zurück: Docker ¦ Volver: Docker
+Edycja ¦ Editing ¦ Bearbeitung ¦ Edición
+czytam pliki… ¦ reading files… ¦ lese Dateien… ¦ leyendo archivos…
+Uruchamia stack z plików, które są teraz na maszynie ¦ Starts the stack from the files now on the machine ¦ Startet den Stack aus den Dateien, die jetzt auf der Maschine liegen ¦ Inicia el stack con los archivos que hay ahora en la máquina
+Zastosuj ponownie ¦ Apply again ¦ Erneut anwenden ¦ Aplicar de nuevo
+Wersje ¦ Versions ¦ Versionen ¦ Versiones
+Poprzednie wersje ¦ Previous versions ¦ Frühere Versionen ¦ Versiones anteriores
+Pierwsza pojawi się po zmianie zrobionej tutaj. ¦ The first one appears after a change made here. ¦ Die erste erscheint nach einer Änderung an dieser Stelle. ¦ La primera aparecerá tras un cambio hecho aquí.
+„Przywróć” cofa pliki i obrazy tylko tego stacka. Danych w wolumenach nie rusza. Całą maszynę cofa migawka. ¦ "Restore" rolls back the files and images of this stack only. Volume data is left alone. A snapshot rolls back the whole machine. ¦ „Wiederherstellen“ setzt nur Dateien und Images dieses Stacks zurück. Daten in Volumes bleiben. Die ganze Maschine setzt ein Snapshot zurück. ¦ «Restaurar» revierte solo los archivos e imágenes de este stack. No toca los datos de los volúmenes. Toda la máquina se revierte con una instantánea.
+„Sprawdź” niczego nie zmienia na maszynie. ¦ "Check" changes nothing on the machine. ¦ „Prüfen“ ändert nichts auf der Maschine. ¦ «Comprobar» no cambia nada en la máquina.
+Pokaż zmiany ¦ Show changes ¦ Änderungen zeigen ¦ Ver cambios
+Ten stack nie ma pliku .env. ¦ This stack has no .env file. ¦ Dieser Stack hat keine .env-Datei. ¦ Este stack no tiene archivo .env.
+Utwórz .env ¦ Create .env ¦ .env anlegen ¦ Crear .env
+obrazy zachowane na dysku ¦ images kept on disk ¦ Images auf der Platte vorhanden ¦ imágenes guardadas en el disco
+obrazy do ponownego pobrania ¦ images have to be downloaded again ¦ Images müssen neu geladen werden ¦ imágenes por descargar de nuevo
+Przywróć wersję ¦ Restore version ¦ Version wiederherstellen ¦ Restaurar versión
+Przywrócić wersję ¦ Restore version ¦ Version wiederherstellen: ¦ Restaurar la versión
+Wrócą pliki i obrazy tego stacka. Danych w wolumenach to nie cofa. Obecna wersja zostanie na liście. ¦ The files and images of this stack come back. Volume data is not rolled back. The current version stays on the list. ¦ Dateien und Images dieses Stacks kommen zurück. Daten in Volumes werden nicht zurückgesetzt. Die aktuelle Version bleibt in der Liste. ¦ Volverán los archivos e imágenes de este stack. No revierte los datos de los volúmenes. La versión actual queda en la lista.
+Niezapisane zmiany w edytorze przepadną. Wrócą pliki i obrazy tego stacka. Danych w wolumenach to nie cofa. Obecna wersja zostanie na liście. ¦ Unsaved changes in the editor will be lost. The files and images of this stack come back. Volume data is not rolled back. The current version stays on the list. ¦ Ungespeicherte Änderungen im Editor gehen verloren. Dateien und Images dieses Stacks kommen zurück. Daten in Volumes werden nicht zurückgesetzt. Die aktuelle Version bleibt in der Liste. ¦ Se perderán los cambios sin guardar. Volverán los archivos e imágenes de este stack. No revierte los datos de los volúmenes. La versión actual queda en la lista.
+Obrazów z tej wersji nie ma już na dysku, więc Baldur pobierze je ponownie. ¦ The images of this version are no longer on the disk, so Baldur will download them again. ¦ Die Images dieser Version liegen nicht mehr auf der Platte, Baldur lädt sie neu. ¦ Las imágenes de esta versión ya no están en el disco; Baldur las descargará de nuevo.
+Porzucić zmiany? ¦ Discard changes? ¦ Änderungen verwerfen? ¦ ¿Descartar los cambios?
+Zmiany w plikach nie są zapisane i przepadną. ¦ The file changes are not saved and will be lost. ¦ Die Änderungen an den Dateien sind nicht gespeichert und gehen verloren. ¦ Los cambios en los archivos no están guardados y se perderán.
+Zostań ¦ Stay ¦ Bleiben ¦ Quedarse
+Porzuć zmiany ¦ Discard changes ¦ Änderungen verwerfen ¦ Descartar cambios
+co się zmieni ¦ what will change ¦ was sich ändert ¦ qué cambiará
+Pokaż wartości ¦ Show values ¦ Werte zeigen ¦ Mostrar valores
+Ukryj wartości ¦ Hide values ¦ Werte verbergen ¦ Ocultar valores
+powstanie od nowa ¦ will be recreated ¦ wird neu erstellt ¦ se creará de nuevo
+powstanie od nowa, z innym obrazem ¦ will be recreated with a different image ¦ wird mit anderem Image neu erstellt ¦ se creará de nuevo con otra imagen
+zostanie, choć nie ma go w pliku ¦ will stay, although it is not in the file ¦ bleibt, obwohl er nicht in der Datei steht ¦ se quedará aunque no está en el archivo
+zostanie usunięty ¦ will be removed ¦ wird entfernt ¦ se eliminará
+usuń kontenery, których nie ma już w pliku ¦ remove containers that are no longer in the file ¦ Container entfernen, die nicht mehr in der Datei stehen ¦ eliminar los contenedores que ya no están en el archivo
+Przed zmianą ¦ Before the change ¦ Vor der Änderung ¦ Antes del cambio
+najpierw migawka całego kontenera LXC ¦ snapshot of the whole LXC container first ¦ zuerst Snapshot des ganzen LXC-Containers ¦ primero una instantánea de todo el contenedor LXC
+Poprzednia wersja plików i obrazów zostaje zawsze. ¦ The previous files and images are always kept. ¦ Die vorherigen Dateien und Images bleiben immer erhalten. ¦ La versión anterior de archivos e imágenes siempre se conserva.
+Popraw ¦ Fix ¦ Korrigieren ¦ Corregir
+Zastosuj ¦ Apply ¦ Anwenden ¦ Aplicar
+Zmiana stacka {0} ¦ Change of stack {0} ¦ Änderung des Stacks {0} ¦ Cambio del stack {0}
+Zmiana stacka ¦ Change of stack ¦ Änderung des Stacks ¦ Cambio del stack
+Przywracanie stacka {0} ¦ Restore of stack {0} ¦ Wiederherstellung des Stacks {0} ¦ Restauración del stack {0}
+Przywracanie stacka ¦ Restore of stack ¦ Wiederherstellung des Stacks ¦ Restauración del stack
+Sprawdzenie plików ¦ Checking files ¦ Dateien prüfen ¦ Comprobación de archivos
+Pobranie brakujących obrazów ¦ Downloading missing images ¦ Fehlende Images laden ¦ Descarga de imágenes que faltan
+Zapis plików ¦ Writing files ¦ Dateien schreiben ¦ Escritura de archivos
+Uruchomienie ¦ Start ¦ Start ¦ Inicio
+Sprawdzenie, czy usługi działają ¦ Checking that services run ¦ Prüfung, ob die Dienste laufen ¦ Comprobación de los servicios
+Usługi działają. ¦ The services are running. ¦ Die Dienste laufen. ¦ Los servicios funcionan.
+Wróć do Dockera ¦ Back to Docker ¦ Zurück zu Docker ¦ Volver a Docker
+{0}: zmiana zastosowana, usługi działają ✓ ¦ {0}: change applied, services running ✓ ¦ {0}: Änderung angewendet, Dienste laufen ✓ ¦ {0}: cambio aplicado, servicios en marcha ✓
+{0}: zmiana zastosowana, usługi działają ¦ {0}: change applied, services running ¦ {0}: Änderung angewendet, Dienste laufen ¦ {0}: cambio aplicado, servicios en marcha
+{0}: przywrócona poprzednia wersja, usługi działają ✓ ¦ {0}: previous version restored, services running ✓ ¦ {0}: vorherige Version wiederhergestellt, Dienste laufen ✓ ¦ {0}: versión anterior restaurada, servicios en marcha ✓
+{0}: przywrócona poprzednia wersja, usługi działają ¦ {0}: previous version restored, services running ¦ {0}: vorherige Version wiederhergestellt, Dienste laufen ¦ {0}: versión anterior restaurada, servicios en marcha
+Pliki są poprawne. Nic jeszcze nie zostało zmienione. ¦ The files are valid. Nothing has been changed yet. ¦ Die Dateien sind gültig. Es wurde noch nichts geändert. ¦ Los archivos son válidos. Todavía no se ha cambiado nada.
+Pliki są takie same jak na maszynie. Baldur uruchomi stack jeszcze raz z tych plików. ¦ The files are the same as on the machine. Baldur will start the stack again from them. ¦ Die Dateien sind dieselben wie auf der Maschine. Baldur startet den Stack damit neu. ¦ Los archivos son iguales que en la máquina. Baldur iniciará el stack de nuevo con ellos.
+Zmiana jest zapisana. „Przywróć” wraca do plików i obrazów sprzed niej. Danych w bazie i wolumenach nie cofa. ¦ The change is saved. "Restore" goes back to the files and images from before it. Data in the database and volumes is not rolled back. ¦ Die Änderung ist gespeichert. „Wiederherstellen“ kehrt zu den Dateien und Images davor zurück. Daten in Datenbank und Volumes werden nicht zurückgesetzt. ¦ El cambio está guardado. «Restaurar» vuelve a los archivos e imágenes anteriores. No revierte los datos de la base de datos ni de los volúmenes.
+Przywróć poprzednią wersję ¦ Restore previous version ¦ Vorherige Version wiederherstellen ¦ Restaurar la versión anterior
+nie wstało · {0} ¦ did not start · {0} ¦ nicht gestartet · {0} ¦ no arrancó · {0}
+nie wstało ¦ did not start ¦ nicht gestartet ¦ no arrancó
+ostatnie linie logu ¦ last log lines ¦ letzte Logzeilen ¦ últimas líneas del registro
+Cały log na żywo ¦ Full live log ¦ Ganzes Live-Log ¦ Registro completo en directo
+Dysk tej maszyny leży na magazynie, który nie robi migawek. Zamiast niej Baldur może zrobić pełną kopię. ¦ This machine's disk is on a storage without snapshots. Baldur can make a full backup instead. ¦ Die Platte dieser Maschine liegt auf einem Speicher ohne Snapshots. Baldur kann stattdessen ein volles Backup machen. ¦ El disco de esta máquina está en un almacenamiento sin instantáneas. Baldur puede hacer una copia completa.
+Na tej maszynie nie ma migawek. ¦ This machine has no snapshots. ¦ Diese Maschine hat keine Snapshots. ¦ Esta máquina no tiene instantáneas.
+Przez ten stack może iść Twoje połączenie z Baldurem. Strona może na chwilę zniknąć; zadanie dokończy się samo, a wynik zobaczysz po powrocie. ¦ Your connection to Baldur may go through this stack. The page may disappear for a moment; the task finishes on its own and you will see the result when it is back. ¦ Deine Verbindung zu Baldur läuft möglicherweise über diesen Stack. Die Seite kann kurz verschwinden; die Aufgabe läuft von selbst zu Ende, das Ergebnis siehst du danach. ¦ Tu conexión con Baldur puede pasar por este stack. La página puede desaparecer un momento; la tarea termina sola y verás el resultado al volver.
+nie ma poprzedniej wersji ¦ there is no previous version ¦ es gibt keine vorherige Version ¦ no hay versión anterior
+nie ma już takiego stacka ¦ this stack no longer exists ¦ diesen Stack gibt es nicht mehr ¦ este stack ya no existe
+nieprawidłowa nazwa stacka ¦ invalid stack name ¦ ungültiger Stack-Name ¦ nombre de stack no válido
+nieprawidłowa nazwa kontenera ¦ invalid container name ¦ ungültiger Container-Name ¦ nombre de contenedor no válido
+nieprawidłowa wersja ¦ invalid version ¦ ungültige Version ¦ versión no válida
+plik nie jest zwykłym tekstem ¦ the file is not plain text ¦ die Datei ist kein reiner Text ¦ el archivo no es texto sin formato
+plik jest za duży do edycji ¦ the file is too large to edit ¦ die Datei ist zu groß zum Bearbeiten ¦ el archivo es demasiado grande para editarlo
+tego stacka nie da się tu edytować ¦ this stack cannot be edited here ¦ dieser Stack kann hier nicht bearbeitet werden ¦ este stack no se puede editar aquí
+plik zmienił się w międzyczasie na maszynie – otwórz edycję jeszcze raz ¦ the file has changed on the machine in the meantime – open the editor again ¦ die Datei wurde inzwischen auf der Maschine geändert – öffne die Bearbeitung erneut ¦ el archivo ha cambiado en la máquina entretanto: abre la edición otra vez
+nie da się zapisać w katalogu {0} ¦ cannot write to directory {0} ¦ in das Verzeichnis {0} kann nicht geschrieben werden ¦ no se puede escribir en el directorio {0}
+nie udało się przesłać pliku ¦ the file could not be sent ¦ die Datei konnte nicht übertragen werden ¦ no se pudo enviar el archivo
+nie da się zapisać pliku ¦ the file cannot be saved ¦ die Datei kann nicht gespeichert werden ¦ no se puede guardar el archivo
+nie udało się pobrać obrazu usługi {0}; nic nie zostało zmienione ¦ the image of service {0} could not be downloaded; nothing was changed ¦ das Image des Dienstes {0} konnte nicht geladen werden; es wurde nichts geändert ¦ no se pudo descargar la imagen del servicio {0}; no se ha cambiado nada
+obrazu usługi {0} nie ma już na dysku i nie da się go pobrać; nic nie zostało zmienione ¦ the image of service {0} is no longer on the disk and cannot be downloaded; nothing was changed ¦ das Image des Dienstes {0} ist nicht mehr auf der Platte und kann nicht geladen werden; es wurde nichts geändert ¦ la imagen del servicio {0} ya no está en el disco y no se puede descargar; no se ha cambiado nada
+nie da się zapisać poprzedniej wersji; nic nie zostało zmienione ¦ the previous version cannot be saved; nothing was changed ¦ die vorherige Version kann nicht gesichert werden; es wurde nichts geändert ¦ no se puede guardar la versión anterior; no se ha cambiado nada
+nie da się odczytać tej wersji ¦ this version cannot be read ¦ diese Version kann nicht gelesen werden ¦ no se puede leer esta versión
+nie ma już tej wersji ¦ this version no longer exists ¦ diese Version gibt es nicht mehr ¦ esta versión ya no existe
+docker compose nie uruchomił stacka ¦ docker compose did not start the stack ¦ docker compose hat den Stack nicht gestartet ¦ docker compose no inició el stack
+migawka się nie udała; nic nie zostało zmienione ¦ the snapshot failed; nothing was changed ¦ der Snapshot ist fehlgeschlagen; es wurde nichts geändert ¦ la instantánea falló; no se ha cambiado nada
+magazyn kopii nie jest ustawiony; nic nie zostało zmienione ¦ the backup storage is not set; nothing was changed ¦ der Backup-Speicher ist nicht eingestellt; es wurde nichts geändert ¦ el almacenamiento de copias no está configurado; no se ha cambiado nada
+kopia się nie udała; nic nie zostało zmienione ¦ the backup failed; nothing was changed ¦ das Backup ist fehlgeschlagen; es wurde nichts geändert ¦ la copia falló; no se ha cambiado nada
+połączenie zostało przerwane – sprawdź stan stacka ¦ the connection was lost – check the state of the stack ¦ die Verbindung wurde getrennt – prüfe den Zustand des Stacks ¦ se cortó la conexión: comprueba el estado del stack
+obciążenie / liczba CPU ¦ load / number of CPUs ¦ Last / Anzahl CPUs ¦ carga / número de CPU
+czas działania ¦ uptime ¦ Laufzeit ¦ tiempo en marcha
+Zaktualizuj obrazy ¦ Update images ¦ Images aktualisieren ¦ Actualizar imágenes
+Pliki stacka – potwierdź hasło ¦ Stack files – confirm your password ¦ Stack-Dateien – Passwort bestätigen ¦ Archivos del stack: confirma la contraseña
+W plikach stacka bywają hasła, dlatego wpisz hasło do Baldura. Przez 15 minut na tym urządzeniu nie zapyta ponownie. ¦ Stack files often hold passwords, so enter your Baldur password. It will not ask again on this device for 15 minutes. ¦ Stack-Dateien enthalten oft Passwörter, gib deshalb dein Baldur-Passwort ein. Auf diesem Gerät fragt es 15 Minuten lang nicht erneut. ¦ Los archivos del stack suelen contener contraseñas; escribe la de Baldur. No volverá a preguntar en este dispositivo durante 15 minutos.
+Pokaż jeszcze {0} ¦ Show {0} more ¦ {0} weitere zeigen ¦ Mostrar {0} más
+Rodzaj logów ¦ Log type ¦ Art der Logs ¦ Tipo de registros
+Włącz ¦ Turn on ¦ Einschalten ¦ Activar
+czytam wpisy… ¦ reading entries… ¦ lese Einträge… ¦ leyendo entradas…
+Wpisy syslog ¦ Syslog entries ¦ Syslog-Einträge ¦ Entradas de syslog
+Szukaj we wpisach ¦ Search entries ¦ Einträge durchsuchen ¦ Buscar en las entradas
+Urządzenie ¦ Device ¦ Gerät ¦ Dispositivo
+Wszystkie urządzenia ¦ All devices ¦ Alle Geräte ¦ Todos los dispositivos
+Waga ¦ Severity ¦ Schweregrad ¦ Gravedad
+Ostrzeżenia i błędy ¦ Warnings and errors ¦ Warnungen und Fehler ¦ Avisos y errores
+Błędy ¦ Errors ¦ Fehler ¦ Errores
+adres ¦ address ¦ Adresse ¦ dirección
+informacja ¦ information ¦ Information ¦ información
+szczegóły ¦ debug ¦ Debug ¦ depuración
+Nowe wpisy ({0}) ¦ New entries ({0}) ¦ Neue Einträge ({0}) ¦ Entradas nuevas ({0})
+Starsze wpisy ¦ Older entries ¦ Ältere Einträge ¦ Entradas anteriores
+pominięte: {0} ¦ skipped: {0} ¦ übersprungen: {0} ¦ omitidas: {0}
+Za dużo wpisów naraz albo pełny plik dnia ¦ Too many entries at once, or the file of the day is full ¦ Zu viele Einträge auf einmal oder die Tagesdatei ist voll ¦ Demasiadas entradas a la vez o el archivo del día está lleno
+Serwer syslog ¦ Syslog server ¦ Syslog-Server ¦ Servidor syslog
+Port ¦ Port ¦ Port ¦ Puerto
+port ¦ port ¦ Port ¦ puerto
+Ile dni trzymać ¦ Days to keep ¦ Tage aufbewahren ¦ Días que se guardan
+UDP i TCP ¦ UDP and TCP ¦ UDP und TCP ¦ UDP y TCP
+UniFi, zdarzenia: ¦ UniFi, events: ¦ UniFi, Ereignisse: ¦ UniFi, eventos:
+UniFi, zapora: ¦ UniFi, firewall: ¦ UniFi, Firewall: ¦ UniFi, cortafuegos:
+Inne urządzenia: ten sam adres i port w ustawieniach „remote syslog”. ¦ Other devices: the same address and port in their "remote syslog" settings. ¦ Andere Geräte: dieselbe Adresse und derselbe Port in den Einstellungen „Remote Syslog“. ¦ Otros dispositivos: la misma dirección y puerto en sus ajustes de «remote syslog».
+Baldur przyjmuje wpisy tylko z sieci domowej i trzyma najwyżej 200 MB. ¦ Baldur accepts entries from the home network only and keeps at most 200 MB. ¦ Baldur nimmt Einträge nur aus dem Heimnetz an und behält höchstens 200 MB. ¦ Baldur solo acepta entradas de la red doméstica y guarda como máximo 200 MB.
+Logi z urządzeń w sieci ¦ Logs from network devices ¦ Logs von Geräten im Netz ¦ Registros de dispositivos de la red
+Baldur może zbierać wpisy z routera, przełączników, access pointów i innych urządzeń, które wysyłają syslog. ¦ Baldur can collect entries from the router, switches, access points and other devices that send syslog. ¦ Baldur kann Einträge von Router, Switches, Access Points und anderen Geräten sammeln, die Syslog senden. ¦ Baldur puede recoger entradas del router, los switches, los puntos de acceso y otros dispositivos que envían syslog.
+Dzisiejszy plik osiągnął 100 MB. Nowe wpisy widać na żywo, ale do jutra nie są zapisywane. ¦ Today's file has reached 100 MB. New entries show live but are not saved until tomorrow. ¦ Die heutige Datei hat 100 MB erreicht. Neue Einträge erscheinen live, werden aber bis morgen nicht gespeichert. ¦ El archivo de hoy ha llegado a 100 MB. Las entradas nuevas se ven en directo, pero no se guardan hasta mañana.
+Czekam na pierwszy wpis ¦ Waiting for the first entry ¦ Warte auf den ersten Eintrag ¦ Esperando la primera entrada
+W urządzeniu wpisz ten adres i port: ¦ Enter this address and port in the device: ¦ Trage diese Adresse und diesen Port im Gerät ein: ¦ Escribe esta dirección y puerto en el dispositivo:
+port {0} jest zajęty albo niedostępny ¦ port {0} is in use or unavailable ¦ Port {0} ist belegt oder nicht verfügbar ¦ el puerto {0} está ocupado o no disponible
+port ma być od 1024 do 65535; niższe są zastrzeżone dla roota ¦ the port must be between 1024 and 65535; lower ones are reserved for root ¦ der Port muss zwischen 1024 und 65535 liegen; niedrigere sind root vorbehalten ¦ el puerto debe estar entre 1024 y 65535; los inferiores están reservados para root
+liczba dni ma być od 1 do 90 ¦ the number of days must be from 1 to 90 ¦ die Anzahl der Tage muss zwischen 1 und 90 liegen ¦ el número de días debe estar entre 1 y 90
+serwer syslog działa tylko w wersji na serwerze ¦ the syslog server works only in the server version ¦ der Syslog-Server läuft nur in der Server-Version ¦ el servidor syslog solo funciona en la versión de servidor
+nie da się zapisać wpisów na dysku ¦ entries cannot be written to disk ¦ Einträge können nicht auf die Platte geschrieben werden ¦ no se pueden guardar las entradas en el disco
+sprawdzone: {0} ¦ verified: {0} ¦ geprüft: {0} ¦ verificadas: {0}
+uszkodzone: {0} ¦ damaged: {0} ¦ beschädigt: {0} ¦ dañadas: {0}
+• pominięte: {0}, kopie sprawdzone niedawno: {1} ¦ • skipped: {0}, backups verified recently: {1} ¦ • übersprungen: {0}, kürzlich geprüfte Backups: {1} ¦ • omitidas: {0}, copias verificadas hace poco: {1}

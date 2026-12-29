@@ -22,6 +22,8 @@ type AppCt struct {
 	Code   int    `json:"code,omitempty"`
 	Since  int64  `json:"since,omitempty"` // od kiedy działa albo od kiedy stoi
 	Ports  []int  `json:"ports,omitempty"`
+	Image  string `json:"image,omitempty"`
+	Proj   string `json:"proj,omitempty"` // stack; puste = kontener bez pliku compose
 }
 
 // AppUnit – usługa systemd
@@ -37,15 +39,19 @@ type AppUnit struct {
 type Apps struct {
 	Docker string     `json:"docker"`
 	Cts    []AppCt    `json:"cts"`
+	Stacks []AppStack `json:"stacks,omitempty"`
 	Units  []AppUnit  `json:"units"`
 	Nets   []GuestNet `json:"nets,omitempty"` // tylko maszyny łączone po SSH
 	At     int64      `json:"at"`
 }
 
+// Zdrowie osobno, z „docker ps”: w inspect kontener bez healthchecka nie ma pola Health i Docker pomija wtedy całą linię.
 const appsCmd = `PATH="$PATH:/usr/local/bin:/usr/sbin:/sbin"
 if command -v docker >/dev/null 2>&1; then
 	if ids=$(timeout 15 docker ps -aq --no-trunc 2>/dev/null); then echo "@docker ok"; else echo "@docker err"; ids=; fi
-	[ -z "$ids" ] || timeout 20 docker inspect --format 'C|{{.Id}}|{{.Name}}|{{.State.Status}}|{{.State.ExitCode}}|{{.State.StartedAt}}|{{.State.FinishedAt}}|{{if .State.Health}}{{.State.Health.Status}}{{end}}|{{range $p, $b := .NetworkSettings.Ports}}{{range $b}}{{.HostIp}}#{{.HostPort}},{{end}}{{end}}' $ids 2>/dev/null
+	[ -z "$ids" ] || timeout 20 docker inspect --format 'C|{{.Id}}|{{.Name}}|{{.State.Status}}|{{.State.ExitCode}}|{{.State.StartedAt}}|{{.State.FinishedAt}}||{{range $p, $b := .NetworkSettings.Ports}}{{range $b}}{{.HostIp}}#{{.HostPort}},{{end}}{{end}}|{{.Config.Image}}|{{index .Config.Labels "com.docker.compose.project"}}|{{index .Config.Labels "com.docker.compose.project.working_dir"}}|{{index .Config.Labels "com.docker.compose.project.config_files"}}|{{index .Config.Labels "com.docker.compose.project.environment_file"}}' $ids 2>/dev/null
+	[ -z "$ids" ] || timeout 20 docker inspect --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}' $ids 2>/dev/null | sort -u | while read -r f; do [ -n "$f" ] && [ -f "$f" ] && echo "F|$f"; done
+	[ -z "$ids" ] || timeout 15 docker ps -a --no-trunc --format 'H|{{.ID}}|{{.Status}}' 2>/dev/null
 fi
 for s in running failed; do timeout 10 systemctl list-units --type=service --state=$s --no-legend --plain --no-pager 2>/dev/null | head -200 | sed "s/^/U|$s|/"; done
 ss -Htlnp 2>/dev/null | head -300 | while read -r a b c la pa rest; do
@@ -56,6 +62,9 @@ echo "@end"`
 
 // reSysUnit – usługi, które ma prawie każda maszyna; reszta to to, co ktoś na niej postawił
 var reSysUnit = regexp.MustCompile(`^(systemd-|user(-runtime-dir)?@|(serial-|container-|console-)?getty|dbus|cron$|anacron|ssh|rsyslog|polkit|udisks|upower|networking$|ifup|NetworkManager|ModemManager|wpa_supplicant|networkd-|postfix|exim4|unattended-upgrades|apt-|dpkg-|man-db|logrotate|accounts-daemon|multipathd|snapd|irqbalance|qemu-guest-agent|qmeventd|lvm2|dm-event|blk-|keyboard-setup|console-setup|kmod|apparmor|chrony|ntp|smart|zfs|zed$|rpc|nfs|nfsdcld|gssproxy|lxc|pve-|pvedaemon|pvestatd|pvescheduler|pvefw|pvebanner|spiceproxy|watchdog-mux|corosync|rrdcached|ksmtuned|iscsid|open-iscsi|containerd|docker$|e2scrub|fstrim|thermald|avahi|bluetooth|gpm|mdmonitor|sysstat|proxmox-firewall|proxmox-network|proxmox-regenerate|proxmox-boot|sysfsutils|lm-sensors|fancontrol|rsync$|rtkit|colord|packagekit|cloud-|finalrd|ufw|nftables|haveged|rng)`)
+
+// „Up 3 hours (healthy)”, „(unhealthy)”, „(health: starting)”
+var reHealth = regexp.MustCompile(`\((?:health: )?(healthy|unhealthy|starting)\)$`)
 
 func parseApps(lines []string) (*Apps, error) {
 	r := &Apps{Cts: []AppCt{}, Units: []AppUnit{}, At: time.Now().Unix()}
@@ -74,6 +83,9 @@ func parseApps(lines []string) (*Apps, error) {
 		by string
 	}
 	var ports []port
+	have, seen := map[string]bool{}, map[string]bool{}
+	type proj struct{ name, dir, files, env string }
+	var projs []proj
 	for _, l := range lines {
 		l = strings.TrimSpace(l)
 		switch {
@@ -103,7 +115,24 @@ func parseApps(lines []string) (*Apps, error) {
 					c.Ports = add(c.Ports, n)
 				}
 			}
+			if len(f) >= 14 {
+				c.Image, c.Proj = f[9], strings.TrimPrefix(f[10], "<no value>")
+				if c.Proj != "" && !seen[c.Proj] {
+					seen[c.Proj] = true
+					projs = append(projs, proj{c.Proj, f[11], f[12], strings.TrimPrefix(f[13], "<no value>")})
+				}
+			}
 			r.Cts, ids = append(r.Cts, c), append(ids, f[1])
+		case strings.HasPrefix(l, "F|"):
+			have[l[2:]] = true
+		case strings.HasPrefix(l, "H|"):
+			if f := strings.SplitN(l, "|", 3); len(f) == 3 {
+				if i := slices.Index(ids, f[1]); i >= 0 {
+					if h := reHealth.FindStringSubmatch(f[2]); h != nil {
+						r.Cts[i].Health = h[1]
+					}
+				}
+			}
 		case strings.HasPrefix(l, "U|"):
 			f := strings.SplitN(l, "|", 3)
 			w := strings.Fields(f[2])
@@ -135,6 +164,10 @@ func parseApps(lines []string) (*Apps, error) {
 	if !end {
 		return nil, errors.New("maszyna nie odpowiedziała")
 	}
+	for _, p := range projs {
+		r.Stacks = append(r.Stacks, AppStack{Name: p.name, Dir: p.dir, Why: stackWhy(p.files, p.env, have)})
+	}
+	sort.Slice(r.Stacks, func(i, k int) bool { return r.Stacks[i].Name < r.Stacks[k].Name })
 	for _, p := range ports {
 		if id, ok := strings.CutPrefix(p.by, "docker"); ok && len(id) > 12 { // kontener w sieci hosta
 			for i := range ids {
@@ -213,7 +246,7 @@ func (a *App) Apps(target string) (*Apps, error) {
 func viewApps(r *Apps) *Apps {
 	o := &Apps{Docker: r.Docker, Cts: []AppCt{}, Units: []AppUnit{}, At: r.At}
 	for _, c := range r.Cts {
-		c.Ports = nil
+		c.Ports, c.Image = nil, ""
 		o.Cts = append(o.Cts, c)
 	}
 	for _, u := range r.Units {

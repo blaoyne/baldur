@@ -40,7 +40,10 @@ func testServerS(t *testing.T, proxy string) (*httptest.Server, *Auth, *Server, 
 			if m == "termOpen" {
 				return map[string]any{"id": "t1", "title": "CT 101"}, nil
 			}
-			if m == "termWrite" {
+			if m == "dlogOpen" {
+				return map[string]any{"id": "l1"}, nil
+			}
+			if m == "termWrite" || m == "dlogRead" {
 				return "zapisane", nil
 			}
 			return nil, errors.New("nieznane")
@@ -54,7 +57,7 @@ func testServerS(t *testing.T, proxy string) (*httptest.Server, *Auth, *Server, 
 			return "treść", nil
 		},
 		Page:      func() string { return "<html>baldur</html>" },
-		LoginPage: func(_, msg string, has, totp, _ bool) string { return "login:" + msg },
+		LoginPage: func(_, msg string, has, totp, _, _ bool) string { return "login:" + msg },
 	}, proxy)
 	ts := httptest.NewServer(s.Handler())
 	t.Cleanup(ts.Close)
@@ -246,6 +249,11 @@ func TestTerminalNeedsPassword(t *testing.T) {
 	if b := apiBody(c, ts.URL, "putStart", `{"target":"ct:101"}`); !strings.Contains(b, `"elevate":"1"`) {
 		t.Fatal("wgrywanie bez hasła", b)
 	}
+	for _, m := range []string{"stackRead", "stackCheck", "stackApply", "stackRestore"} {
+		if b := apiBody(c, ts.URL, m, `{"target":"ct:101","name":"immich"}`); !strings.Contains(b, `"elevate":"1"`) {
+			t.Fatal(m+" bez hasła", b)
+		}
+	}
 	if b := apiBody(c, ts.URL, "elevate", `{"password":"złe"}`); !strings.Contains(b, "złe hasło") {
 		t.Fatalf("złe hasło: %s", b)
 	}
@@ -261,5 +269,13 @@ func TestTerminalNeedsPassword(t *testing.T) {
 	// inne zalogowane urządzenie nie może pisać do cudzego terminala
 	if b := apiBody(other, ts.URL, "termWrite", `{"tid":"t1","data":"rm"}`); !strings.Contains(b, "innym urządzeniu") {
 		t.Fatalf("cudzy terminal: %s", b)
+	}
+	// log kontenera czyta tylko urządzenie, które go otworzyło
+	apiBody(c, ts.URL, "dlogOpen", `{"target":"ct:101","name":"web"}`)
+	if b := apiBody(c, ts.URL, "dlogRead", `{"tid":"l1"}`); !strings.Contains(b, "zapisane") {
+		t.Fatalf("własny log: %s", b)
+	}
+	if b := apiBody(other, ts.URL, "dlogRead", `{"tid":"l1"}`); strings.Contains(b, "zapisane") || !strings.Contains(b, `"gone":true`) {
+		t.Fatalf("cudzy log: %s", b)
 	}
 }

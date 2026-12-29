@@ -43,7 +43,8 @@ const smartCmd = `PATH="$PATH:/usr/sbin:/sbin"
 v=$(systemd-detect-virt 2>/dev/null); case "${v:-none}" in none) ;; *) echo "@virt"; echo "@end"; exit 0 ;; esac
 for d in $(lsblk -dnro NAME,TYPE 2>/dev/null | awk '$2 == "disk" && $1 ~ /^(sd[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+)$/ { print $1 }'); do
 	s=$(cat /sys/block/$d/size 2>/dev/null); [ "${s:-0}" != 0 ] || continue
-	echo "@d $d $s $(cat /sys/block/$d/queue/rotational 2>/dev/null) $(cat /sys/block/$d/device/model /sys/block/$d/device/name 2>/dev/null | head -1)"
+	r=$(cat /sys/block/$d/queue/rotational 2>/dev/null); case $(readlink -f /sys/block/$d) in */usb[0-9]*) r=usb ;; esac
+	echo "@d $d $s $r $(cat /sys/block/$d/device/model /sys/block/$d/device/name 2>/dev/null | head -1)"
 	case $d in mmcblk*) echo "@life $(cat /sys/block/$d/device/life_time 2>/dev/null) $(cat /sys/block/$d/device/pre_eol_info 2>/dev/null)"; continue ;; esac
 	c=$(command -v smartctl) || { echo "@nosmart"; continue; }
 	if [ "$(id -u)" = 0 ]; then j=$(timeout 20 "$c" -j -a -n standby "/dev/$d" 2>/dev/null); else j=$(timeout 20 sudo -n /usr/sbin/smartctl -j -a -n standby "/dev/$d" 2>/dev/null) || [ -n "$j" ] || echo "@nosudo"; fi
@@ -59,7 +60,6 @@ type smartJSON struct {
 	Temperature  struct{ Current int }
 	PowerOnTime  struct{ Hours int64 } `json:"power_on_time"`
 	PowerCycles  int64                 `json:"power_cycle_count"`
-	PowerMode    string                `json:"power_mode"`
 	Smartctl     struct {
 		Messages []struct{ String string }
 	}
@@ -114,6 +114,8 @@ func parseSmart(lines []string) (*Smart, error) {
 			x.Size = n * 512
 			if len(f) > 2 && f[2] == "1" {
 				x.Kind = "HDD"
+			} else if len(f) > 2 && f[2] == "usb" {
+				x.Kind = "USB"
 			}
 			if len(f) > 3 {
 				x.Model = strings.Join(f[3:], " ")
@@ -226,6 +228,10 @@ func (d *Disk1) fill(js string) {
 			case strings.Contains(n, "lba"):
 				d.Written = raw * block
 			}
+		case 169: // „pozostało %” w wartości surowej (Silicon Motion, Transcend)
+			if n := strings.ToLower(x.Name); d.Kind == "SSD" && strings.Contains(n, "remaining") && raw > 0 && raw <= 100 {
+				d.Wear = max(d.Wear, int(100-raw))
+			}
 		case 177, 231, 233, 202, 173:
 			// te numery różni producenci rozumieją różnie; ufamy tylko nazwom, które mówią o zużyciu
 			n := strings.ToLower(x.Name)
@@ -236,6 +242,9 @@ func (d *Disk1) fill(js string) {
 	}
 	if j.EndUsed != nil {
 		d.Wear = j.EndUsed.Current
+	}
+	if d.Hours > 720 && d.Written < d.Hours*10<<20 { // miesiące pracy i prawie nic zapisane: dysk liczy w innej jednostce, niż mówi nazwa
+		d.Written = 0
 	}
 	if d.Realloc > 0 {
 		d.warn(fmt.Sprintf("zastąpione sektory: %d", d.Realloc))
@@ -322,7 +331,7 @@ func (a *App) smartProblems() []Problem {
 				id = d.Dev
 			}
 			for _, w := range d.Why { // każdy powód to osobna sprawa: nowy powiadamia, stary milczy
-				out = append(out, Problem{Key: "smart:" + strings.ReplaceAll(t, ":", ";") + ":" + id + ":" + w, Text: "dysk " + d.Dev + " na " + hostTitle(t) + " – " + w})
+				out = append(out, Problem{Key: "smart:" + strings.ReplaceAll(t, ":", ";") + ":" + id + ":" + w, Text: "dysk " + d.Dev + " na " + a.hostLabel(t) + " – " + w})
 			}
 		}
 	}

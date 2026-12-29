@@ -657,21 +657,54 @@ jobdir() {
 }
 slug() { printf '%s' "$1" | tr -cd 'a-z0-9'; }
 
+# proc_start PID – chwila startu procesu (pole 22 z /proc/PID/stat); odróżnia zadanie od innego procesu z tym samym PID-em
+proc_start() {
+	local s
+	s="$(cat "/proc/$1/stat" 2>/dev/null)" || return 1
+	[ -n "$s" ] || return 1
+	# shellcheck disable=SC2086
+	set -- ${s##*) }
+	echo "${20}"
+}
+
+# job_proc ID – czy proces zadania żyje. Nie pyta systemd, bo ten milknie, gdy aktualizacja podmienia właśnie jego.
+job_proc() {
+	local p f
+	p="$(sed -n 's/^proc=//p' "$(jobdir)/$1.meta" 2>/dev/null | tail -n 1)"
+	[ -n "$p" ] && [ "$(proc_start "${p%% *}")" = "${p#* }" ] && return 0
+	# zadanie sprzed tej wersji (bez zapisanego PID-u) albo sam jego podproces: szukamy „job ID” w argumentach
+	while read -r f; do
+		grep -qszxF job "$f" && return 0
+	done < <(printf '%s\n' "$1" | grep -lszxF -f - /proc/[0-9]*/cmdline 2>/dev/null)
+	return 1
+}
+
 job_alive() {
-	local d how
+	local d how st
 	d="$(jobdir)"
 	[ -e "$d/$1.rc" ] && return 1
+	job_proc "$1" && return 0
 	how="$(sed -n 's/^how=//p' "$d/$1.meta" 2>/dev/null)"
 	case "$how" in
-	unit:*) systemctl is-active --quiet "${how#unit:}" 2>/dev/null && systemctl show -p Description --value "${how#unit:}" 2>/dev/null | grep -qF "Baldur $1:" ;;
-	pid:*) kill -0 "${how#pid:}" 2>/dev/null ;;
+	unit:*) timeout 5 systemctl is-active --quiet "${how#unit:}" 2>/dev/null && timeout 5 systemctl show -p Description --value "${how#unit:}" 2>/dev/null | grep -qF "Baldur $1:" ;;
+	pid:*) return 1 ;;
 	*)
 		# jeszcze startuje (sposób uruchomienia dopisywany jest chwilę po starcie)
-		local st
 		st="$(sed -n 's/^start=//p' "$d/$1.meta" 2>/dev/null)"
 		[ -n "$st" ] && [ $(($(date +%s) - st)) -lt 20 ]
 		;;
 	esac
+}
+
+# job_gone – zadanie skończone (jest kod wyjścia) albo na pewno martwe: pięć sprawdzeń z rzędu bez śladu życia
+job_gone() {
+	local i
+	for i in 1 2 3 4 5; do
+		job_alive "$1" && return 1
+		[ -e "$(jobdir)/$1.rc" ] && return 0
+		sleep 1
+	done
+	return 0
 }
 
 # job_close – zadanie zniknęło bez kodu wyjścia (restart hosta, zabity proces): dopisz to do logu
@@ -701,7 +734,7 @@ job_running() {
 	l="$(jobdir)/.lock-$(slug "$1")"
 	[ -d "$l" ] || return 1
 	id="$(cat "$l/id" 2>/dev/null)"
-	if [ -n "$id" ] && job_alive "$id"; then
+	if [ -n "$id" ] && ! job_gone "$id"; then
 		echo "$id"
 		return 0
 	fi
@@ -722,7 +755,7 @@ job_follow() {
 	fi
 	tail -n "+$from" -f "$base.log" 2>/dev/null &
 	tp=$!
-	while job_alive "$1"; do sleep 1; done
+	until job_gone "$1"; do sleep 1; done
 	[ -e "$base.rc" ] || job_close "$1"
 	sleep 0.6
 	kill "$tp" 2>/dev/null
@@ -796,12 +829,6 @@ list)
 	fi
 	echo "@end 0"
 	;;
-list)
-	# same maszyny hosta (sprawdzanie dzieli je potem na kilka naraz)
-	pct list 2>/dev/null | awk 'NR>1{print "@ct", $1, $2, $NF}'
-	command -v qm >/dev/null 2>&1 && qm list 2>/dev/null | awk 'NR>1{print "@vm", $1, $3, $2}'
-	echo "@end 0"
-	;;
 run)
 	shift
 	mode="$1"
@@ -820,6 +847,7 @@ job)
 	mode="$3"
 	shift 3
 	base="$(jobdir)/$id"
+	echo "proc=$$ $(proc_start $$)" >> "$base.meta"
 	if [ -r "$base.env" ]; then
 		# shellcheck disable=SC1090
 		. "$base.env"
@@ -827,7 +855,7 @@ job)
 	fi
 	SNAP="${SNAP:-1}"
 	AUTOREMOVE="${AUTOREMOVE:-1}"
-	run_inner "$mode" "$@" > "$base.log" 2>&1 < /dev/null
+	run_inner "$mode" "$@" >> "$base.log" 2>&1 < /dev/null
 	rc=$?
 	echo "$rc" > "$base.rc.tmp" && mv -f "$base.rc.tmp" "$base.rc"
 	job_unlock "$id"

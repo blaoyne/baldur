@@ -329,7 +329,8 @@ func (a *App) pveCall(ctx context.Context, method, path string, f url.Values) (j
 	}
 	var last string
 	code, rerr := a.run.Run(ctx, a.Config().Pve, cmd+" 2>&1", nil, func(l string) {
-		if strings.TrimSpace(l) != "" {
+		// po błędzie pvesh dopisuje swoją składnię; ważna jest linia przed nią
+		if l = strings.TrimSpace(l); l != "" && !(last != "" && strings.HasPrefix(l, "pvesh ")) {
 			last = l
 		}
 	})
@@ -358,12 +359,16 @@ func (a *App) BackupNames() (int, error) {
 		return 0, err
 	}
 	n := 0
-	for _, j := range pickList(raw, []string{"id", "notes-template"}) {
+	for _, j := range pickList(raw, []string{"id", "storage", "notes-template"}) {
 		id, _ := j["id"].(string)
 		if t, _ := j["notes-template"].(string); t != "" || !reJobID.MatchString(id) {
 			continue
 		}
-		if _, err := a.pveCall(ctx, http.MethodPut, "/cluster/backup/"+url.PathEscape(id), url.Values{"notes-template": {bkNote}}); err != nil {
+		f := url.Values{"notes-template": {bkNote}}
+		if sto, _ := j["storage"].(string); sto != "" { // Proxmox przyjmuje notes-template tylko razem z magazynem
+			f.Set("storage", sto)
+		}
+		if _, err := a.pveCall(ctx, http.MethodPut, "/cluster/backup/"+url.PathEscape(id), f); err != nil {
 			log.Printf("backup job %s: notes failed: %v", id, err)
 			return n, err
 		}

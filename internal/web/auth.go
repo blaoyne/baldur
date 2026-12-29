@@ -26,11 +26,13 @@ const (
 var bcryptCost = 12
 
 type account struct {
-	User     string   `json:"user"`
-	Hash     string   `json:"hash"`               // bcrypt
-	TOTP     string   `json:"totp,omitempty"`     // sekret (base32) – drugi składnik logowania
-	TOTPLast uint64   `json:"totpLast,omitempty"` // ostatnio użyte okno 30 s (kod nie przejdzie drugi raz)
-	Recovery []string `json:"recovery,omitempty"` // skróty jednorazowych kodów zapasowych
+	User     string     `json:"user"`
+	Hash     string     `json:"hash"`               // bcrypt
+	TOTP     string     `json:"totp,omitempty"`     // sekret (base32) – drugi składnik logowania
+	TOTPLast uint64     `json:"totpLast,omitempty"` // ostatnio użyte okno 30 s (kod nie przejdzie drugi raz)
+	Recovery []string   `json:"recovery,omitempty"` // skróty jednorazowych kodów zapasowych
+	Handle   string     `json:"handle,omitempty"`   // losowy numer konta dla kluczy dostępu
+	Keys     []*PassKey `json:"keys,omitempty"`     // logowanie odciskiem albo twarzą
 }
 
 // Session – zalogowane urządzenie (w pliku trzymamy tylko skrót tokenu).
@@ -54,10 +56,11 @@ type Auth struct {
 	pending  map[string]string    // konto → sekret zeskanowany, czeka na pierwszy kod
 	accMod   time.Time            // kiedy konto.json zmieniono – „baldur haslo” / „baldur 2fa-wylacz” działają bez restartu
 	dirty    bool
+	chal     map[string]challenge // wyzwania dla kluczy dostępu
 }
 
 func NewAuth(dir string) *Auth {
-	a := &Auth{dir: dir, sessions: map[string]*Session{}, fails: map[string][]time.Time{}, elev: map[string]time.Time{}, viewers: map[string]*account{}, pending: map[string]string{}}
+	a := &Auth{dir: dir, sessions: map[string]*Session{}, fails: map[string][]time.Time{}, elev: map[string]time.Time{}, viewers: map[string]*account{}, pending: map[string]string{}, chal: map[string]challenge{}}
 	if b, err := os.ReadFile(a.accFile()); err == nil {
 		var acc account
 		if json.Unmarshal(b, &acc) == nil && acc.User != "" {
@@ -103,6 +106,7 @@ func (a *Auth) SetPassword(user, pass string) error {
 	a.mu.Lock()
 	if a.acc != nil { // zmiana hasła nie wyłącza kodu z aplikacji
 		acc.TOTP, acc.TOTPLast, acc.Recovery = a.acc.TOTP, a.acc.TOTPLast, a.acc.Recovery
+		acc.Handle, acc.Keys = a.acc.Handle, a.acc.Keys
 	}
 	a.mu.Unlock()
 	b, _ := json.MarshalIndent(acc, "", "  ")
@@ -197,6 +201,24 @@ func (a *Auth) Login(user, pass, code, ip, agent string) (string, error) {
 	if !second {
 		return "", ErrCode
 	}
+	a.mu.Lock()
+	if key == "" {
+		// tylko administrator zeruje licznik złych haseł – inaczej ktoś z podglądem mógłby zgadywać jego hasło bez końca,
+		// logując się co cztery próby na swoje konto
+		delete(a.fails, ip)
+	} else if a.viewers[key] != acc { // w tej chwili konto usunięto albo dostało nowe hasło
+		a.mu.Unlock()
+		return "", ErrBad
+	}
+	tok, err := a.newSessionLocked(key, ip, agent)
+	a.mu.Unlock()
+	if err == nil {
+		a.flush()
+	}
+	return tok, err
+}
+
+func (a *Auth) newSessionLocked(user, ip, agent string) (string, error) {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
 		return "", err
@@ -207,19 +229,8 @@ func (a *Auth) Login(user, pass, code, ip, agent string) (string, error) {
 	if len(agent) > 160 {
 		agent = agent[:160]
 	}
-	a.mu.Lock()
-	if key == "" {
-		// tylko administrator zeruje licznik złych haseł – inaczej ktoś z podglądem mógłby zgadywać jego hasło bez końca,
-		// logując się co cztery próby na swoje konto
-		delete(a.fails, ip)
-	} else if a.viewers[key] != acc { // w tej chwili konto usunięto albo dostało nowe hasło
-		a.mu.Unlock()
-		return "", ErrBad
-	}
-	a.sessions[h] = &Session{ID: h[:8], Created: now, LastSeen: now, IP: ip, Agent: agent, User: key}
+	a.sessions[h] = &Session{ID: h[:8], Created: now, LastSeen: now, IP: ip, Agent: agent, User: user}
 	a.dirty = true
-	a.mu.Unlock()
-	a.flush()
 	return tok, nil
 }
 

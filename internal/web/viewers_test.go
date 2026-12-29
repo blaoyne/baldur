@@ -43,7 +43,7 @@ func TestViewer(t *testing.T) {
 		t.Fatal(r.StatusCode, b)
 	}
 	// wszystko spoza listy – także polecenia, których serwer jeszcze nie zna
-	for _, m := range []string{"check", "upgrade", "reboot", "saveConfig", "termOpen", "termRead", "termWrite", "termClose", "elevate", "speedToken", "speedLANSave",
+	for _, m := range []string{"check", "upgrade", "reboot", "saveConfig", "termOpen", "termRead", "termWrite", "termClose", "dlogOpen", "dlogRead", "dlogClose", "dockCtl", "destroyInfo", "destroy", "elevate", "speedToken", "speedLANSave",
 		"viewers", "viewerAdd", "viewerPassword", "viewerDelete", "viewerTotpOff", "readLog", "logs", "testKeys", "nowePolecenie"} {
 		if r, b := api(v, ts.URL, m, true); r.StatusCode != 403 {
 			t.Fatalf("podgląd: %s przeszło (%d %s)", m, r.StatusCode, b)

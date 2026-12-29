@@ -39,6 +39,7 @@ func demoTags(id, def string) string {
 	return def
 }
 
+var demoGone = map[string]bool{}
 var reDemoSet = regexp.MustCompile(`(pct|qm) set (\d+) (?:--tags '([^']*)'|(--delete tags))`)
 var reDemoStyle = regexp.MustCompile(`--tag-style '([^']*)'`)
 
@@ -116,6 +117,62 @@ func (d *demo) demo413(ctx context.Context, spec, cmd string, stdin []byte, out 
 			out(strings.ReplaceAll(l, "/tmp/baldur-pokaz", "/root"))
 		}
 		return c.ProcessState.ExitCode(), true
+	case strings.Contains(string(stdin), `echo "@none"`):
+		f := strings.Fields(cmd)
+		id := f[len(f)-1]
+		d.sleep(ctx, 500)
+		if demoGone[id] {
+			say(0, "@none", "@end")
+			return 0, true
+		}
+		say(0, "@snaps 1", "@c hostname: "+demoCtName(id), "@c rootfs: local-lvm:vm-"+id+"-disk-0,size=8G", "@c mp0: local-lvm:vm-"+id+"-disk-1,mp=/dane,size=20G", "@c mp1: /mnt/nas/media,mp=/media", "@st stopped", "@jobs 1", "@end")
+		return 0, true
+	case d.stack(ctx, string(stdin), say):
+		return 0, true
+	case strings.Contains(cmd, "/feature --feature snapshot"):
+		say(200, `{"hasFeature":`+map[bool]string{true: "0", false: "1"}[strings.Contains(cmd, "/lxc/109/")]+`}`)
+		return 0, true
+	case cmd == "cat /etc/pve/.vmlist":
+		say(200, `{"version":1,"ids":{"101":{},"102":{},"107":{},"109":{},"111":{},"112":{},"1001":{}}}`)
+		return 0, true
+	case strings.HasPrefix(cmd, "pct destroy "):
+		say(500, `  Logical volume "vm-112-disk-0" successfully removed`, `  Logical volume "vm-112-disk-1" successfully removed`, "purging CT from related configurations..")
+		demoGone[strings.Fields(cmd)[2]] = true
+		return 0, true
+	case strings.Contains(string(stdin), "pvesm extractconfig"):
+		f := strings.Fields(cmd)
+		id := f[len(f)-2]
+		name, extra := demoCtName(id), []string{}
+		if id == "101" {
+			extra = []string{"@c mp0: /mnt/nas/media,mp=/media", "@b mp0: /mnt/nas/media,mp=/media"}
+		}
+		if id == "109" {
+			extra = []string{"@c mp0: local-lvm:vm-109-disk-1,mp=/repo,size=64G", "@b mp0: local-lvm:vm-109-disk-1,mp=/repo,size=64G"}
+		}
+		d.sleep(ctx, 900)
+		if n := map[string]string{"104": "wiki", "118": "old-shop"}[id]; n != "" {
+			say(0, "@b hostname: "+n, "@b rootfs: local-lvm:vm-"+id+"-disk-0,size=16G", `@next "120"`, `@sto [{"storage":"local-lvm","type":"lvmthin","avail":1029654839296}]`, "@end")
+			return 0, true
+		}
+		say(0, append([]string{"@have 1", "@c hostname: " + name, "@c rootfs: local-lvm:vm-" + id + "-disk-0,size=32G", "@st running", "@b hostname: " + name, "@b rootfs: local-lvm:vm-" + id + "-disk-0,size=32G"}, extra...)...)
+		say(0, `@next "120"`, `@sto [{"storage":"local-lvm","type":"lvmthin","avail":1029654839296},{"storage":"pve-store","type":"dir","avail":812345678900}]`, "@end")
+		return 0, true
+	case strings.Contains(cmd, "baldur-przywroc-"):
+		demoRestore = string(stdin)
+		return 0, true
+	case strings.Contains(string(stdin), "baldur-przywroc-"):
+		f := strings.Fields(cmd)
+		id := f[len(f)-2]
+		if strings.Contains(demoRestore, "--force 1") {
+			say(700, "@@ Zatrzymanie CT "+id)
+			say(1500, "@@ Przywracanie CT "+id, "recovering backed-up configuration from 'pbs:backup/ct/"+id+"'", "Logical volume \"vm-"+id+"-disk-0\" created.", "restoring 'pbs:backup/ct/"+id+"' now..", "progress 20% (155.1 MiB of 775.8 MiB in 3s)", "progress 60% (465.4 MiB of 775.8 MiB in 8s)", "restore complete (775.804 MiB processed in 12.5s, average 62.303 MiB/s)")
+			say(1200, "@@ Uruchomienie")
+			return 0, true
+		}
+		say(700, "@@ Przywracanie do CT "+id)
+		say(1500, "recovering backed-up configuration", "Logical volume \"vm-"+id+"-disk-0\" created.", "restoring now..", "progress 30% (232.7 MiB of 775.8 MiB in 4s)", "progress 70% (543.0 MiB of 775.8 MiB in 9s)", "restore complete (775.804 MiB processed in 12.5s, average 62.303 MiB/s)")
+		say(700, "@@ Odłączenie od sieci i od katalogów hosta", "net0: odłączona")
+		return 0, true
 	case strings.HasPrefix(cmd, "pct snapshot"), strings.HasPrefix(cmd, "vzdump "):
 		say(900, "Logical volume created.")
 		return 0, true
@@ -127,4 +184,13 @@ func (d *demo) demo413(ctx context.Context, spec, cmd string, stdin []byte, out 
 		return 0, true
 	}
 	return 0, false
+}
+
+var demoRestore string
+
+func demoCtName(id string) string {
+	if n := map[string]string{"101": "media", "102": "docker", "107": "proxy", "109": "git", "111": "web", "112": "tools", "119": "panel"}[id]; n != "" {
+		return n
+	}
+	return "ct" + id
 }

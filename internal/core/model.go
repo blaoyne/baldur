@@ -2,6 +2,7 @@ package core
 
 import (
 	"encoding/json"
+	"net"
 	"regexp"
 	"strconv"
 	"strings"
@@ -281,10 +282,18 @@ func (p *parser) finish(err error, code int) []*Machine {
 	return p.res
 }
 
+// hostOf – „root@nas.example.com” → „nas”; adres IP zostaje cały
 func hostOf(target string) string {
 	h := target
 	if i := strings.LastIndex(h, "@"); i >= 0 {
 		h = h[i+1:]
+	}
+	ip := h
+	if x, _, err := net.SplitHostPort(h); err == nil {
+		ip = x
+	}
+	if ip = strings.Trim(ip, "[]"); net.ParseIP(ip) != nil {
+		return ip
 	}
 	if i := strings.Index(h, "."); i > 0 {
 		h = h[:i]

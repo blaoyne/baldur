@@ -182,7 +182,7 @@ func (a *App) maskInputLocked() maskInput {
 	}
 	for _, t := range c.Targets() {
 		if s := a.status[t]; s != nil {
-			in.hosts = append(in.hosts, s.Kv["hostname"])
+			in.hosts = append(in.hosts, s.Kv["hostname"], s.Kv["host"])
 		}
 	}
 	if a.mon != nil {

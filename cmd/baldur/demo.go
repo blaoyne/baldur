@@ -222,6 +222,16 @@ func (d *demo) Run(ctx context.Context, spec, cmd string, stdin []byte, out func
 		}
 		return 0, nil
 	}
+	if strings.Contains(cmd, "@free") { // tu zajęty jest .171, choć nie ma go w żadnej konfiguracji
+		d.sleep(ctx, 900)
+		for _, ip := range strings.Fields(strings.SplitN(strings.TrimPrefix(cmd, "LIST='"), "'", 2)[0]) {
+			if !strings.HasSuffix(ip, ".171") && !strings.HasSuffix(ip, ".170") {
+				out("@free " + ip)
+				return 0, nil
+			}
+		}
+		return 0, nil
+	}
 	if strings.Contains(cmd, "/cluster/nextid") {
 		d.sleep(ctx, 500)
 		for _, l := range []string{
@@ -229,7 +239,7 @@ func (d *demo) Run(ctx context.Context, spec, cmd string, stdin []byte, out func
 			`@j rstore [{"storage":"local-lvm","type":"lvmthin","avail":1029654839296,"total":1497295290368,"active":1},{"storage":"pve-store","type":"dir","avail":812345678900,"total":2000000000000,"active":1}]`,
 			`@j bridges [{"iface":"vmbr9","type":"bridge","comments":"servers, 10 Gb\n"},{"iface":"vmbr0","type":"bridge","cidr":"192.168.50.179/24","gateway":"192.168.50.100","comments":"home network\n"},{"iface":"vmbr1","type":"bridge","comments":"eth1\n"}]`,
 			`@j jobs [{"id":"backup-a1","schedule":"tue *-*-1..7,15..21 07:05","vmid":"101,102,109","storage":"pbs","enabled":1},{"id":"backup-c3","schedule":"1:01","vmid":"111,107,112,119","storage":"pbs","enabled":1}]`,
-			`@j res [{"name":"media"},{"name":"docker"},{"name":"panel"}]`,
+			`@j res [{"name":"media","vmid":101},{"name":"docker","vmid":102},{"name":"panel","vmid":119}]`, "@bak 101", "@bak 120",
 			`@j tmpl [{"volid":"local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst","size":126000000},{"volid":"local:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst","size":131000000},{"volid":"local:vztmpl/ubuntu-24.04-standard_24.04-2_amd64.tar.zst","size":141000000}]`,
 			"@net name=eth0,bridge=vmbr0,gw=192.168.50.100,ip=192.168.50.161/24,type=veth", "@net name=eth0,bridge=vmbr9,gw=10.10.10.1,ip=10.10.10.21/24,tag=10,type=veth", "@net name=eth0,bridge=vmbr9,gw=10.10.10.1,ip=10.10.10.24/24,tag=10,type=veth",
 			"@ip 192.168.50.161", "@ip 192.168.50.162", "@ip 192.168.50.165", "@ip 192.168.50.170",
@@ -1057,6 +1067,10 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 			out = append(out, map[string]any{"name": s, "snaptime": now - int64(86400*(len(d.snaps[id])-i)), "description": "Z Baldura"})
 		}
 		return js(out)
+	case method == "PUT" && strings.Contains(p, "/content/"):
+		v, _ := url.PathUnescape(p[strings.Index(p, "/content/")+9:])
+		demoProtSet[v] = form.Get("protected") == "1"
+		return js(nil)
 	case method == "DELETE" && strings.Contains(p, "/content/"):
 		if d.gone == nil {
 			d.gone = map[string]bool{}
@@ -1068,7 +1082,7 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 		var out []map[string]any
 		ids := []string{qs.Get("vmid")}
 		if ids[0] == "" { // cały magazyn: jedna maszyna z kopią sprzed trzech dni, jedna bez kopii
-			ids = []string{"101", "102", "107", "109", "111", "112", "1001"}
+			ids = []string{"101", "102", "107", "109", "111", "112", "1001", "104", "118"}
 		}
 		for n, id := range ids {
 			if d.backing(id) { // kopia, która właśnie powstaje, nie ma jeszcze rozmiaru
@@ -1086,7 +1100,7 @@ func (d *demo) api(method, path string, form url.Values) (json.RawMessage, error
 				if d.gone[demoBk(id, demoEpoch-age)] {
 					continue
 				}
-				out = append(out, map[string]any{"volid": demoBk(id, demoEpoch-age), "protected": map[bool]int{true: 1}[i == 5], "vmid": id, "ctime": demoEpoch - age, "size": 1.2e9*float64(n+1) + float64(i)*1e7, "notes": "ct" + id + ", nocny", "verification": ver})
+				out = append(out, map[string]any{"volid": demoBk(id, demoEpoch-age), "protected": demoProt(demoBk(id, demoEpoch-age), i == 5), "vmid": id, "ctime": demoEpoch - age, "size": 1.2e9*float64(n+1) + float64(i)*1e7, "notes": demoNote(id), "verification": ver})
 			}
 		}
 		return js(out)
@@ -1256,3 +1270,56 @@ func demoWan() [][2]float64 {
 
 // demoEpoch – stały punkt czasu, żeby nazwy kopii nie zmieniały się między odczytami
 var demoEpoch = time.Now().Unix()
+
+// demoDiskTemps – trzy tygodnie: dzień cieplejszy od nocy, nocna kopia podgrzewa dyski
+func demoDiskTemps(ts []string) (map[string]map[string]string, map[string][][2]int64) {
+	dev, pts := map[string]map[string]string{}, map[string][][2]int64{}
+	add := func(t, d string, base float64) {
+		if dev[t] == nil {
+			dev[t] = map[string]string{}
+		}
+		dev[t][d] = d
+		now, step := time.Now().Unix(), int64(1800)
+		for at := now - 21*86400; at <= now; at += step {
+			if at > now-2*86400 {
+				step = 300
+			}
+			h := float64(at%86400) / 3600
+			v := base + 2.5*math.Sin((h-9)/24*2*math.Pi) + math.Sin(float64(at)/5000)
+			if h > 0.5 && h < 2.5 {
+				v += 9
+			}
+			pts[t+"|"+d] = append(pts[t+"|"+d], [2]int64{at, int64(math.Round(v))})
+		}
+	}
+	for _, t := range ts {
+		switch {
+		case strings.Contains(t, "nas"):
+		case strings.Contains(t, "pbs"):
+			add(t, "sda", 37)
+		default:
+			add(t, "nvme0n1", 43)
+			add(t, "sda", 29)
+		}
+	}
+	return dev, pts
+}
+
+var demoProtSet = map[string]bool{}
+
+func demoProt(v string, def bool) int {
+	if x, ok := demoProtSet[v]; ok {
+		def = x
+	}
+	if def {
+		return 1
+	}
+	return 0
+}
+
+func demoNote(id string) string {
+	if n := map[string]string{"104": "wiki", "118": "old-shop"}[id]; n != "" {
+		return n + " " + id
+	}
+	return "ct" + id + ", nocny"
+}
