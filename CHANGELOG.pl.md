@@ -1,6 +1,6 @@
 # Dziennik zmian
 
-## 4.16.2 · 29.12.2026
+## 4.16.3 · 30.12.2026
 ### Nowości i zmiany
 - Serwer syslog: Baldur zbiera wpisy z routera, przełączników, access pointów i innych urządzeń. Rozumie też format zdarzeń UniFi. „Logi” → „Syslog”: na żywo, z szukaniem, wyborem urządzenia i filtrem ostrzeżeń i błędów. Domyślnie wyłączony.
 - Nowy ekran „Docker”: stacki i kontenery ze wszystkich maszyn w jednym miejscu, z szukaniem, filtrem niedziałających i tych z nowszym obrazem. Cały stack można zrestartować, zatrzymać i uruchomić.

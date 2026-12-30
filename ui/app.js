@@ -3015,7 +3015,7 @@ const sySev = n => n <= 3 ? ['bad', n <= 2 ? 'awaria' : 'błąd'] : n === 4 ? ['
 const syWhen = id => { const d = new Date(id / 1000), t = d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); return d.toDateString() === new Date().toDateString() ? t : d.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' }) + ' ' + t; };
 const syAddr = i => `<button class="ipb mono" data-act="ipCopy" data-v="${esc(i.addr)}" title="Kopiuj" data-nt>${esc(i.addr || '?')}</button> <span>port</span> <b class="mono" data-nt>${i.port}</b> <span class="mut">UDP i TCP</span>`;
 const syHow = i => `<div class="syhow"><div>${syAddr(i)}</div>
-  <div><b>UniFi, zdarzenia:</b> <span data-nt>Settings → Control Plane → Integrations → Activity Logging → SIEM Server</span></div>
+  <div><b>UniFi, zdarzenia:</b> <span data-nt>Integrations → System Logging / SIEM → SIEM Server</span> <span class="mut">(starsze wersje:</span> <span class="mut" data-nt>Settings → Control Plane → Integrations)</span></div>
   <div><b>UniFi, zapora:</b> <span data-nt>Settings → CyberSecure → Traffic Logging → SIEM Server</span></div>
   <div class="mut">Inne urządzenia: ten sam adres i port w ustawieniach „remote syslog”.</div></div>`;
 function viewSyslog() {

@@ -24,7 +24,7 @@ import (
 	"github.com/blaoyne/baldur/internal/sshx"
 )
 
-const Version = "4.16.2"
+const Version = "4.16.3"
 
 // Repo – strona projektu (odnośniki „O programie” i zgłoszenie błędu)
 const Repo = "https://github.com/blaoyne/baldur"

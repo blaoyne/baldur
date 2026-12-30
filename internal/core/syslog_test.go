@@ -32,6 +32,10 @@ func TestSyslogParse(t *testing.T) {
 	if m.Host != "Dom Router" || m.App != "System Events" || m.Msg != "Ktoś = wszedł do panelu" || m.Sev != 3 || !strings.HasPrefix(m.Raw, "CEF:0|") {
 		t.Errorf("%+v", m)
 	}
+	m, _ = parseSyslog([]byte(`<14>Dec 29 03:07:01 gw CEF:0|Ubiquiti|UniFi OS|5|1|adminActivity|1|msg="Ktoś viewed the Device list."`))
+	if m.Msg != "Ktoś viewed the Device list." {
+		t.Errorf("%+v", m)
+	}
 	for _, s := range []string{"", "\n", "<13>", "CEF:", "CEF:0|a|b", "<34>1 a b c d e [", `CEF:0|a|b|c|d|e|1|\`} { // śmieci nie mogą wywrócić programu
 		parseSyslog([]byte(s))
 	}

@@ -656,7 +656,11 @@ func parseCEF(m *SysMsg, s string) {
 				v = v[:x[0]]
 			}
 		}
-		return strings.TrimSpace(strings.NewReplacer(`\=`, "=", `\n`, " ", `\\`, `\`).Replace(v))
+		v = strings.TrimSpace(strings.NewReplacer(`\=`, "=", `\n`, " ", `\"`, `"`, `\\`, `\`).Replace(v))
+		if len(v) > 1 && v[0] == '"' && v[len(v)-1] == '"' && strings.Count(v, `"`) == 2 { // UniFi OS bierze treść w cudzysłów
+			v = v[1 : len(v)-1]
+		}
+		return v
 	}
 	m.Raw, m.Msg, m.App = s, f[5], f[2]
 	if v := get("msg"); v != "" {

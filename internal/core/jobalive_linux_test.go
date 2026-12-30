@@ -30,6 +30,8 @@ func aliveEnv(t *testing.T) (dir string, run func(args ...string) *exec.Cmd, job
 	}
 	put(filepath.Join(bin, "systemctl"), "#!/bin/sh\necho 'Failed to connect to bus' >&2\nexit 1\n")
 	put(filepath.Join(dir, "baldur.sh"), string(remote.Script))
+	// bez roota skrypt woła sudo, a prawdziwe sudo (np. na GitHubie, bez hasła) ominęłoby podstawiony apt-get
+	put(filepath.Join(bin, "sudo"), "#!/bin/sh\nwhile [ \"${1#-}\" != \"$1\" ]; do shift; done\nc=\"$(dirname \"$0\")/$(basename \"$1\")\"; shift\n[ -x \"$c\" ] || exit 1\nexec \"$c\" \"$@\"\n")
 	// w środku zadania: „apt-get” trwa tyle, ile ma trwać
 	put(filepath.Join(bin, "apt-get"), "#!/bin/sh\nsleep \"${JOBSEC:-0}\"\nexit 0\n")
 	put(filepath.Join(jobs, "z1.meta"), fmt.Sprintf("mode=upgrade\ntargets=self\nstart=%d\nhow=unit:baldur-self\n", time.Now().Unix()-60))

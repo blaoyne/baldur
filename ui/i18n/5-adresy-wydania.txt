@@ -1201,3 +1201,4 @@ nie da się zapisać wpisów na dysku ¦ entries cannot be written to disk ¦ Ei
 sprawdzone: {0} ¦ verified: {0} ¦ geprüft: {0} ¦ verificadas: {0}
 uszkodzone: {0} ¦ damaged: {0} ¦ beschädigt: {0} ¦ dañadas: {0}
 • pominięte: {0}, kopie sprawdzone niedawno: {1} ¦ • skipped: {0}, backups verified recently: {1} ¦ • übersprungen: {0}, kürzlich geprüfte Backups: {1} ¦ • omitidas: {0}, copias verificadas hace poco: {1}
+(starsze wersje: ¦ (older versions: ¦ (ältere Versionen: ¦ (versiones anteriores:

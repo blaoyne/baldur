@@ -1,6 +1,6 @@
 # Changelog
 
-## 4.16.2 · 2026-12-29
+## 4.16.3 · 2026-12-30
 ### New and changed
 - Syslog server: Baldur collects entries from the router, switches, access points and other devices. It also understands the UniFi event format. "Logs" → "Syslog": live, with search, a device picker and a filter for warnings and errors. Off by default.
 - New "Docker" screen: stacks and containers of all machines in one place, with search and filters for those that are down or have a newer image. A whole stack can be restarted, stopped and started.
