@@ -249,7 +249,7 @@ func TestTerminalNeedsPassword(t *testing.T) {
 	if b := apiBody(c, ts.URL, "putStart", `{"target":"ct:101"}`); !strings.Contains(b, `"elevate":"1"`) {
 		t.Fatal("wgrywanie bez hasła", b)
 	}
-	for _, m := range []string{"stackRead", "stackCheck", "stackApply", "stackRestore"} {
+	for _, m := range []string{"stackRead", "stackCheck", "stackApply", "stackRestore", "stackRename"} {
 		if b := apiBody(c, ts.URL, m, `{"target":"ct:101","name":"immich"}`); !strings.Contains(b, `"elevate":"1"`) {
 			t.Fatal(m+" bez hasła", b)
 		}

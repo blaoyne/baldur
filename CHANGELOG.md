@@ -1,5 +1,19 @@
 # Changelog
 
+## 4.17.2 · 2026-12-30
+### New and changed
+- Docker, "Take over…": a stack from Portainer gets its own directory and is edited in Baldur from then on. The name, volumes and data stay the same. Before the change you see what will differ from now.
+- Docker, "Take over…" for a container without a compose file: Baldur builds the compose file from its settings. The new container replaces the old one only when both have the same settings, and if it does not start, the old one comes back.
+- Docker: a stopped container or a whole stopped stack can be removed. Volumes, data directories and compose files stay.
+- Docker: the pencil next to a stack name renames the stack together with its directory. Volumes and data stay, and if the services do not start, the old name comes back.
+- Job steps overlap like dominoes: the newer one on top of the older.
+- Docker: when a machine lacks the docker compose command (common after Portainer), it can be installed right from the stack editor.
+- Docker: machines can be collapsed. A collapsed one shows how many containers are down and how many have a newer image.
+- Docker: the list loads in the background right after Baldur is opened.
+### Fixes
+- Downloading Docker images: one refreshed line with the number of layers instead of hundreds of "Extracting" lines.
+- Changing and taking over a stack: the output is shown once, no longer repeated at the bottom of the screen.
+
 ## 4.16.3 · 2026-12-30
 ### New and changed
 - Syslog server: Baldur collects entries from the router, switches, access points and other devices. It also understands the UniFi event format. "Logs" → "Syslog": live, with search, a device picker and a filter for warnings and errors. Off by default.

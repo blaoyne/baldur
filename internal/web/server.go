@@ -405,7 +405,7 @@ func (s *Server) adminAPI(w http.ResponseWriter, r *http.Request, method string,
 			s.terms[id] = Owner(s.token(r))
 			s.termMu.Unlock()
 		}
-	case "putStart", "stackRead", "stackCheck", "stackApply", "stackRestore": // hasła z .env i pliki z prawami roota
+	case "putStart", "stackRead", "stackCheck", "stackApply", "stackRestore", "stackRename": // hasła z .env i pliki z prawami roota
 		if !s.NoAuth && !s.auth.Elevated(s.token(r)) {
 			writeJSON(w, http.StatusOK, map[string]string{"error": "potwierdź hasło", "elevate": "1"})
 			return

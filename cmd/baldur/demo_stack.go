@@ -61,6 +61,14 @@ func (d *demo) stack(ctx context.Context, script string, say func(ms int, l ...s
 		b, _ := base64.StdEncoding.DecodeString(strings.ReplaceAll(m[2], "\n", ""))
 		n[m[1]] = string(b)
 	}
+	if strings.HasPrefix(step, "adopt-") {
+		demoAdopt(step, p, script, n["newc"], n["newe"], say)
+		return true
+	}
+	if strings.HasPrefix(step, "rename-") {
+		demoRename(step, p, script, say)
+		return true
+	}
 	if step == "tail" {
 		say(300, "Initializing Immich", "Error: getaddrinfo ENOTFOUND databse", "worker exited with code 1", "Initializing Immich", "Error: getaddrinfo ENOTFOUND databse", "worker exited with code 1")
 		return true
@@ -76,7 +84,12 @@ func (d *demo) stack(ctx context.Context, script string, say func(ms int, l ...s
 	b64 := func(k, s string) string { return k + " " + base64.StdEncoding.EncodeToString([]byte(s)) }
 	switch step {
 	case "read":
-		file := demoStackBy[map[string]string{"immich": "immich_server", "metube": "metube"}[p]][1]
+		file := "/opt/stacks/" + p + "/compose.yaml"
+		for _, x := range demoStackBy {
+			if x[0] == p {
+				file = x[1]
+			}
+		}
 		say(700, "@w ", "@d "+file[:strings.LastIndex(file, "/")], "@f "+file, "@n "+file[:strings.LastIndex(file, "/")]+"/.env", b64("@c", f.text))
 		if f.env != "" {
 			say(0, "@env", b64("@v", f.env))

@@ -295,6 +295,9 @@ func (d *demo) Run(ctx context.Context, spec, cmd string, stdin []byte, out func
 			d.dock = map[string]string{}
 		}
 		st := map[bool]string{true: "exited", false: "running"}[m[2] == "stop"]
+		if m[2] == "rm" {
+			st = "gone"
+		}
 		d.dock[m[1]] = st
 		d.mu.Unlock()
 		out("@st " + st + " 0")
@@ -309,6 +312,10 @@ func (d *demo) Run(ctx context.Context, spec, cmd string, stdin []byte, out func
 		for _, l := range demoApps(spec, cmd) {
 			if f := strings.Split(l, "|"); f[0] == "C" && len(f) > 8 {
 				d.mu.Lock()
+				if d.dock[strings.TrimPrefix(f[2], "/")] == "gone" {
+					d.mu.Unlock()
+					continue
+				}
 				if st := d.dock[strings.TrimPrefix(f[2], "/")]; st != "" {
 					f[3], f[4], f[5], f[6], f[7] = st, "0", time.Now().UTC().Format(time.RFC3339Nano), time.Now().UTC().Format(time.RFC3339Nano), ""
 					l = strings.Join(f, "|")

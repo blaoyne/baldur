@@ -24,7 +24,7 @@ import (
 	"github.com/blaoyne/baldur/internal/sshx"
 )
 
-const Version = "4.16.3"
+const Version = "4.17.2"
 
 // Repo – strona projektu (odnośniki „O programie” i zgłoszenie błędu)
 const Repo = "https://github.com/blaoyne/baldur"
@@ -423,7 +423,7 @@ func (a *App) remoteCmdPkgs(args, pkgs string) (string, []byte) {
 // isProgress – postęp dpkg ("(Reading database ... 45%"), który apt wypisuje w kilkudziesięciu liniach
 func isProgress(s string) bool {
 	s = strings.TrimSpace(s)
-	return strings.HasPrefix(s, "(Reading database") || strings.HasPrefix(s, "(Odczytywanie bazy")
+	return strings.HasPrefix(s, "(Reading database") || strings.HasPrefix(s, "(Odczytywanie bazy") || rePullState.MatchString(s)
 }
 
 // cleanLine – z linii z powrotem karetki zostaje to, co widać na końcu

@@ -17,6 +17,11 @@ func dockCtlCmd(name, act string) string {
 	return `PATH="$PATH:/usr/local/bin"; n=` + quote(name) + `; a=` + quote(act) + `
 command -v docker >/dev/null 2>&1 || { echo "@err na tej maszynie nie ma Dockera"; exit 0; }
 s=$(timeout 15 docker inspect --type container --format '{{.State.Status}}' "$n" 2>&1) || { echo "@err $(printf '%s' "$s" | tail -1)"; exit 0; }
+if [ "$a" = rm ]; then
+	case "$s" in running|paused|restarting) echo "@err kontener działa – najpierw go zatrzymaj"; exit 0 ;; esac
+	e=$(timeout 90 docker rm "$n" 2>&1) && echo "@st gone" || echo "@err $(printf '%s' "$e" | tail -1)"
+	exit 0
+fi
 [ "$a" = start ] && [ "$s" = paused ] && a=unpause
 e=$(timeout 90 docker "$a" "$n" 2>&1) || { echo "@err $(printf '%s' "$e" | tail -1)"; exit 0; }
 [ "$a" = stop ] || sleep 3
@@ -24,12 +29,12 @@ echo "@st $(timeout 15 docker inspect --type container --format '{{.State.Status
 [ "$a" = stop ] || timeout 10 docker logs --tail 1 "$n" 2>&1 | tail -1 | cut -c1-300 | sed 's/^/@log /'`
 }
 
-// DockCtl – „Uruchom”, „Restart” i „Zatrzymaj” przy kontenerze Dockera; zwraca świeżą listę
+// DockCtl – „Uruchom”, „Restart”, „Zatrzymaj” i „Usuń” (tylko zatrzymany, bez wolumenów) przy kontenerze Dockera; zwraca świeżą listę
 func (a *App) DockCtl(target, name, act string) (*Apps, error) {
 	if !reDockName.MatchString(name) {
 		return nil, errors.New("nieprawidłowa nazwa kontenera")
 	}
-	if act != "start" && act != "stop" && act != "restart" {
+	if act != "start" && act != "stop" && act != "restart" && act != "rm" {
 		return nil, errors.New("nieznane działanie")
 	}
 	spec, _, _, err := a.termTarget(target)
@@ -61,6 +66,7 @@ func (a *App) DockCtl(target, name, act string) (*Apps, error) {
 		err = errors.New("Docker odmówił: " + fail)
 	case st == "":
 		err = errors.New("maszyna nie odpowiedziała")
+	case act == "rm":
 	case act != "stop" && state != "running":
 		err = errors.New("kontener nie wstał (kod " + code + "): " + last)
 	case act == "stop" && state == "running":

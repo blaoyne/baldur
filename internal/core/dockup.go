@@ -244,6 +244,7 @@ func (a *App) dockOne(j *Job, q *QItem, t *dockTodo, safe bool) error {
 		a.jobLine(j, t.m.Name+": "+s)
 		a.log.Line("@@ " + s)
 	}
+	var pull pullLog
 	out := func(s string) {
 		s = strings.TrimRight(s, "\r")
 		if v, ok := strings.CutPrefix(s, "@@ "); ok {
@@ -256,7 +257,12 @@ func (a *App) dockOne(j *Job, q *QItem, t *dockTodo, safe bool) error {
 		if s == "" || s == "@ok" {
 			return
 		}
-		a.log.Line(s)
+		if s = pull.line(s); s == "" {
+			return
+		}
+		if !isProgress(s) {
+			a.log.Line(s)
+		}
 		a.mu.Lock()
 		q.Log = appendLine(q.Log, time.Now().Format("15:04:05")+"  "+s, isProgress(s), logLines)
 		a.mu.Unlock()

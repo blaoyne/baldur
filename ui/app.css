@@ -1205,3 +1205,18 @@ tr.ropen .kind:not([class*="k-"]){background:color-mix(in srgb,var(--tx) 12%,tra
 .abtop{position:relative}.abtg{position:absolute;top:14px;right:14px}.abtg .i{transition:transform .25s ease;transform:rotate(180deg)}.abtop.mini .abtg{top:50%;margin-top:-17px}.abtop.mini .abtg .i{transform:none}@media (max-width:720px){.abtg{display:none}}
 /* pastylki maszyn przy wielu kopiach: bez nakładania */
 .queue.grp{max-height:72px;overflow-y:auto;scrollbar-width:thin;padding-block:4px}.queue.grp .qpill{flex:none}@media (max-width:720px){.queue.grp{flex-wrap:nowrap;overflow:auto hidden;scrollbar-width:none}}
+.dkfold{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;width:100%;min-height:34px;padding:0;border:0;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}.dkfold>.i{color:var(--mut)}:root .main>.dkm1.min{padding-block:8px}@media (max-width:720px){.dkfold{min-height:44px}}
+.stvs p.sec{color:var(--sec)}.stvs .field{margin-bottom:4px}.stad{display:flex;flex-direction:column;gap:6px;font-size:13.5px}.stad h2{margin:0 0 4px}.stad .sec{overflow-wrap:anywhere}
+@media (min-width:1001px){.dkc{grid-template-columns:minmax(0,1.5fr) minmax(0,1.2fr) minmax(0,2fr) minmax(0,1.5fr) 264px}.dkb2{justify-content:flex-end}}
+
+/* pastylki kroków jak domino: nowsza nachodzi na starszą, więc tło musi być pełne */
+.steps.dom{column-gap:0}
+.steps.dom .pill{position:relative}
+.steps.dom .pill.ok{background:linear-gradient(var(--okbg),var(--okbg)),var(--bg)}
+.steps.dom .pill.bad{background:linear-gradient(var(--badbg),var(--badbg)),var(--bg)}
+.steps.dom .pill.sec{background:linear-gradient(var(--secbg),var(--secbg)),var(--bg)}
+.steps.dom .pill.acc{background:linear-gradient(var(--accbg),var(--accbg)),var(--bg)}
+.steps.dom .pill.ghost{background:var(--bg)}
+.steps.dom .pill:not(:last-child){margin-right:-9px;padding-right:17px}
+.steps.dom .pill+.pill{box-shadow:-5px 0 8px -3px rgba(0,0,0,.45),inset 0 0 0 1px var(--line2)}
+.steps.dom .pill+.pill.acc{box-shadow:-5px 0 8px -3px rgba(0,0,0,.45),inset 0 0 0 1.5px var(--accline)}

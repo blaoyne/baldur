@@ -35,7 +35,7 @@ const isWeb = () => S && S.mode === 'web';
 const isWindow = () => S && S.mode === 'window';
 // konto tylko do podglądu: serwer i tak odrzuci wszystko inne – tu chodzi o to, żeby nie pokazywać martwych przycisków
 const isView = () => !!(S && S.role === 'podglad');
-const VIEW_OK = new Set(('updTab dkF dkRow smRange abToggle chgAll chgOpen changePw close dense dockMin fold font grange hideJob histMore histOpen jobDock jobFull jobPick lang layout logout monLay monFold monRow monSort more noop chBig svcFold sysOpen smOpen cardTab storNo logTog netTog quaySize '
+const VIEW_OK = new Set(('updTab dkFold dkF dkRow smRange abToggle chgAll chgOpen changePw close dense dockMin fold font grange hideJob histMore histOpen jobDock jobFull jobPick lang layout logout monLay monFold monRow monSort more noop chBig svcFold sysOpen smOpen cardTab storNo logTog netTog quaySize '
   + 'bkReload bkRow bkTab bkHide bkFull dockSwap openGuest openJob pal palSel pkgGo pkgGroup pkgHost pkgQ pkgSec pw repo revoke rowOpen shade sideTog spClose spPick tbl tfBegin tfCancel tfCopy tfDisable tfDone tfEnable tfOff keyNew keyNo keyGo keyRm keyRmNo keyRmOk theme themeTog tile view wanRange wxLoc wxTog').split(' '));
 const VIEW_SCREENS = ['pulpit', 'monitoring', 'docker', 'maszyna', 'pakiety', 'siec', 'kopie', 'ustawienia', 'o'];
 // z gotowego widoku znika każdy element z działaniem spoza listy; pigułka z informacją zostaje jako napis
@@ -858,12 +858,12 @@ function appsLoad(t) {
   const all = U.apps = U.apps || {}, a = all[t] = all[t] || {};
   if (a.busy || a.at && Date.now() - a.at < 60000) return;
   a.busy = true; if (!a.info) setTimeout(render, 0);
-  call('apps', { target: t }).then(r => { a.info = r; a.err = ''; }).catch(e => { a.err = e.message || String(e); }).finally(() => { a.busy = false; a.at = Date.now(); render(); });
+  call('apps', { target: t }).then(r => { a.info = r; a.err = ''; }).catch(e => { a.err = e.message || String(e); }).finally(() => { a.busy = false; a.at = Date.now(); if (!a.err) dkSeen(t, a.info); render(); });
 }
 function dockCtl(t, name, act) {
   const k = t + '|' + name, b = U.dkBusy = U.dkBusy || {}; if (b[k]) return;
   b[k] = act; render();
-  rawCall('dockCtl', { target: t, name, act }).then(r => { const a = (U.apps = U.apps || {})[t] = U.apps[t] || {}; a.info = r; a.err = ''; a.at = Date.now(); toast(`${name}: ${T(act === 'stop' ? 'zatrzymany' : 'działa')} ✓`, true); })
+  rawCall('dockCtl', { target: t, name, act }).then(r => { const a = (U.apps = U.apps || {})[t] = U.apps[t] || {}; a.info = r; a.err = ''; a.at = Date.now(); toast(`${name}: ${T(act === 'rm' ? 'usunięty' : act === 'stop' ? 'zatrzymany' : 'działa')} ✓`, true); })
     .catch(e => { toast(`${name}: ${T(e.message || String(e))}`); const a = (U.apps || {})[t]; if (a) { a.at = 0; appsLoad(t); } }).finally(() => { delete b[k]; render(); });
 }
 const svcOf = key => ((S.svc || {}).list || []).filter(s => s.key && s.key === key && !/^#/.test(s.url));
@@ -881,7 +881,7 @@ function appCols(t, key) {
   const nw = new Set(imgUp(key).map(x => x.name));
   // kontener Dockera: stojący ma „Uruchom”, działający restart i stop
   const ctl = c => { if (isView()) return ''; const at = `data-t="${esc(t)}" data-n="${esc(c.name)}"`, bz = (U.dkBusy || {})[t + '|' + c.name], on = c.state === 'running' || c.state === 'restarting', ib = (a, cls, ic, l) => `<button class="btn sm ico ${cls}" data-act="dockCtl" data-v="${a}" ${at} title="${l}" aria-label="${l}">${I(ic, 's')}</button>`;
-    return `<span class="apc apb"><button class="btn sm clb" data-act="clogOpen" ${at} title="Logi" aria-label="Logi">${I('file', 's')}<span class="dlab">Logi</span></button>${bz ? `<span class="btn sm ico" aria-label="trwa">${spin}</span>` : on ? ib('restart', 'bviol', 'rot', 'Restart') + ib('stop', 'bpurp', 'stop', 'Zatrzymaj') : `<button class="btn sm start" data-act="dockCtl" data-v="start" ${at}>${I('play', 's')}Uruchom</button>`}</span>`; };
+    return `<span class="apc apb"><button class="btn sm clb" data-act="clogOpen" ${at} title="Logi" aria-label="Logi">${I('file', 's')}<span class="dlab">Logi</span></button>${bz ? `<span class="btn sm ico" aria-label="trwa">${spin}</span>` : on ? ib('restart', 'bviol', 'rot', 'Restart') + ib('stop', 'bpurp', 'stop', 'Zatrzymaj') : `<button class="btn sm start" data-act="dockCtl" data-v="start" ${at}>${I('play', 's')}Uruchom</button>${ib('rm', 'danger', 'trash', 'Usuń')}`}</span>`; };
   const line = (k, ok, name, tip, st, x) => `<div class="aprow" data-key="${k}${esc(name)}"><span class="apc apn"><i class="${ok ? 'ok' : 'bad'}"></i><b data-nt ${tip ? `title="${esc(tip)}"` : ''}>${esc(name)}</b></span><span class="apc">${st}</span><span class="apc">${ports(x)}</span><span class="apc">${links(x)}</span>${k === 'c' ? ctl(x) : ''}</div>`;
   const db = i.docker === 'err' ? '<span class="mut" style="font-size:12.5px;white-space:normal">Docker nie odpowiada temu użytkownikowi.</span>' : i.cts.length ? i.cts.map(c => line('c', c.state === 'running' && c.health !== 'unhealthy', c.name, '', dkState(c) + (nw.has(c.name) ? '<span class="pill sec">nowszy obraz</span>' : ''), c)).join('') + dockBtn(key) : '<span class="mut" style="font-size:12.5px">brak kontenerów</span>';
   const unit = u => line('u', !u.failed, u.name, u.desc, u.failed ? '<span class="bad">nie działa</span>' : '', u);
@@ -896,15 +896,19 @@ function appCols(t, key) {
 // ---------------------------------------------------------------- Docker: kontenery ze wszystkich maszyn, w stackach
 const dkS = () => U.dk = U.dk || { q: '', f: 'all', open: '' };
 const dkMachines = () => machines().filter(m => (m.kind === 'CT' || m.kind === 'HOST') && !isOff(m)).map(m => ({ m, t: svcTarget(m.key) }));
-// po trzy maszyny naraz; te bez Dockera pytamy tylko raz na otwarcie strony
+// Po trzy maszyny naraz. Na ekranie Docker co minutę, poza nim w tle: po otwarciu strony i co 5 minut, żeby lista czekała gotowa.
+// Maszyny bez Dockera tło pomija przez dobę; sam ekran pyta je raz na otwarcie strony.
+const dkNone = () => { try { return JSON.parse(store.get('baldur-dk-brak') || '{}'); } catch { return {}; } };
 function dkLoad() {
-  if (U.view !== 'docker') return;
+  const here = U.view === 'docker', none = here ? {} : dkNone(), now = Date.now();
+  if (document.hidden || !here && busy()) return;
   const l = dkMachines(), st = t => (U.apps || {})[t] || {};
   let n = l.filter(x => st(x.t).busy).length;
-  for (const x of l) { const a = st(x.t); if (n < 3 && !a.busy && (!a.at || (a.err || a.info && a.info.docker) && Date.now() - a.at > 60000)) { n++; appsLoad(x.t); } }
+  for (const x of l) { const a = st(x.t); if (n < 3 && !a.busy && (!a.at ? !(now - none[x.t] < 864e5) : (a.err || a.info && a.info.docker) && now - a.at > (here ? 60000 : 300000))) { n++; appsLoad(x.t); } }
 }
-setInterval(() => { if (U.view === 'docker' && !document.hidden) dkLoad(); }, 15000);
-const DKWHY = { portainer: 'z Portainera: bez edycji, dopóki plik leży u niego', missing: 'pliku compose nie ma na maszynie', many: 'kilka plików compose: bez edycji', include: 'plik dołącza inne pliki: bez edycji' };
+function dkSeen(t, r) { const o = dkNone(); if (!r.docker || o[t]) { if (r.docker) delete o[t]; else o[t] = Date.now(); store.set('baldur-dk-brak', JSON.stringify(o)); } setTimeout(dkLoad, 50); }
+setInterval(dkLoad, 15000); setTimeout(dkLoad, 4000);
+const DKWHY = { portainer: 'z Portainera', missing: 'pliku compose nie ma na maszynie', many: 'kilka plików compose: bez edycji', include: 'plik dołącza inne pliki: bez edycji' };
 function dkData() {
   return dkMachines().map(({ m, t }) => {
     const a = (U.apps || {})[t] || {}, i = a.info, nw = new Set(imgUp(m.key).map(x => x.name)), by = new Map();
@@ -916,7 +920,7 @@ function dkData() {
 function stackCtl(t, name, act) {
   const k = t + '|@' + name, b = U.dkBusy = U.dkBusy || {}; if (b[k]) return;
   b[k] = act; render();
-  rawCall('stackCtl', { target: t, name, act }).then(r => { const a = (U.apps = U.apps || {})[t] = U.apps[t] || {}; a.info = r; a.err = ''; a.at = Date.now(); toast(`${name}: ${T(act === 'stop' ? 'zatrzymany' : 'działa')} ✓`, true); })
+  rawCall('stackCtl', { target: t, name, act }).then(r => { const a = (U.apps = U.apps || {})[t] = U.apps[t] || {}; a.info = r; a.err = ''; a.at = Date.now(); toast(`${name}: ${T(act === 'rm' ? 'usunięty' : act === 'stop' ? 'zatrzymany' : 'działa')} ✓`, true); })
     .catch(e => { toast(`${name}: ${T(e.message || String(e))}`); const a = (U.apps || {})[t]; if (a) { a.at = 0; appsLoad(t); } }).finally(() => { delete b[k]; render(); });
 }
 function viewDocker() {
@@ -929,16 +933,17 @@ function viewDocker() {
     const at = `data-t="${esc(x.t)}" data-n="${esc(c.name)}"`, k = x.t + '|' + c.name, bz = (U.dkBusy || {})[k], on = c.state === 'running' || c.state === 'restarting', links = svcOf(x.m.key).filter(s => s.port && (c.ports || []).includes(s.port));
     const b = (a, cls, ic, l) => `<button class="btn sm ico ${cls}" data-act="dockCtl" data-v="${a}" ${at} title="${l}" aria-label="${l}">${I(ic, 's')}<span class="dkl">${l}</span></button>`;
     return `<div class="dkc ${d.open === k ? 'open' : ''}" data-key="c${esc(c.name)}" data-act="dkRow" data-k="${esc(k)}"><span class="dkcn"><i class="${c.bad ? 'bad' : ''}"></i><b data-nt>${esc(c.name)}</b></span><span class="dkst">${dkState(c) || '<span class="mut">działa</span>'}</span><span class="dkim">${c.image ? `<span class="mono mut" data-nt title="${esc(c.image)}">${esc(c.image.replace(/^(docker\.io|ghcr\.io|lscr\.io|quay\.io)\//, ''))}</span>` : ''}${c.nw ? '<span class="pill sec">nowszy obraz</span>' : ''}</span><span class="dkpo"><span class="mono" data-nt>${(c.ports || []).map(p => ':' + p).join(' ')}</span>${links.map(svcLink).join('')}</span>
-      ${isView() ? '<span></span>' : `<span class="dkb2"><button class="btn sm" data-act="clogOpen" ${at}>Logi</button>${bz ? `<span class="btn sm ico" aria-label="trwa">${spin}</span>` : on ? b('restart', 'viol', 'rot', 'Restart') + b('stop', 'purp', 'stop', 'Zatrzymaj') : `<button class="btn sm start" data-act="dockCtl" data-v="start" ${at}>Uruchom</button>`}</span>`}</div>`; };
+      ${isView() ? '<span></span>' : `<span class="dkb2">${c.proj || /-stary$/.test(c.name) ? '' : `<button class="btn sm" data-act="stOpen" ${at} data-m="${esc(x.m.name)}" data-k="${esc(x.m.key)}" data-v="ct">Przejmij…</button>`}<button class="btn sm" data-act="clogOpen" ${at}>Logi</button>${bz ? `<span class="btn sm ico" aria-label="trwa">${spin}</span>` : on ? b('restart', 'viol', 'rot', 'Restart') + b('stop', 'purp', 'stop', 'Zatrzymaj') : `<button class="btn sm start" data-act="dockCtl" data-v="start" ${at}>Uruchom</button>${b('rm', 'danger', 'trash', 'Usuń')}`}</span>`}</div>`; };
   const stack = (x, s) => {
     const at = `data-t="${esc(x.t)}" data-n="${esc(s.name)}"`, bz = (U.dkBusy || {})[x.t + '|@' + s.name], on = s.cts.some(c => c.state === 'running' || c.state === 'restarting');
     return `<div class="dks1" data-key="s${esc(s.name)}"><div class="dkh2"><b ${s.name ? 'data-nt' : ''}>${esc(s.name || 'bez pliku compose')}</b>${s.s.dir && !s.s.why ? `<span class="mono mut" data-nt>${esc(s.s.dir)}</span>` : s.s.why ? `<span class="mut">${DKWHY[s.s.why] || ''}</span>` : ''}<div class="grow"></div>
-      ${isView() || !s.name ? '' : `<span class="dkb1">${s.s.why ? '' : `<button class="btn sm" data-act="stOpen" ${at} data-m="${esc(x.m.name)}" data-k="${esc(x.m.key)}">Edytuj</button>`}${bz ? `<span class="btn sm">${spin}</span>` : on ? `<button class="btn sm viol" data-act="stackCtl" data-v="restart" ${at}>Restart</button><button class="btn sm purp" data-act="stackCtl" data-v="stop" ${at}>Zatrzymaj</button>` : `<button class="btn sm start" data-act="stackCtl" data-v="start" ${at}>Uruchom</button>`}</span>`}</div>
+      ${isView() || !s.name ? '' : `<span class="dkb1">${s.s.why && s.s.why !== 'portainer' ? '' : `<button class="btn sm" data-act="stOpen" ${at} data-m="${esc(x.m.name)}" data-k="${esc(x.m.key)}" ${s.s.why ? 'data-v="stack"' : ''}>${s.s.why ? 'Przejmij…' : 'Edytuj'}</button>`}${bz ? `<span class="btn sm">${spin}</span>` : on ? `<button class="btn sm viol" data-act="stackCtl" data-v="restart" ${at}>Restart</button><button class="btn sm purp" data-act="stackCtl" data-v="stop" ${at}>Zatrzymaj</button>` : `<button class="btn sm start" data-act="stackCtl" data-v="start" ${at}>Uruchom</button><button class="btn sm danger" data-act="stackCtl" data-v="rm" data-dir="${esc(s.s.why ? '' : s.s.dir || '')}" ${at}>Usuń…</button>`}</span>`}</div>
       ${s.vis.map(c => row(x, c)).join('')}</div>`; };
   const body = has.map(x => {
     const st = x.stacks.map(s => Object.assign(s, { vis: s.cts.filter(c => hit(x, s, c)) })).filter(s => s.vis.length);
     if (!st.length && (q || d.f !== 'all')) return '';
-    return `<section class="card dkm1" data-key="m${esc(x.m.key)}"><div class="row">${kindPill(x.m)}<b style="font-size:15px" data-nt>${esc(x.m.name)}</b><span class="mut" style="font-size:13px">${x.a.err && !x.i ? esc(x.a.err) : x.i.docker === 'err' ? 'Docker nie odpowiada temu użytkownikowi.' : x.n ? `${x.n} ${plural(x.n, 'kontener', 'kontenery', 'kontenerów')}` : 'Docker działa, nie ma jeszcze kontenerów'}</span></div>${st.map(s => stack(x, s)).join('')}</section>`;
+    const op = !!q || d.f !== 'all' || store.get('baldur-dk-' + x.m.key) !== '0', cb = x.stacks.flatMap(s => s.cts), nb = cb.filter(c => c.bad).length, nn = cb.filter(c => c.nw).length;
+    return `<section class="card dkm1 ${op ? '' : 'min'}" data-key="m${esc(x.m.key)}"><button class="dkfold" data-act="dkFold" data-k="${esc(x.m.key)}" aria-expanded="${op}">${I(op ? 'down' : 'chevr', 's')}${kindPill(x.m)}<b style="font-size:15px" data-nt>${esc(x.m.name)}</b><span class="mut" style="font-size:13px">${x.a.err && !x.i ? esc(x.a.err) : x.i.docker === 'err' ? 'Docker nie odpowiada temu użytkownikowi.' : x.n ? `${x.n} ${plural(x.n, 'kontener', 'kontenery', 'kontenerów')}` : 'Docker działa, nie ma jeszcze kontenerów'}</span>${op ? '' : (nb ? `<span class="pill bad">nie działa: ${nb}</span>` : '') + (nn ? `<span class="pill sec">nowszy obraz: ${nn}</span>` : '')}</button>${op ? st.map(s => stack(x, s)).join('') : ''}</section>`;
   }).join('');
   const fb = (v, t) => `<button class="${d.f === v ? 'on' : ''}" data-act="dkF" data-v="${v}">${t}</button>`;
   return `<div class="top"><h1>Docker</h1><span class="mut" style="font-size:13px">${wait ? spin + ' ' : ''}${cts.length ? `${mach(has.filter(x => x.n).length)}, ${cts.length} ${plural(cts.length, 'kontener', 'kontenery', 'kontenerów')}` : ''}</span><div class="grow"></div>
@@ -962,18 +967,18 @@ function dkAllModal(m) {
 // ---------------------------------------------------------------- edycja stacka: pliki, podgląd zmian, wynik
 const stNl = s => s.replace(/\r\n/g, '\n');
 const stDirty = () => { const s = U.st; return !!(s && s.f && s.step !== 'run' && (s.text !== stNl(s.f.text) || s.hasEnv !== s.f.hasEnv || s.env !== stNl(s.f.env))); };
-const stSend = (s, x) => ({ stack: Object.assign({ target: s.t, proj: s.proj, text: /\r\n/.test(s.f.text) ? s.text.replace(/\n/g, '\r\n') : s.text, sum: s.f.sum, hasEnv: s.hasEnv, env: /\r\n/.test(s.f.env) ? s.env.replace(/\n/g, '\r\n') : s.env, envSum: s.f.envSum || '' }, x) });
+const stSend = (s, x) => ({ stack: Object.assign({ target: s.t, proj: s.proj, adopt: s.adopt, old: s.adopt === 'ct' ? s.old : '', text: /\r\n/.test(s.f.text) ? s.text.replace(/\n/g, '\r\n') : s.text, sum: s.f.sum, hasEnv: s.hasEnv, env: /\r\n/.test(s.f.env) ? s.env.replace(/\n/g, '\r\n') : s.env, envSum: s.f.envSum || '' }, x) });
 // wspólna obsługa: świeże hasło, a po nim to samo jeszcze raz
 function stCall(method, args, again) {
   return rawCall(method, args).catch(e => { if (e.message === 'potwierdź hasło') { askPw(U.st.t, again, true); return null; } throw e; });
 }
-function stOpen(t, proj, name, key) {
-  setBack(); const s = U.st = { t, proj, name, key, step: 'edit', tab: 'c', show: false, text: '', env: '', hasEnv: false, safe: true, rm: false };
+function stOpen(t, proj, name, key, adopt) { // adopt: 'stack' (z Portainera) albo 'ct' (kontener bez compose); old to jego dzisiejsza nazwa
+  setBack(); const s = U.st = { t, proj, name, key, adopt: adopt || '', old: proj, step: 'edit', tab: adopt && isPhone() ? 'v' : 'c', show: false, text: '', env: '', hasEnv: false, safe: true, rm: false };
   U.view = 'stack'; render(); stRead(s);
 }
 function stRead(s, keep) {
   s.busy = 'read'; s.err = ''; render();
-  return stCall('stackRead', { target: s.t, name: s.proj }, () => stRead(s, keep)).then(f => { if (!f) return; s.f = f; if (!keep) { s.text = stNl(f.text); s.env = stNl(f.env); s.hasEnv = f.hasEnv; } s.rev = (s.rev || 0) + 1; }).catch(e => { s.err = e.message || String(e); }).finally(() => { s.busy = ''; render(); });
+  return stCall('stackRead', { target: s.t, name: s.adopt ? s.old : s.proj, adopt: s.adopt }, () => stRead(s, keep)).then(f => { if (!f) return; s.f = f; if (s.adopt && !keep) s.proj = f.name; if (!keep) { s.text = stNl(f.text); s.env = stNl(f.env); s.hasEnv = f.hasEnv; } s.rev = (s.rev || 0) + 1; }).catch(e => { s.err = e.message || String(e); }).finally(() => { s.busy = ''; render(); });
 }
 function stCheck(go) {
   const s = U.st; if (!s || s.busy) return;
@@ -981,9 +986,25 @@ function stCheck(go) {
   stCall('stackCheck', stSend(s), () => stCheck(go)).then(p => { if (!p) return; s.plan = p; if (p.err) s.err = p.err; else if (go) { s.step = 'diff'; s.show = false; s.safe = p.snap === 'yes'; s.rm = false; const m = document.querySelector('.main'); if (m) m.scrollTop = 0; } })
     .catch(e => { s.err = e.message || String(e); }).finally(() => { s.busy = ''; render(); });
 }
+// brak docker compose: instalacja z tego miejsca, a po niej od razu ponowne sprawdzenie
+function stCompose() {
+  const s = U.st, from = S.job ? S.job.id : 0; if (!s || s.inst) return;
+  s.inst = true; render();
+  call('composeInstall', { target: s.t }).then(() => {
+    U.dockMin = false; const till = Date.now() + 900000;
+    const tick = () => { if (Date.now() > till) { s.inst = false; return render(); } const j = S.job; if (!j || j.id === from || j.running) return setTimeout(tick, 700); s.inst = false; if (j.queue && j.queue.some(q => q.state === 'err')) return render(); s.err = ''; if (U.st === s && U.view === 'stack') stCheck(false); };
+    tick();
+  }).catch(e => { s.inst = false; toast(e.message || String(e)); render(); });
+}
 function stRun(s, method, args, again) {
   s.busy = 'go'; s.err = ''; s.prev = S.job ? S.job.id : 0; render();
-  stCall(method, args, again).then(r => { if (r === null && U.modal && U.modal.type === 'elevate') return; U.modal = null; s.step = 'run'; s.tail = null; s.back = method === 'stackRestore'; U.dockMin = true; }).catch(e => { s.err = e.message || String(e); U.modal = null; }).finally(() => { s.busy = ''; render(); });
+  stCall(method, args, again).then(r => { if (r === null && U.modal && U.modal.type === 'elevate') return; U.modal = null; s.step = 'run'; s.tail = null; s.back = method === 'stackRestore'; if (method !== 'stackRename') s.ren = ''; U.dockMin = true; }).catch(e => { s.err = e.message || String(e); U.modal = null; }).finally(() => { s.busy = ''; render(); });
+}
+function stRename(name) {
+  const s = U.st; if (!s || s.busy) return;
+  if (name === s.proj) { U.modal = null; return render(); }
+  if (!/^[a-z0-9][a-z0-9_-]*$/.test(name)) { U.modal.err = 'nazwa stacka: małe litery, cyfry, myślnik i podkreślenie'; return render(); }
+  s.ren = name; stRun(s, 'stackRename', { stack: { target: s.t, proj: s.proj, new: name } }, () => stRename(name));
 }
 function stApply() { const s = U.st; if (!s || s.busy) return; stRun(s, 'stackApply', stSend(s, { safe: s.safe, rm: s.rm ? s.plan.cts.filter(c => c.what === 'gone').map(c => c.svc) : [] }), stApply); }
 // bez numeru: wersja sprzed ostatniej zmiany
@@ -992,7 +1013,7 @@ async function stRestore(id) {
   if (!id) { try { s.busy = 'go'; render(); const f = await stCall('stackRead', { target: s.t, name: s.proj }, () => stRestore('')); s.busy = ''; if (!f) return render(); if (!f.vers.length) { s.err = T('nie ma poprzedniej wersji'); return render(); } id = f.vers[0].id; } catch (e) { s.busy = ''; s.err = e.message || String(e); return render(); } }
   stRun(s, 'stackRestore', { stack: { target: s.t, proj: s.proj, ver: id } }, () => stRestore(id));
 }
-function stFix() { const s = U.st; s.step = 'edit'; s.plan = null; stRead(s, true); } // moja treść zostaje, sumy plików są świeże
+function stFix() { const s = U.st, j = stJob(s), q = j && j.queue[0], moved = s.adopt && q && q.failed; s.step = 'edit'; s.plan = null; if (moved) s.adopt = ''; stRead(s, !moved); } // moja treść zostaje, sumy plików są świeże
 const stJob = s => { const j = S.job; return j && j.kind === 'stack' && j.id !== s.prev ? j : null; };
 const verTxt = id => { const m = /^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/.exec(id); return m ? `${m[3]}.${m[2]}.${m[1]}, ${m[4]}:${m[5]}` : id; };
 function stVerModal(m) {
@@ -1040,43 +1061,54 @@ function stDiffHTML(name, a, b, mask, show) {
 function viewStack() {
   const s = U.st; if (!s) { U.view = 'docker'; return viewDocker(); }
   const f = s.f, fn = f ? f.file.replace(/^.*\//, '') : '', who = `<span class="mut" style="font-size:13px"><span data-nt>${esc((/^CT\|/.test(s.key) ? 'CT ' + s.t.slice(3) + ' ' : '') + s.name)}</span>${f && s.step === 'edit' ? ` <span class="mono" data-nt>${esc(f.dir)}</span>` : ''}</span>`;
-  const err = s.err ? `<div class="banner badb"><span style="white-space:pre-wrap" data-nt>${esc(T(s.err))}</span></div>` : '';
+  const noDc = s.err === 'na tej maszynie nie ma docker compose';
+  const err = noDc ? `<div class="banner badb"><span>${s.inst ? 'instaluję docker compose…' : 'Na tej maszynie brakuje polecenia docker compose.'}</span><div class="grow"></div>${s.inst ? spin : '<button class="btn sm start" data-act="stDc">Zainstaluj</button>'}</div>` : s.err ? `<div class="banner badb"><span style="white-space:pre-wrap" data-nt>${esc(T(s.err))}</span></div>` : '';
   if (s.step === 'run') return viewStRun(s, who);
   if (!f || f.why) return `<div class="top">${backTo('data-act="view" data-v="docker"', 'Docker')}<h1 data-nt>${esc(s.proj)}</h1>${who}</div>${err}${f ? `<div class="card empty">${DKWHY[f.why] || ''}</div>` : s.busy ? `<div class="card empty">${spin} czytam pliki…</div>` : ''}`;
   if (s.step === 'diff') return viewStDiff(s, f, fn, who, err);
+  const ad = s.adopt;
   const env = s.tab === 'e', hid = env && s.hasEnv && !s.show, txt = env ? (hid ? maskEnv(s.env) : s.env) : s.text, dirty = stDirty();
   const tab = (k, t) => `<button role="tab" class="${s.tab === k ? 'on' : ''}" aria-selected="${s.tab === k}" data-act="stTab" data-v="${k}"><span ${k === 'v' ? '' : 'data-nt'}>${esc(t)}</span></button>`;
   const vers = `${f.vers.length ? f.vers.map(v => `<div class="stv" data-key="${v.id}"><div><b data-nt>${verTxt(v.id)}</b><small class="mut">${v.kept ? 'obrazy zachowane na dysku' : 'obrazy do ponownego pobrania'}</small></div><button class="btn sm" data-act="stVer" data-v="${v.id}" data-kept="${v.kept ? 1 : 0}" ${busy() ? 'disabled' : ''}>Przywróć…</button></div>`).join('') : '<div class="mut" style="font-size:13px">Pierwsza pojawi się po zmianie zrobionej tutaj.</div>'}
       <p class="mut">„Przywróć” cofa pliki i obrazy tylko tego stacka. Danych w wolumenach nie rusza. Całą maszynę cofa migawka.</p>`;
-  return `<div class="top">${backTo('data-act="view" data-v="docker"', 'Docker')}<h1 data-nt>${esc(s.proj)}</h1>${who}<div class="grow"></div><button class="btn" data-act="stDiff" ${dirty || s.busy || busy() ? 'disabled' : ''} title="Uruchamia stack z plików, które są teraz na maszynie">Zastosuj ponownie</button></div>
-    <div class="sted ${s.tab === 'v' ? 'vv' : ''}"><section class="card stt"><div class="ctabs sttabs" role="tablist">${tab('c', fn)}${tab('e', f.envFile.replace(/^.*\//, ''))}<span class="stvt">${tab('v', 'Wersje')}</span><div class="grow"></div>${env && s.hasEnv ? `<button class="btn sm" data-act="stShow">${s.show ? 'Ukryj wartości' : 'Pokaż wartości'}</button>` : ''}${dirty ? '<span class="sec stns">niezapisane zmiany</span>' : ''}</div>
+  return `<div class="top">${backTo('data-act="view" data-v="docker"', 'Docker')}<h1>${ad ? '<span>Przejmij</span>: ' : ''}<span data-nt>${esc(ad ? s.old : s.proj)}</span></h1>${ad ? '' : `<button class="btn sm ico hnm" data-act="stNm" title="Zmień nazwę" aria-label="Zmień nazwę" ${dirty || s.busy || busy() ? 'disabled' : ''}>${I('pen', 's')}</button>`}${who}<div class="grow"></div>${ad ? '' : `<button class="btn" data-act="stDiff" ${dirty || s.busy || busy() ? 'disabled' : ''} title="Uruchamia stack z plików, które są teraz na maszynie">Zastosuj ponownie</button>`}</div>
+    <div class="sted ${s.tab === 'v' ? 'vv' : ''}"><section class="card stt"><div class="ctabs sttabs" role="tablist">${tab('c', fn)}${tab('e', f.envFile.replace(/^.*\//, ''))}<span class="stvt">${tab('v', ad ? 'Opis' : 'Wersje')}</span><div class="grow"></div>${env && s.hasEnv ? `<button class="btn sm" data-act="stShow">${s.show ? 'Ukryj wartości' : 'Pokaż wartości'}</button>` : ''}${dirty ? '<span class="sec stns">niezapisane zmiany</span>' : ''}</div>
       ${env && !s.hasEnv ? `<div class="stno"><span class="mut">Ten stack nie ma pliku .env.</span><button class="btn sm" data-act="stEnv">${I('plus', 's')}Utwórz .env</button></div>` : `<textarea class="sta" data-own data-nt data-key="ta${s.tab}${hid ? 1 : 0}${s.rev}" data-act="stText" ${hid ? 'readonly' : ''} spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Treść pliku">${'\n' + esc(txt)}</textarea>`}</section>
-      <section class="card stvs"><h2>Poprzednie wersje</h2>${vers}</section></div>
-    ${err}<section class="card row stbar"><span class="${s.plan && !s.plan.err ? 'ok' : 'mut'}" style="font-size:13.5px">${s.plan && !s.plan.err ? 'Pliki są poprawne. Nic jeszcze nie zostało zmienione.' : '„Sprawdź” niczego nie zmienia na maszynie.'}</span><div class="grow"></div><button class="btn" data-act="stCheck" ${s.busy ? 'disabled' : ''}>${s.busy === 'check' ? spin : ''}Sprawdź</button><button class="btn start" data-act="stDiff" ${s.busy || !dirty ? 'disabled' : ''}>${s.busy === 'diff' ? spin : ''}Pokaż zmiany</button></section>`;
+      <section class="card stvs">${ad ? stAdoptInfo(s, f) : `<h2>Poprzednie wersje</h2>${vers}`}</section></div>
+    ${err}<section class="card row stbar"><span class="${s.plan && !s.plan.err ? 'ok' : 'mut'}" style="font-size:13.5px">${s.plan && !s.plan.err ? 'Pliki są poprawne. Nic jeszcze nie zostało zmienione.' : '„Sprawdź” niczego nie zmienia na maszynie.'}</span><div class="grow"></div><button class="btn" data-act="stCheck" ${s.busy ? 'disabled' : ''}>${s.busy === 'check' ? spin : ''}Sprawdź</button><button class="btn start" data-act="stDiff" ${s.busy || !ad && !dirty ? 'disabled' : ''}>${s.busy === 'diff' ? spin : ''}${ad ? 'Dalej' : 'Pokaż zmiany'}</button></section>`;
+}
+function stAdoptInfo(s, f) {
+  const ct = s.adopt === 'ct';
+  return `<h2>Co się stanie</h2>${ct ? `<label class="field"><span>Nazwa stacka</span><input class="inp mono" data-act="stProj" value="${esc(s.proj)}" spellcheck="false" autocapitalize="off" data-nt></label>` : ''}
+    <p><span>Pliki trafią do katalogu</span> <span class="mono" data-nt>${esc(ct ? f.dir + '/' + s.proj : f.dir)}</span></p>
+    <p>${ct ? 'Compose jest ułożony z ustawień działającego kontenera. Nowy kontener powstaje obok starego, a stary zatrzyma się dopiero wtedy, gdy oba mają te same ustawienia. Jeśli nowy nie wstanie, wróci stary.' : 'Stack zachowuje nazwę, wolumeny i dane. Kontenery powstaną od nowa, więc będzie krótka przerwa.'}</p>
+    ${(f.notes || []).map(n => `<p class="sec">${esc(T(n))}</p>`).join('')}`;
 }
 function viewStDiff(s, f, fn, who, err) {
   const p = s.plan, W = { same: ['mut', 'bez zmian'], recreate: ['sec', 'powstanie od nowa'], new: ['ok', 'nowy'], gone: ['mut', 'zostanie, choć nie ma go w pliku'] }, gone = p.cts.filter(c => c.what === 'gone');
-  const d = stDiffHTML(fn, stNl(f.text), s.text, maskYml, s.show) + stDiffHTML('.env', f.hasEnv ? stNl(f.env) : '', s.hasEnv ? s.env : '', maskEnv, s.show);
+  const ad = s.adopt, d = ad ? '' : stDiffHTML(fn, stNl(f.text), s.text, maskYml, s.show) + stDiffHTML('.env', f.hasEnv ? stNl(f.env) : '', s.hasEnv ? s.env : '', maskEnv, s.show);
   const mem = U.mon && U.mon.items.find(i => i.type === 'lxc' && 'ct:' + i.id === s.t);
-  return `<div class="top">${backTo('data-act="stBack"', 'Edycja')}<h1><span data-nt>${esc(s.proj)}</span>: <span>co się zmieni</span></h1>${who}<div class="grow"></div>${d ? `<button class="btn" data-act="stShow">${s.show ? 'Ukryj wartości' : 'Pokaż wartości'}</button>` : ''}</div>
-    ${d || '<div class="card" style="font-size:13.5px">Pliki są takie same jak na maszynie. Baldur uruchomi stack jeszcze raz z tych plików.</div>'}
+  return `<div class="top">${backTo('data-act="stBack"', 'Edycja')}<h1>${ad ? `<span>Przejmij</span>: <span data-nt>${esc(s.old)}</span>` : `<span data-nt>${esc(s.proj)}</span>: <span>co się zmieni</span>`}</h1>${who}<div class="grow"></div>${d ? `<button class="btn" data-act="stShow">${s.show ? 'Ukryj wartości' : 'Pokaż wartości'}</button>` : ''}</div>
+    ${ad ? ((p.diff || []).length ? `<section class="card stad"><h2>Będzie inaczej niż teraz</h2>${p.diff.map(x => `<div class="sec" data-key="${esc(x)}">${esc(T(x))}</div>`).join('')}</section>` : '<div class="banner okb"><span>Obrazy, zmienne, podpięcia i porty będą takie same jak teraz.</span></div>') : d || '<div class="card" style="font-size:13.5px">Pliki są takie same jak na maszynie. Baldur uruchomi stack jeszcze raz z tych plików.</div>'}
+    ${ad === 'stack' ? '<div class="banner"><span>Po przejęciu nie używaj „Delete” przy tym stacku w Portainerze: usunąłby działające kontenery.</span></div>' : ''}
     ${(p.warn || []).map(w => `<div class="banner"><span data-nt>${esc(w)}</span></div>`).join('')}
     ${f.proxy && p.cts.some(c => c.what !== 'same') ? '<div class="banner"><span>Przez ten stack może iść Twoje połączenie z Baldurem. Strona może na chwilę zniknąć; zadanie dokończy się samo, a wynik zobaczysz po powrocie.</span></div>' : ''}
     <section class="card stc"><div><h2>Kontenery</h2>${p.cts.map(c => { const [cl, t] = c.what === 'gone' && s.rm ? ['bad', 'zostanie usunięty'] : W[c.what]; return `<div class="stcr" data-key="${esc(c.name)}"><b data-nt>${esc(c.name)}</b><span class="${cl}">${c.img ? 'powstanie od nowa, z innym obrazem' : t}</span></div>`; }).join('')}
         ${gone.length ? `<label class="switch"><input type="checkbox" data-act="stRm" ${s.rm ? 'checked' : ''}> <span>usuń kontenery, których nie ma już w pliku</span></label>` : ''}</div>
-      <div><h2>Przed zmianą</h2>${p.snap === 'yes' ? `<label class="switch"><input type="checkbox" data-act="stSafe" ${s.safe ? 'checked' : ''}> najpierw migawka całego kontenera LXC</label>` : p.snap === 'no' ? `<div>Dysk tej maszyny leży na magazynie, który nie robi migawek. Zamiast niej Baldur może zrobić pełną kopię${mem ? `<span data-nt> (~${gd(mem.disk)} GB)</span>` : ''}.</div><label class="switch"><input type="checkbox" data-act="stSafe" ${s.safe ? 'checked' : ''}> najpierw pełna kopia</label>` : '<div>Na tej maszynie nie ma migawek.</div>'}<div class="mut" style="font-size:12.5px">Poprzednia wersja plików i obrazów zostaje zawsze.</div></div></section>
-    ${err}<section class="card row stbar"><div class="grow"></div><button class="btn" data-act="stBack">Popraw</button><button class="btn start" data-act="stGo" ${s.busy || busy() ? 'disabled' : ''}>${s.busy ? spin : ''}Zastosuj</button></section>`;
+      <div><h2>Przed zmianą</h2>${p.snap === 'yes' ? `<label class="switch"><input type="checkbox" data-act="stSafe" ${s.safe ? 'checked' : ''}> najpierw migawka całego kontenera LXC</label>` : p.snap === 'no' ? `<div>Dysk tej maszyny leży na magazynie, który nie robi migawek. Zamiast niej Baldur może zrobić pełną kopię${mem ? `<span data-nt> (~${gd(mem.disk)} GB)</span>` : ''}.</div><label class="switch"><input type="checkbox" data-act="stSafe" ${s.safe ? 'checked' : ''}> najpierw pełna kopia</label>` : '<div>Na tej maszynie nie ma migawek.</div>'}${ad ? '' : '<div class="mut" style="font-size:12.5px">Poprzednia wersja plików i obrazów zostaje zawsze.</div>'}</div></section>
+    ${err}<section class="card row stbar"><div class="grow"></div><button class="btn" data-act="stBack">Popraw</button><button class="btn start" data-act="stGo" ${s.busy || busy() ? 'disabled' : ''}>${s.busy ? spin : ''}${ad ? 'Przejmij' : 'Zastosuj'}</button></section>`;
 }
 function viewStRun(s, who) {
+  U.jobShown = true; // ta strona sama pokazuje przebieg; okienko na dole tylko by go powtarzało
   const j = stJob(s), q = j && j.queue[0], run = !j || j.running, bad = q && (q.bad || [])[0];
   if (j && !j.running && s.done !== j.id) { s.done = j.id; const a = (U.apps || {})[s.t]; if (a) a.at = 0; if (bad) rawCall('dockTail', { target: s.t, name: bad }).then(l => { s.tail = l; render(); }).catch(() => {}); }
   const st = q ? q.steps : [], el = q ? dur(Math.max(0, (q.finished || Date.now() / 1000) - q.started)) : '';
-  const head = `<div class="top">${backTo('data-act="view" data-v="docker"', 'Docker')}<h1><span>${s.back ? 'Przywracanie stacka' : 'Zmiana stacka'}</span> <span data-nt>${esc(s.proj)}</span></h1><span class="pill ${run ? 'acc' : j.ok ? 'ok' : 'bad'}">${run ? spin + 'trwa' : j.ok ? I('check') + 'gotowe' : I('x') + (q && q.failed ? 'nie wstało' : 'nieudane')}${el ? ` · ${el}` : ''}</span>${who}</div>`;
+  const head = `<div class="top">${backTo('data-act="view" data-v="docker"', 'Docker')}<h1><span>${s.ren ? 'Zmiana nazwy stacka' : s.back ? 'Przywracanie stacka' : s.adopt ? 'Przejmowanie' : 'Zmiana stacka'}</span> <span data-nt>${esc(s.proj)}</span></h1><span class="pill ${run ? 'acc' : j.ok ? 'ok' : 'bad'}">${run ? spin + 'trwa' : j.ok ? I('check') + 'gotowe' : I('x') + (q && q.failed ? 'nie wstało' : 'nieudane')}${el ? ` · ${el}` : ''}</span>${who}</div>`;
   const msg = run ? '' : j.ok ? `<div class="banner okb"><span>Usługi działają.</span><div class="grow"></div><button class="btn sm" data-act="view" data-v="docker">Wróć do Dockera</button></div>`
-    : `<div class="banner badb stfail"><div><b>${bad ? `<span data-nt>${esc(q.bad.join(', '))}</span>: <span>nie działa</span>` : esc(String(j.result).replace(s.proj + ': ', ''))}</b>${q && q.failed ? '<div>Zmiana jest zapisana. „Przywróć” wraca do plików i obrazów sprzed niej. Danych w bazie i wolumenach nie cofa.</div>' : ''}</div><div class="grow"></div>${s.back ? '' : `<button class="btn" data-act="stFix" ${s.busy ? 'disabled' : ''}>Popraw</button>`}${q && q.failed ? `<button class="btn viol" data-act="stUndo" ${s.busy ? 'disabled' : ''}>${s.busy ? spin : I('rot')}Przywróć poprzednią wersję</button>` : ''}</div>`;
+    : `<div class="banner badb stfail"><div><b>${bad ? `<span data-nt>${esc(q.bad.join(', '))}</span>: <span>nie działa</span>` : esc(String(j.result).replace(s.proj + ': ', ''))}</b>${q && q.failed && s.adopt ? '<div>Pliki są już w nowym katalogu. „Popraw” otwiera je do edycji.</div>' : q && q.failed ? '<div>Zmiana jest zapisana. „Przywróć” wraca do plików i obrazów sprzed niej. Danych w bazie i wolumenach nie cofa.</div>' : ''}</div><div class="grow"></div>${s.back || s.ren ? '' : `<button class="btn" data-act="stFix" ${s.busy ? 'disabled' : ''}>Popraw</button>`}${q && q.failed && !s.adopt ? `<button class="btn viol" data-act="stUndo" ${s.busy ? 'disabled' : ''}>${s.busy ? spin : I('rot')}Przywróć poprzednią wersję</button>` : ''}</div>`;
   const log = bad && s.tail ? `<section class="termcard" aria-label="Log kontenera"><div class="termbar"><b data-nt>${esc(bad)}</b><span class="mut">ostatnie linie logu</span><div class="grow"></div><button class="btn sm" data-act="clogOpen" data-t="${esc(s.t)}" data-n="${esc(bad)}">Cały log na żywo</button></div><div class="term" data-nt data-key="tail">${s.tail.map((l, i) => `<div class="ln" data-key="${i}">${esc(l)}</div>`).join('') || 'pusto'}</div></section>`
     : q && q.log.length ? `<section class="termcard" aria-label="Przebieg"><div class="term follow" data-key="stlog">${q.log.map(lineHTML).join('')}</div></section>` : '';
-  return head + msg + (s.err ? `<div class="banner badb">${esc(T(s.err))}</div>` : '') + `<div class="steps keep">${st.map(x => `<span class="pill ${x.state === 'ok' ? 'ok' : x.state === 'err' ? 'bad' : 'acc'}">${x.state === 'ok' ? I('check') : x.state === 'err' ? I('x') : spin}${esc(x.text)}</span>`).join('')}</div>` + log;
+  return head + msg + (s.err ? `<div class="banner badb">${esc(T(s.err))}</div>` : '') + `<div class="steps keep dom">${st.map(x => `<span class="pill ${x.state === 'ok' ? 'ok' : x.state === 'err' ? 'bad' : 'acc'}">${x.state === 'ok' ? I('check') : x.state === 'err' ? I('x') : spin}${esc(x.text)}</span>`).join('')}</div>` + log;
 }
 addEventListener('beforeunload', e => { if (U.view === 'stack' && stDirty()) { e.preventDefault(); e.returnValue = ''; } });
 // ---------------------------------------------------------------- dyski (S.M.A.R.T.)
@@ -1727,7 +1759,7 @@ function viewJob(j, dock, tabs, tab) {
   if (U.onlyWarn) lines = lines.filter(l => /c-bad|c-warn|c-step|c-head/.test(lineClass(splitTime(l)[1])));
   U.copyLines = lines;
   const cpBtn = `<button class="btn sm ico" data-act="outCopy" title="Kopiuj" aria-label="Kopiuj" ${lines.length ? '' : 'disabled'}>${I('copy', 's')}</button>`;
-  const termTitle = tk && all ? `<b>${j.lines.length && !U.tkFull ? 'Skrót zadania' : 'Pełny log'}</b>` : all ? `<b>Skrót zadania</b>` : `${kindPillQ(pick)}<b>${esc(pick.name)}</b><span class="mut">${pick.state === 'run' ? (tk || j.kind === 'restore' || j.kind === 'destroy' ? 'na żywo' : bk ? 'vzdump · na żywo' : j.kind === 'docker' ? 'docker compose · na żywo' : 'apt-get · na żywo') : pick.state === 'wait' ? 'czeka w kolejce' : pick.state === 'skip' ? 'pominięta' : 'zakończone'}</span>`;
+  const termTitle = tk && all ? `<b>${j.lines.length && !U.tkFull ? 'Skrót zadania' : 'Pełny log'}</b>` : all ? `<b>Skrót zadania</b>` : `${kindPillQ(pick)}<b>${esc(pick.name)}</b><span class="mut">${pick.state === 'run' ? (tk || j.kind === 'restore' || j.kind === 'destroy' ? 'na żywo' : bk ? 'vzdump · na żywo' : j.kind === 'docker' || j.kind === 'stack' ? 'docker compose · na żywo' : 'apt-get · na żywo') : pick.state === 'wait' ? 'czeka w kolejce' : pick.state === 'skip' ? 'pominięta' : 'zakończone'}</span>`;
   const empty = !lines.length && U.onlyWarn && src.length ? '<div class="ln c-dim"><span class="t"></span>bez błędów i ostrzeżeń</div>' : !lines.length ? `<div class="ln c-dim"><span class="t"></span>${pick && pick.state === 'wait' ? 'czeka w kolejce…' : pick && pick.state === 'skip' ? 'pominięta – ' + esc(pick.note || 'nic do zrobienia') : pick && pick.state !== 'run' ? esc(pick.note || 'bez przebiegu') : 'łączę…'}</div>` : '';
   if (dock) {
     const min = U.dockMin;
@@ -1768,7 +1800,7 @@ function viewJob(j, dock, tabs, tab) {
       <button class="btn" data-act="jobDock">${I('down')}Do okienka</button>
       </div>
     ${!j.running ? `<div class="banner ${j.ok ? 'okb' : 'badb'}"><span>${esc(j.result)}</span>${j.ok ? '' : `<div class="grow"></div><button class="btn sm" data-act="repOpen">${I('bug', 's')}Zgłoś błąd</button>`}${needReboot().length ? '<div class="grow"></div><button class="btn sm" data-act="view" data-v="monitoring">Restarty</button>' : ''}</div>` : ''}
-    ${steps || rb || (j.running && n) ? `<div class="steps keep">${steps}${rb}</div>` : ''}
+    ${steps || rb || (j.running && n) ? `<div class="steps keep dom">${steps}${rb}</div>` : ''}
     ${n ? `<div class="queue dom" aria-label="Kolejka">${queue}</div>` : ''}
     ${vo ? '' : `<section class="termcard" aria-label="Przebieg">
       <div class="termbar">${termTitle}<div class="grow"></div>
@@ -3508,6 +3540,10 @@ function modal() {
       <div class="field"><label for="hn-n">Nazwa w Baldurze</label><input id="hn-n" class="inp" data-act="mval" data-k="name" value="${esc(m.name)}" placeholder="${esc(m.real)}" maxlength="32" autocomplete="off" spellcheck="false"></div>
       <div class="mut" style="font-size:12.5px">Na samej maszynie nic się nie zmieni. Puste pole przywraca jej własną nazwę.</div>${m.err ? `<div class="banner badb">${esc(m.err)}</div>` : ''}
       <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn go" data-act="hostNmOk">${I('check')}Zapisz</button></div></section></div>`;
+  if (m.type === 'stnm') return `<div class="modal-bg"><section class="modal" role="dialog" aria-modal="true" aria-label="Zmień nazwę" style="max-width:440px"><h2>Zmień nazwę</h2>
+      <div class="field"><label for="sn-n">Nazwa stacka</label><input id="sn-n" class="inp mono" data-act="mval" data-k="name" value="${esc(m.name)}" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" data-nt></div>
+      <div class="mut" style="font-size:12.5px">Dane i wolumeny zostają. Będzie krótka przerwa, a gdy usługi nie wstaną, wróci dawna nazwa. Lista poprzednich wersji zacznie się od nowa.</div>${m.err ? `<div class="banner badb">${esc(m.err)}</div>` : ''}
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn start" data-act="stNmOk" ${busy() ? 'disabled' : ''}>Zmień nazwę</button></div></section></div>`;
   if (m.type === 'bkpurge') return bkPurgeModal(m);
   if (m.type === 'bkrm') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Usunąć tę kopię?" style="max-width:520px"><h2>Usunąć tę kopię?</h2>
       <div style="font-size:13.5px"><b data-nt>${esc(m.name || '')}</b> · <span data-nt>${new Date(m.t * 1000).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${szFmt(m.size)}</span></div>
@@ -3525,6 +3561,10 @@ function modal() {
   if (m.type === 'stver') return stVerModal(m);
   if (m.type === 'syslog') return syModal(m);
   if (m.type === 'stleave') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="Porzucić zmiany?" style="max-width:440px"><h2>Porzucić zmiany?</h2><div style="font-size:13.5px">Zmiany w plikach nie są zapisane i przepadną.</div><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Zostań</button><button class="btn danger" data-act="stLeave">Porzuć zmiany</button></div></section></div>`;
+  if (m.type === 'dockctl' && m.act === 'rm') return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="${m.stack ? 'Usunąć stack?' : 'Usunąć kontener?'}" style="max-width:480px"><h2><span>${m.stack ? 'Usunąć stack' : 'Usunąć kontener'}</span> <span data-nt>${esc(m.name)}</span>?</h2>
+      <div class="col" style="gap:8px;font-size:13.5px"><div>${m.stack ? 'Znikną wszystkie jego kontenery i sieć. Wolumeny i katalogi z danymi zostają.' : 'Wolumeny i katalogi z danymi zostają. Znikną pliki zapisane w samym kontenerze i jego log.'}</div>
+        ${m.stack && m.dir ? `<div><span>Pliki stacka też zostają:</span> <span class="mono" data-nt>${esc(m.dir)}</span></div>` : m.ct && m.ct.proj ? `<div><span>Kontener należy do stacka</span> <b data-nt>${esc(m.ct.proj)}</b><span>, więc wróci, gdy ten stack zostanie znowu zastosowany.</span></div>` : !m.stack ? '<div class="sec">Ten kontener nie ma pliku compose, więc po usunięciu trzeba by go ułożyć od nowa.</div>' : ''}</div>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn danger" data-act="dockCtlOk">${I('trash')}Usuń</button></div></section></div>`;
   if (m.type === 'dockctl') { const st = m.act === 'stop', ttl = (st ? 'Zatrzymać ' : 'Zrestartować ') + m.name + '?'; return `<div class="modal-bg"><section class="modal" role="dialog" aria-label="${esc(ttl)}" style="max-width:460px"><h2>${esc(ttl)}</h2>
       <div style="font-size:13.5px">${m.stack ? (st ? 'Wszystkie kontenery stacka będą stały, dopóki ich nie uruchomisz.' : 'Krótka przerwa w działaniu całego stacka.') : st ? 'Kontener będzie stał, dopóki go nie uruchomisz.' : 'Krótka przerwa w działaniu tego kontenera.'}</div>
       <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Anuluj</button><button class="btn ${st ? 'purp' : 'viol'}" data-act="dockCtlOk">${I(st ? 'stop' : 'rot')}${st ? 'Zatrzymaj' : 'Restart'}</button></div></section></div>`; }
@@ -3641,6 +3681,7 @@ document.addEventListener('click', e => {
     case 'wxLoc': wxLocate(true); render(); break;
     case 'histOpen': U.histOpen = U.histOpen || {}; U.histOpen[el.dataset.k] = !U.histOpen[el.dataset.k]; render(); break;
     case 'histMore': U.histN = (U.histN || 60) + 100; render(); break;
+    case 'dkFold': { const k = 'baldur-dk-' + el.dataset.k; store.set(k, store.get(k) === '0' ? '1' : '0'); render(); break; }
     case 'monFold': { const k = 'baldur-mon-' + el.dataset.v; store.set(k, store.get(k) === '0' ? '1' : '0'); render(); break; }
     case 'monRow': U.monOpen = U.monOpen || {}; U.monOpen[el.dataset.k] = !U.monOpen[el.dataset.k]; render(); break;
     case 'rowOpen': U.rowOpen = U.rowOpen || {}; U.rowOpen[el.dataset.k] = !U.rowOpen[el.dataset.k]; render(); break;
@@ -3946,7 +3987,7 @@ document.addEventListener('click', e => {
       U.modal = { type: 'gact', g, act: a, snap: el.dataset.s || '', start: true }; render(); break;
     }
     case 'upUndo': U.modal = { type: 'gact', g: { kind: 'lxc', id: +el.dataset.id, name: el.dataset.name }, act: 'rollback', snap: el.dataset.s, start: true }; render(); break;
-    case 'dockCtl': { const d = el.dataset; if (d.v === 'start') dockCtl(d.t, d.n, 'start'); else { U.modal = { type: 'dockctl', t: d.t, name: d.n, act: d.v }; render(); } break; }
+    case 'dockCtl': { const d = el.dataset; if (d.v === 'start') dockCtl(d.t, d.n, 'start'); else { U.modal = { type: 'dockctl', t: d.t, name: d.n, act: d.v, ct: (((U.apps || {})[d.t] || {}).info || { cts: [] }).cts.find(c => c.name === d.n) }; render(); } break; }
     case 'outCopy': case 'logCopy': clipWrite(((a === 'logCopy' ? U.logCopy : U.copyLines) || []).join('\n')).then(() => toast('Skopiowane ✓', true)).catch(() => toast('Zaznacz i skopiuj ręcznie')); break;
     case 'clogOpen': clogOpen(el.dataset.t, el.dataset.n); break;
     case 'clogAgain': clogOpen(U.cl.t, U.cl.name, U.cl.tail); break;
@@ -3966,18 +4007,21 @@ document.addEventListener('click', e => {
     case 'dkAll': dkAllOpen(); break;
     case 'dkAllSel': { const m = U.modal, k = el.dataset.k, s = m.sel[k] = m.sel[k] || new Set(); el.checked ? s.add(el.dataset.v) : s.delete(el.dataset.v); render(); break; }
     case 'dkAllGo': { const m = U.modal; U.modal = null; render(); rawCall('dockUp', { sel: Object.fromEntries(Object.entries(m.sel).filter(x => x[1].size).map(([k, s]) => [k, [...s]])), start: m.safe }).catch(e => toast(e.message || String(e))); break; }
-    case 'stackCtl': { const d = el.dataset; if (d.v === 'start') stackCtl(d.t, d.n, 'start'); else { U.modal = { type: 'dockctl', stack: true, t: d.t, name: d.n, act: d.v }; render(); } break; }
-    case 'stOpen': stOpen(el.dataset.t, el.dataset.n, el.dataset.m, el.dataset.k); break;
+    case 'stackCtl': { const d = el.dataset; if (d.v === 'start') stackCtl(d.t, d.n, 'start'); else { U.modal = { type: 'dockctl', stack: true, t: d.t, name: d.n, act: d.v, dir: d.dir }; render(); } break; }
+    case 'stOpen': stOpen(el.dataset.t, el.dataset.n, el.dataset.m, el.dataset.k, el.dataset.v); break;
     case 'stTab': U.st.tab = el.dataset.v; render(); break;
     case 'stShow': U.st.show = !U.st.show; render(); break;
     case 'stEnv': U.st.hasEnv = true; U.st.show = true; render(); break;
     case 'stCheck': stCheck(false); break;
     case 'stDiff': stCheck(true); break;
+    case 'stDc': stCompose(); break;
     case 'stBack': U.st.step = 'edit'; render(); break;
     case 'stSafe': U.st.safe = el.checked; render(); break;
     case 'stRm': U.st.rm = el.checked; render(); break;
     case 'stGo': stApply(); break;
     case 'stFix': stFix(); break;
+    case 'stNm': U.modal = { type: 'stnm', name: U.st.proj }; render(); setTimeout(() => { const i = document.getElementById('sn-n'); if (i) { i.focus(); i.select(); } }, 0); break;
+    case 'stNmOk': stRename(U.modal.name.trim()); break;
     case 'stVer': U.modal = { type: 'stver', id: el.dataset.v, kept: el.dataset.kept === '1' }; render(); break;
     case 'stVerOk': stRestore(U.modal.id); break;
     case 'stUndo': stRestore(''); break;
@@ -4012,6 +4056,7 @@ document.addEventListener('input', e => {
   if (a === 'syHost') { const s = syS(); s.host = el.value; s.open = 0; syLoad(); render(); }
   if (a === 'syPort') { U.modal.port = el.value; render(); }
   if (a === 'syDays') U.modal.days = el.value;
+  if (a === 'stProj' && U.st) { U.st.proj = el.value.trim(); U.st.plan = null; render(); }
   if (a === 'stText' && U.st) { const s = U.st, d = stDirty(); s[s.tab === 'e' ? 'env' : 'text'] = el.value; if (s.plan || s.err || stDirty() !== d) { s.plan = null; s.err = ''; render(); } }
   if (a === 'snapName') U.snapName = el.value;
   if (a === 'tagName' && U.modal) { U.modal.name = el.value.trim(); render(); }
@@ -4066,6 +4111,7 @@ document.addEventListener('keydown', e => {
   // wiersze i kafle klikalne myszą działają też z klawiatury (Enter / spacja)
   if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('[data-act][tabindex]:not(button):not(input):not(select)')) { e.preventDefault(); e.target.click(); }
   if (e.key === 'Enter' && e.target && /^key-(name|pass|code)$/.test(e.target.id)) keyGo();
+  if (e.key === 'Enter' && e.target && e.target.id === 'sn-n') document.querySelector('[data-act=stNmOk]').click();
   if (e.key === 'Enter' && e.target && e.target.id === 'hn-n') document.querySelector('[data-act=hostNmOk]').click();
   if (e.key === 'Enter' && e.target && (e.target.id === 'elevpw' || e.target.id === 'elevcode')) elevate();
 });
@@ -5048,9 +5094,7 @@ function dockList(dj) {
   return out;
 }
 const lastJob = () => S.job && S.job.kind !== 'key' && S.job.kind !== 'prepare' ? S.job : null;
-// strona zmiany stacka sama pokazuje przebieg, więc panel na dole tylko by go powtarzał
-const stOwnLog = () => U.view === 'stack' && U.st && U.st.step === 'run' && !(U.tl || []).length && !Object.keys(U.ptasks || {}).length && !U.cl;
-const dockOn = () => { if (stOwnLog()) return false; const j = jobVisible(); return !!(j && (j.running || U.openJob || j.kind !== 'check') || (U.tl || []).length || Object.keys(U.ptasks || {}).length || U.cl); };
+const dockOn = () => { const j = !U.jobShown && jobVisible(); return !!(j && (j.running || U.openJob || j.kind !== 'check') || (U.tl || []).length || Object.keys(U.ptasks || {}).length || U.cl); };
 // „Log”: chowa okienko, a schowane przywraca z ostatnim zadaniem
 function logTog() {
   if (dockOn()) {

@@ -89,6 +89,7 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 		Win      core.WinCfg         `json:"win"`
 		Restore  core.RestoreReq     `json:"restore"`
 		Stack    core.StackEdit      `json:"stack"`
+		Adopt    string              `json:"adopt"`
 		Q        string              `json:"q"`
 		Host     string              `json:"host"`
 		Sev      int                 `json:"sev"`
@@ -204,17 +205,24 @@ func dispatch(a *core.App, method string, raw []byte) (any, error) {
 	case "stackCtl":
 		return a.StackCtl(arg.Target, arg.Name, arg.Act)
 	case "stackRead":
+		if arg.Adopt != "" {
+			return a.AdoptRead(arg.Target, arg.Adopt, arg.Name)
+		}
 		return a.StackRead(arg.Target, arg.Name)
 	case "stackCheck":
 		return a.StackCheck(arg.Stack)
 	case "stackApply":
 		return nil, a.StackApply(arg.Stack)
+	case "stackRename":
+		return nil, a.StackRename(arg.Stack)
 	case "stackRestore":
 		return nil, a.StackRestore(arg.Stack)
 	case "dockTail":
 		return a.DockTail(arg.Target, arg.Name)
 	case "progs":
 		return a.Progs(arg.Target)
+	case "composeInstall":
+		return nil, a.ComposeInstall(arg.Target)
 	case "progsInstall":
 		return nil, a.ProgsInstall(arg.Target, arg.Keys)
 	case "hostNet":

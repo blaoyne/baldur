@@ -328,18 +328,23 @@ func (a *App) stepJob(j *Job, q *QItem) (step, logl func(string), finish func(ok
 		a.jobLine(j, t)
 		a.log.Line("@@ " + t)
 	}
+	var pull pullLog
 	logl = func(l string) {
 		l = strings.TrimRight(l, "\r")
 		if t, ok := strings.CutPrefix(l, "@@ "); ok {
 			step(t)
 			return
 		}
-		a.log.Line(l)
-		a.mu.Lock()
-		q.Log = append(q.Log, time.Now().Format("15:04:05")+" "+l)
-		if len(q.Log) > logLines {
-			q.Log = q.Log[len(q.Log)-logLines:]
+		if s := pull.line(l); s == "" && l != "" {
+			return
+		} else {
+			l = s
 		}
+		if !isProgress(l) {
+			a.log.Line(l)
+		}
+		a.mu.Lock()
+		q.Log = appendLine(q.Log, time.Now().Format("15:04:05")+"  "+l, isProgress(l), logLines)
 		a.mu.Unlock()
 		a.changed()
 	}

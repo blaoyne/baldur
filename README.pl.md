@@ -40,7 +40,7 @@ i inne maszyny z Debianem albo Ubuntu. Baldur łączy się po SSH i nie instaluj
 - **Okno serwisowe:** samodzielne aktualizacje wybranych kontenerów i hostów, z raportem
 - **Co gdzie działa:** kontenery Dockera i usługi każdej maszyny, z portami i adresami; logi na żywo, uruchamianie, restart i zatrzymywanie kontenerów
 - **Serwer syslog:** wpisy z routera, przełączników i innych urządzeń (także zdarzenia UniFi), na żywo i z szukaniem; UDP i TCP, domyślnie wyłączony
-- **Stacki Dockera:** edycja docker-compose.yml i .env z podglądem zmian, migawką, sprawdzeniem usług i powrotem do poprzedniej wersji
+- **Stacki Dockera:** edycja docker-compose.yml i .env z podglądem zmian, migawką, sprawdzeniem usług i powrotem do poprzedniej wersji; przejmowanie stacków z Portainera i kontenerów bez pliku compose
 - **Obrazy Dockera:** wykrywa nowsze obrazy i na polecenie aktualizuje usługi z plikiem compose, z migawką przed zmianą
 - **Dyski i pliki:** stan S.M.A.R.T. maszyn fizycznych, wgrywanie plików przeciągnięciem na maszynę
 - **Powiadomienia:** Home Assistant, ntfy, Pushover

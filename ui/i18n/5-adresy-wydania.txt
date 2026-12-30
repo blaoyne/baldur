@@ -1202,3 +1202,108 @@ sprawdzone: {0} ¦ verified: {0} ¦ geprüft: {0} ¦ verificadas: {0}
 uszkodzone: {0} ¦ damaged: {0} ¦ beschädigt: {0} ¦ dañadas: {0}
 • pominięte: {0}, kopie sprawdzone niedawno: {1} ¦ • skipped: {0}, backups verified recently: {1} ¦ • übersprungen: {0}, kürzlich geprüfte Backups: {1} ¦ • omitidas: {0}, copias verificadas hace poco: {1}
 (starsze wersje: ¦ (older versions: ¦ (ältere Versionen: ¦ (versiones anteriores:
+warstwy obrazu: {0} z {1} ¦ image layers: {0} of {1} ¦ Image-Schichten: {0} von {1} ¦ capas de la imagen: {0} de {1}
+nie działa: {0} ¦ not running: {0} ¦ läuft nicht: {0} ¦ sin funcionar: {0}
+nowszy obraz: {0} ¦ newer image: {0} ¦ neueres Image: {0} ¦ imagen más nueva: {0}
+Przejmij… ¦ Take over… ¦ Übernehmen… ¦ Asumir…
+Przejmij ¦ Take over ¦ Übernehmen ¦ Asumir
+Przejmowanie ¦ Taking over ¦ Übernahme ¦ Asunción
+Przejmowanie: {0} ¦ Taking over: {0} ¦ Übernahme: {0} ¦ Asunción: {0}
+{0}: przejęty, usługi działają ✓ ¦ {0}: taken over, services running ✓ ¦ {0}: übernommen, Dienste laufen ✓ ¦ {0}: asumido, servicios en marcha ✓
+{0}: przejęty, usługi działają ¦ {0}: taken over, services running ¦ {0}: übernommen, Dienste laufen ¦ {0}: asumido, servicios en marcha
+z Portainera ¦ from Portainer ¦ aus Portainer ¦ de Portainer
+Co się stanie ¦ What will happen ¦ Was passiert ¦ Qué pasará
+Nazwa stacka ¦ Stack name ¦ Stack-Name ¦ Nombre del stack
+Pliki trafią do katalogu ¦ The files go to the directory ¦ Die Dateien kommen in das Verzeichnis ¦ Los archivos irán al directorio
+Compose jest ułożony z ustawień działającego kontenera. Nowy kontener powstaje obok starego, a stary zatrzyma się dopiero wtedy, gdy oba mają te same ustawienia. Jeśli nowy nie wstanie, wróci stary. ¦ The compose file is built from the settings of the running container. The new container is created next to the old one, and the old one stops only when both have the same settings. If the new one does not start, the old one comes back. ¦ Die Compose-Datei entsteht aus den Einstellungen des laufenden Containers. Der neue Container wird neben dem alten angelegt, und der alte hält erst an, wenn beide dieselben Einstellungen haben. Startet der neue nicht, kommt der alte zurück. ¦ El archivo compose se crea a partir de los ajustes del contenedor en marcha. El nuevo contenedor se crea junto al antiguo, y este solo se detiene cuando ambos tienen los mismos ajustes. Si el nuevo no arranca, vuelve el antiguo.
+Stack zachowuje nazwę, wolumeny i dane. Kontenery powstaną od nowa, więc będzie krótka przerwa. ¦ The stack keeps its name, volumes and data. The containers are recreated, so there will be a short interruption. ¦ Der Stack behält Namen, Volumes und Daten. Die Container werden neu erstellt, daher gibt es eine kurze Unterbrechung. ¦ El stack conserva su nombre, volúmenes y datos. Los contenedores se crean de nuevo, así que habrá una breve interrupción.
+Po przejęciu nie używaj „Delete” przy tym stacku w Portainerze: usunąłby działające kontenery. ¦ After taking over, do not use "Delete" on this stack in Portainer: it would remove the running containers. ¦ Nach der Übernahme in Portainer bei diesem Stack nicht „Delete“ verwenden: Es würde die laufenden Container löschen. ¦ Después de asumirlo, no uses «Delete» en este stack en Portainer: eliminaría los contenedores en marcha.
+Obrazy, zmienne, podpięcia i porty będą takie same jak teraz. ¦ Images, variables, mounts and ports will be the same as now. ¦ Images, Variablen, Mounts und Ports bleiben wie jetzt. ¦ Las imágenes, variables, montajes y puertos serán iguales que ahora.
+Będzie inaczej niż teraz ¦ This will differ from now ¦ Das wird anders als jetzt ¦ Esto será distinto de ahora
+Pliki są już w nowym katalogu. „Popraw” otwiera je do edycji. ¦ The files are already in the new directory. "Fix" opens them for editing. ¦ Die Dateien liegen schon im neuen Verzeichnis. „Korrigieren“ öffnet sie zum Bearbeiten. ¦ Los archivos ya están en el nuevo directorio. «Corregir» los abre para editarlos.
+W samym kontenerze, poza wolumenami, są zmienione pliki, których nowy kontener nie dostanie: {0} ¦ The container itself, outside volumes, has changed files that the new container will not get: {0} ¦ Im Container selbst, außerhalb der Volumes, gibt es geänderte Dateien, die der neue Container nicht bekommt: {0} ¦ En el propio contenedor, fuera de los volúmenes, hay archivos modificados que el nuevo no tendrá: {0}
+Stary kontener zostanie z tego powodu zatrzymany pod nazwą {0}, a nie usunięty. ¦ That is why the old container will be stopped and kept as {0}, not removed. ¦ Deshalb wird der alte Container angehalten und als {0} behalten, nicht gelöscht. ¦ Por eso el contenedor antiguo quedará detenido con el nombre {0}, sin eliminarse.
+Ścieżki względne zamienione na pełne, żeby dane zostały w tym samym miejscu: {0} ¦ Relative paths were changed to full ones so that the data stays in the same place: {0} ¦ Relative Pfade wurden durch vollständige ersetzt, damit die Daten am selben Ort bleiben: {0} ¦ Las rutas relativas se han cambiado por completas para que los datos sigan en el mismo lugar: {0}
+Zmienne odczytane z działających kontenerów i wpisane do .env: {0} ¦ Variables read from the running containers and written to .env: {0} ¦ Aus den laufenden Containern gelesene und in .env eingetragene Variablen: {0} ¦ Variables leídas de los contenedores en marcha y escritas en .env: {0}
+Portainer trzyma te zmienne u siebie i trzeba je dopisać do .env: {0} ¦ Portainer keeps these variables to itself, so add them to .env: {0} ¦ Portainer behält diese Variablen für sich, trage sie in .env ein: {0} ¦ Portainer guarda estas variables; añádelas a .env: {0}
+Nowy kontener obok starego ¦ New container next to the old one ¦ Neuer Container neben dem alten ¦ Contenedor nuevo junto al antiguo
+Zatrzymanie starego ¦ Stopping the old one ¦ Alten anhalten ¦ Detención del antiguo
+stary kontener został, zatrzymany: {0} ¦ the old container was kept, stopped: {0} ¦ der alte Container wurde behalten, angehalten: {0} ¦ se conserva el contenedor antiguo, detenido: {0}
+stary kontener nie działał, więc nowy też czeka zatrzymany ¦ the old container was not running, so the new one is stopped too ¦ der alte Container lief nicht, daher ist auch der neue angehalten ¦ el contenedor antiguo no funcionaba, así que el nuevo también está detenido
+{0}: inny obraz ({1} → {2}) ¦ {0}: different image ({1} → {2}) ¦ {0}: anderes Image ({1} → {2}) ¦ {0}: otra imagen ({1} → {2})
+{0}: inna wartość zmiennej {1} ¦ {0}: different value of variable {1} ¦ {0}: anderer Wert der Variable {1} ¦ {0}: otro valor de la variable {1}
+{0}: nowa zmienna {1} ¦ {0}: new variable {1} ¦ {0}: neue Variable {1} ¦ {0}: variable nueva {1}
+{0}: brak zmiennej {1} ¦ {0}: missing variable {1} ¦ {0}: Variable {1} fehlt ¦ {0}: falta la variable {1}
+{0}: brak podpięcia {1} (teraz: {2}) ¦ {0}: missing mount {1} (now: {2}) ¦ {0}: Mount {1} fehlt (jetzt: {2}) ¦ {0}: falta el montaje {1} (ahora: {2})
+{0}: inne podpięcie {1} ({2} → nowy, pusty wolumen) ¦ {0}: different mount {1} ({2} → new, empty volume) ¦ {0}: anderer Mount {1} ({2} → neues, leeres Volume) ¦ {0}: otro montaje {1} ({2} → volumen nuevo y vacío)
+{0}: inne podpięcie {1} ({2} → {3}) ¦ {0}: different mount {1} ({2} → {3}) ¦ {0}: anderer Mount {1} ({2} → {3}) ¦ {0}: otro montaje {1} ({2} → {3})
+{0}: inne prawa zapisu w {1} ¦ {0}: different write access in {1} ¦ {0}: anderer Schreibzugriff in {1} ¦ {0}: otro permiso de escritura en {1}
+{0}: nowe podpięcie {1} ¦ {0}: new mount {1} ¦ {0}: neuer Mount {1} ¦ {0}: montaje nuevo {1}
+{0}: inne porty ({1} → {2}) ¦ {0}: different ports ({1} → {2}) ¦ {0}: andere Ports ({1} → {2}) ¦ {0}: otros puertos ({1} → {2})
+{0}: inne uprawnienia (privileged) ¦ {0}: different privileges (privileged) ¦ {0}: andere Rechte (privileged) ¦ {0}: otros privilegios (privileged)
+{0}: inna sieć ({1} → {2}) ¦ {0}: different network ({1} → {2}) ¦ {0}: anderes Netzwerk ({1} → {2}) ¦ {0}: otra red ({1} → {2})
+w compose musi zostać usługa z container_name: {0} ¦ the compose file must keep a service with container_name: {0} ¦ in der Compose-Datei muss ein Dienst mit container_name: {0} bleiben ¦ el archivo compose debe conservar un servicio con container_name: {0}
+ten kontener był uruchomiony z --rm i zniknie po zatrzymaniu, więc nie da się go bezpiecznie przejąć ¦ this container was started with --rm and disappears when stopped, so it cannot be taken over safely ¦ dieser Container wurde mit --rm gestartet und verschwindet beim Anhalten, daher ist eine sichere Übernahme nicht möglich ¦ este contenedor se inició con --rm y desaparece al detenerse, así que no se puede asumir con seguridad
+ten kontener korzysta z sieci innego kontenera – tego Baldur nie przejmie ¦ this container uses another container's network – Baldur cannot take that over ¦ dieser Container nutzt das Netzwerk eines anderen Containers – das kann Baldur nicht übernehmen ¦ este contenedor usa la red de otro: Baldur no puede asumirlo
+ten kontener ma przydzieloną kartę graficzną – tego Baldur nie przejmie ¦ this container has a graphics card assigned – Baldur cannot take that over ¦ diesem Container ist eine Grafikkarte zugewiesen – das kann Baldur nicht übernehmen ¦ este contenedor tiene una tarjeta gráfica asignada: Baldur no puede asumirlo
+ten kontener ma własne ustawienia dysku – tego Baldur nie przejmie ¦ this container has its own disk settings – Baldur cannot take that over ¦ dieser Container hat eigene Plattenoptionen – das kann Baldur nicht übernehmen ¦ este contenedor tiene ajustes de disco propios: Baldur no puede asumirlo
+ten kontener podpina część wolumenu – tego Baldur nie przejmie ¦ this container mounts a part of a volume – Baldur cannot take that over ¦ dieser Container bindet einen Teil eines Volumes ein – das kann Baldur nicht übernehmen ¦ este contenedor monta parte de un volumen: Baldur no puede asumirlo
+ten kontener ma podpięcie, którego Baldur nie zna: {0} ¦ this container has a mount that Baldur does not know: {0} ¦ dieser Container hat einen Mount, den Baldur nicht kennt: {0} ¦ este contenedor tiene un montaje que Baldur no conoce: {0}
+obraz tego kontenera nie ma nazwy, więc nie da się go wpisać do compose ¦ the image of this container has no name, so it cannot be written to a compose file ¦ das Image dieses Containers hat keinen Namen und kann nicht in eine Compose-Datei ¦ la imagen de este contenedor no tiene nombre, así que no se puede poner en compose
+ten stack nie jest z Portainera ¦ this stack is not from Portainer ¦ dieser Stack ist nicht aus Portainer ¦ este stack no es de Portainer
+nie widać tu danych Portainera, więc Baldur nie ma skąd wziąć pliku compose ¦ Portainer data is not on this machine, so Baldur has nowhere to get the compose file from ¦ hier liegen keine Portainer-Daten, daher findet Baldur die Compose-Datei nicht ¦ aquí no están los datos de Portainer, así que Baldur no tiene de dónde sacar el archivo compose
+plik dołącza inne pliki, więc Baldur go nie przejmie ¦ the file includes other files, so Baldur cannot take it over ¦ die Datei bindet andere Dateien ein, daher kann Baldur sie nicht übernehmen ¦ el archivo incluye otros, así que Baldur no puede asumirlo
+katalog {0} już istnieje ¦ directory {0} already exists ¦ das Verzeichnis {0} existiert bereits ¦ el directorio {0} ya existe
+kontener {0} już istnieje ¦ container {0} already exists ¦ der Container {0} existiert bereits ¦ el contenedor {0} ya existe
+nie ma już takiego kontenera ¦ this container no longer exists ¦ diesen Container gibt es nicht mehr ¦ este contenedor ya no existe
+ten kontener ma już stack: {0} ¦ this container already has a stack: {0} ¦ dieser Container gehört schon zu einem Stack: {0} ¦ este contenedor ya tiene un stack: {0}
+stack o tej nazwie już jest na tej maszynie ¦ a stack with this name already exists on this machine ¦ ein Stack mit diesem Namen existiert bereits auf dieser Maschine ¦ ya hay un stack con este nombre en esta máquina
+z sieci tego kontenera korzysta inny: {0} ¦ another container uses this one's network: {0} ¦ ein anderer Container nutzt das Netzwerk dieses Containers: {0} ¦ otro contenedor usa la red de este: {0}
+Docker nie zmienił nazwy kontenera; nic nie zostało zmienione ¦ Docker did not rename the container; nothing was changed ¦ Docker hat den Container nicht umbenannt; es wurde nichts geändert ¦ Docker no cambió el nombre del contenedor; no se ha cambiado nada
+docker compose nie utworzył kontenera; stary działa dalej ¦ docker compose did not create the container; the old one keeps running ¦ docker compose hat den Container nicht angelegt; der alte läuft weiter ¦ docker compose no creó el contenedor; el antiguo sigue funcionando
+Docker nie zatrzymał starego kontenera; stary kontener działa znowu ¦ Docker did not stop the old container; the old container is running again ¦ Docker hat den alten Container nicht angehalten; der alte Container läuft wieder ¦ Docker no detuvo el contenedor antiguo; el antiguo vuelve a funcionar
+{0}; stary kontener działa znowu ¦ {0}; the old container is running again ¦ {0}; der alte Container läuft wieder ¦ {0}; el contenedor antiguo vuelve a funcionar
+{0}; stary kontener też nie ruszył ¦ {0}; the old container did not start either ¦ {0}; der alte Container ist auch nicht gestartet ¦ {0}; el contenedor antiguo tampoco arrancó
+nowy kontener wyszedłby inny niż stary ({0}); nic nie zostało zmienione ¦ the new container would differ from the old one ({0}); nothing was changed ¦ der neue Container wäre anders als der alte ({0}); es wurde nichts geändert ¦ el contenedor nuevo sería distinto del antiguo ({0}); no se ha cambiado nada
+plik compose ma błąd; nic nie zostało zmienione ¦ the compose file has an error; nothing was changed ¦ die Compose-Datei hat einen Fehler; es wurde nichts geändert ¦ el archivo compose tiene un error; no se ha cambiado nada
+połączenie zostało przerwane – sprawdź stan kontenerów ¦ the connection was lost – check the state of the containers ¦ die Verbindung wurde getrennt – prüfe den Zustand der Container ¦ se cortó la conexión: comprueba el estado de los contenedores
+różnice względem starego kontenera: {0} ¦ differences from the old container: {0} ¦ Unterschiede zum alten Container: {0} ¦ diferencias con el contenedor antiguo: {0}
+{0}: usunięty ✓ ¦ {0}: removed ✓ ¦ {0}: gelöscht ✓ ¦ {0}: eliminado ✓
+Usunąć kontener? ¦ Remove container? ¦ Container löschen? ¦ ¿Eliminar el contenedor?
+Usunąć stack? ¦ Remove stack? ¦ Stack löschen? ¦ ¿Eliminar el stack?
+Usunąć kontener ¦ Remove container ¦ Container löschen: ¦ Eliminar el contenedor
+Usunąć stack ¦ Remove stack ¦ Stack löschen: ¦ Eliminar el stack
+Usuń… ¦ Remove… ¦ Löschen… ¦ Eliminar…
+Znikną wszystkie jego kontenery i sieć. Wolumeny i katalogi z danymi zostają. ¦ All its containers and its network will be removed. Volumes and data directories stay. ¦ Alle Container und das Netzwerk des Stacks werden gelöscht. Volumes und Datenverzeichnisse bleiben. ¦ Se eliminarán todos sus contenedores y su red. Los volúmenes y directorios de datos se conservan.
+Wolumeny i katalogi z danymi zostają. Znikną pliki zapisane w samym kontenerze i jego log. ¦ Volumes and data directories stay. Files stored inside the container itself and its log will be gone. ¦ Volumes und Datenverzeichnisse bleiben. Dateien im Container selbst und sein Log gehen verloren. ¦ Los volúmenes y directorios de datos se conservan. Desaparecerán los archivos guardados en el propio contenedor y su registro.
+Pliki stacka też zostają: ¦ The stack files stay too: ¦ Auch die Stack-Dateien bleiben: ¦ Los archivos del stack también se conservan:
+Kontener należy do stacka ¦ The container belongs to the stack ¦ Der Container gehört zum Stack ¦ El contenedor pertenece al stack
+, więc wróci, gdy ten stack zostanie znowu zastosowany. ¦ , so it comes back when that stack is applied again. ¦ , kommt also zurück, sobald dieser Stack erneut angewendet wird. ¦ , así que volverá cuando se aplique de nuevo ese stack.
+Ten kontener nie ma pliku compose, więc po usunięciu trzeba by go ułożyć od nowa. ¦ This container has no compose file, so after removal you would have to set it up from scratch. ¦ Dieser Container hat keine Compose-Datei und müsste nach dem Löschen neu eingerichtet werden. ¦ Este contenedor no tiene archivo compose, así que después habría que configurarlo desde cero.
+Docker odmówił: kontener działa – najpierw go zatrzymaj ¦ Docker refused: the container is running – stop it first ¦ Docker hat abgelehnt: Der Container läuft – halte ihn zuerst an ¦ Docker lo rechazó: el contenedor está en marcha; detenlo primero
+stack działa – najpierw go zatrzymaj ¦ the stack is running – stop it first ¦ der Stack läuft – halte ihn zuerst an ¦ el stack está en marcha; detenlo primero
+nie wszystkie kontenery dało się usunąć ¦ not all containers could be removed ¦ nicht alle Container konnten gelöscht werden ¦ no se pudieron eliminar todos los contenedores
+Na tej maszynie brakuje polecenia docker compose. ¦ The docker compose command is missing on this machine. ¦ Auf dieser Maschine fehlt der Befehl docker compose. ¦ En esta máquina falta el comando docker compose.
+instaluję docker compose… ¦ installing docker compose… ¦ docker compose wird installiert… ¦ instalando docker compose…
+Instalacja docker compose ¦ Installing docker compose ¦ Installation von docker compose ¦ Instalación de docker compose
+docker compose już jest ¦ docker compose is already there ¦ docker compose ist bereits vorhanden ¦ docker compose ya está
+Pobieranie docker compose z github.com/docker/compose ¦ Downloading docker compose from github.com/docker/compose ¦ docker compose wird von github.com/docker/compose geladen ¦ Descargando docker compose de github.com/docker/compose
+nie udało się zainstalować docker compose ¦ docker compose could not be installed ¦ docker compose konnte nicht installiert werden ¦ no se pudo instalar docker compose
+w repozytorium nie ma docker compose, a zapis pliku wymaga roota ¦ the repository has no docker compose, and writing the file needs root ¦ im Repository gibt es kein docker compose, und das Schreiben der Datei braucht root ¦ el repositorio no tiene docker compose y escribir el archivo requiere root
+w repozytorium nie ma docker compose dla tej maszyny ¦ the repository has no docker compose for this machine ¦ im Repository gibt es kein docker compose für diese Maschine ¦ el repositorio no tiene docker compose para esta máquina
+Dane i wolumeny zostają. Będzie krótka przerwa, a gdy usługi nie wstaną, wróci dawna nazwa. Lista poprzednich wersji zacznie się od nowa. ¦ Data and volumes stay. There will be a short break, and if the services do not start, the old name comes back. The list of previous versions starts over. ¦ Daten und Volumes bleiben. Es gibt eine kurze Unterbrechung; starten die Dienste nicht, kommt der alte Name zurück. Die Liste früherer Versionen beginnt von vorn. ¦ Los datos y volúmenes se conservan. Habrá una breve pausa y, si los servicios no arrancan, volverá el nombre anterior. La lista de versiones anteriores empezará de cero.
+nazwa stacka: małe litery, cyfry, myślnik i podkreślenie ¦ stack name: lowercase letters, digits, hyphen and underscore ¦ Stack-Name: Kleinbuchstaben, Ziffern, Bindestrich und Unterstrich ¦ nombre del stack: minúsculas, dígitos, guion y guion bajo
+to jest ta sama nazwa ¦ this is the same name ¦ das ist derselbe Name ¦ es el mismo nombre
+Zmiana nazwy stacka ¦ Renaming stack ¦ Umbenennung des Stacks ¦ Cambio de nombre del stack
+Zmiana nazwy stacka {0} ¦ Renaming stack {0} ¦ Umbenennung des Stacks {0} ¦ Cambio de nombre del stack {0}
+Zatrzymanie stacka ¦ Stopping the stack ¦ Stack wird gestoppt ¦ Deteniendo el stack
+Nowe kontenery ¦ New containers ¦ Neue Container ¦ Contenedores nuevos
+Powrót do dawnej nazwy ¦ Going back to the old name ¦ Zurück zum alten Namen ¦ Volviendo al nombre anterior
+{0}: nowa nazwa to {1} ✓ ¦ {0}: the new name is {1} ✓ ¦ {0}: der neue Name ist {1} ✓ ¦ {0}: el nuevo nombre es {1} ✓
+są już wolumeny po stacku o tej nazwie; wybierz inną ¦ there are volumes left by a stack with that name; choose another one ¦ es gibt noch Volumes eines Stacks mit diesem Namen; bitte einen anderen wählen ¦ hay volúmenes de un stack con ese nombre; elige otro
+z sieci tego stacka korzysta też kontener {0} ¦ the network of this stack is also used by the container {0} ¦ das Netzwerk dieses Stacks nutzt auch der Container {0} ¦ la red de este stack también la usa el contenedor {0}
+stack ma kontener usługi, której nie ma w pliku: {0} ¦ the stack has a container of a service missing from the file: {0} ¦ der Stack hat einen Container eines Dienstes, der in der Datei fehlt: {0} ¦ el stack tiene un contenedor de un servicio que no está en el archivo: {0}
+stack ma wolumeny bez nazwy, a ich przeniesienie wymaga roota ¦ the stack has unnamed volumes, and moving them needs root ¦ der Stack hat unbenannte Volumes, deren Übernahme root braucht ¦ el stack tiene volúmenes sin nombre y moverlos requiere root
+nazw wolumenów nie da się bezpiecznie wpisać do tego pliku; nic nie zostało zmienione ¦ the volume names cannot be safely written to this file; nothing was changed ¦ die Volume-Namen lassen sich nicht sicher in diese Datei schreiben; nichts wurde geändert ¦ los nombres de los volúmenes no se pueden escribir con seguridad en este archivo; no se ha cambiado nada
+{0}; stack działa znowu pod dawną nazwą ¦ {0}; the stack runs again under its old name ¦ {0}; der Stack läuft wieder unter dem alten Namen ¦ {0}; el stack funciona de nuevo con el nombre anterior
+{0}; dawny stack też nie ruszył ¦ {0}; the old stack did not start either ¦ {0}; auch der alte Stack startete nicht ¦ {0}; el stack anterior tampoco arrancó

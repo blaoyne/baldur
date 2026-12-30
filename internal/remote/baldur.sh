@@ -6,7 +6,7 @@
 #   baldur.sh attach ID [OD_LINII]          – podpięcie do zadania (trwającego albo zakończonego): cały przebieg od danej linii
 #   baldur.sh running CEL                   – czy na tej maszynie trwa zadanie ("@= job ID")
 #   baldur.sh run plan|install CEL…         – wybrane pakiety (PKGS="a b c"): plan na sucho / instalacja
-#   baldur.sh run toolplan|tool CEL…        – narzędzie (TOOL=autoremove|clean|fix|journal|trim|progs): plan na sucho / wykonanie
+#   baldur.sh run toolplan|tool CEL…        – narzędzie (TOOL=autoremove|clean|fix|journal|trim|progs|compose): plan na sucho / wykonanie
 #   baldur.sh work check|upgrade|plan|install|toolplan|tool – sama ta maszyna (też wewnątrz kontenera)
 #   baldur.sh reboot ct:ID                 – restart kontenera
 #   baldur.sh snapclean                    – (PVE) usuwa snapshoty Baldura starsze niż 5 dni i ponad 3 na kontener
@@ -109,6 +109,9 @@ tool_work() {
 	progs)
 		progs_work "$phase" || return $?
 		;;
+	compose)
+		compose_work "$phase" "$root" || return $?
+		;;
 	*)
 		echo "@! nieznane narzędzie: $TOOL"
 		return 2
@@ -168,6 +171,94 @@ progs_work() {
 	echo "@= upgraded $n"
 	echo "@= note zainstalowane: ${want[*]}"
 	return 0
+}
+
+# compose_work – polecenie „docker compose” (np. tam, gdzie stackami zarządzał Portainer, bo on ma własne).
+# Najpierw pakiet z repozytorium tej maszyny; dopiero gdy go nie ma – plik z wydań Dockera, z sumą kontrolną.
+# Kontenerów ani samego Dockera nie rusza.
+compose_work() {
+	local phase="$1" root="$2" p v arch dir=/usr/local/lib/docker/cli-plugins tmp rel
+	if ! command -v docker >/dev/null 2>&1; then
+		echo "@! na tej maszynie nie ma Dockera"
+		return 1
+	fi
+	if docker compose version >/dev/null 2>&1; then
+		echo "@= note docker compose już jest"
+		return 0
+	fi
+	if [ "$phase" = tool ]; then
+		echo "@@ Odświeżanie list pakietów (apt-get update)"
+		"${APT[@]}" update </dev/null 2>&1 | sed -u 's/^/@: /'
+	fi
+	for p in docker-compose-plugin docker-compose-v2 docker-compose; do
+		v="$(apt-cache policy "$p" 2>/dev/null | sed -nE 's/^ *Candidate: ([^(].*)/\1/p')"
+		[ -n "$v" ] || continue
+		dpkg --compare-versions "$v" ge 2 || continue # 1.x to stary, osobny program
+		PKGS="$p"
+		progs_work plan || return $?
+		[ "$phase" = tool ] || return 0
+		echo "@@ Instalacja: $p"
+		if ! (
+			set -o pipefail
+			"${APT[@]}" "${opt[@]}" --no-install-recommends install "$p" </dev/null 2>&1 | sed -u 's/^/@: /'
+		); then
+			echo "@! apt-get install nie powiódł się"
+			return 1
+		fi
+		docker compose version >/dev/null 2>&1 && {
+			echo "@= note zainstalowane: $p"
+			return 0
+		}
+	done
+	[ "$phase" = tool ] || return 0
+	if [ "$root" = 0 ]; then
+		echo "@! w repozytorium nie ma docker compose, a zapis pliku wymaga roota"
+		return 1
+	fi
+	case "$(uname -m)" in
+	x86_64) arch=x86_64 ;;
+	aarch64) arch=aarch64 ;;
+	armv7l) arch=armv7 ;;
+	*)
+		echo "@! w repozytorium nie ma docker compose dla tej maszyny"
+		return 1
+		;;
+	esac
+	tmp="$(mktemp -d)" || return 1
+	# najnowsze wydanie; starszy Docker może z nim nie rozmawiać, wtedy ostatnie z serii 2
+	for rel in latest/download download/v2.40.3; do
+		echo "@@ Pobieranie docker compose z github.com/docker/compose"
+		if ! compose_get "https://github.com/docker/compose/releases/$rel/docker-compose-linux-$arch" "$tmp/c" ||
+			! compose_get "https://github.com/docker/compose/releases/$rel/docker-compose-linux-$arch.sha256" "$tmp/s"; then
+			echo "@w pobieranie nie powiodło się"
+			continue
+		fi
+		if [ "$(sha256sum "$tmp/c" | cut -d' ' -f1)" != "$(cut -d' ' -f1 "$tmp/s")" ]; then
+			echo "@w suma kontrolna się nie zgadza"
+			continue
+		fi
+		mkdir -p "$dir" && install -m 755 "$tmp/c" "$dir/docker-compose"
+		if docker compose ls >/dev/null 2>&1; then
+			rm -rf "$tmp"
+			echo "@: $(docker compose version 2>/dev/null)"
+			echo "@= note zainstalowane: docker compose"
+			return 0
+		fi
+		rm -f "$dir/docker-compose"
+	done
+	rm -rf "$tmp"
+	echo "@! nie udało się zainstalować docker compose"
+	return 1
+}
+compose_get() {
+	if command -v curl >/dev/null 2>&1; then
+		curl -fsSL --retry 2 -m 300 -o "$2" "$1" 2>&1 | sed 's/^/@: /'
+	elif command -v wget >/dev/null 2>&1; then
+		wget -q -T 60 -O "$2" "$1" 2>&1 | sed 's/^/@: /'
+	else
+		echo "@w brak curl i wget"
+	fi
+	[ -s "$2" ]
 }
 
 # omz_work – Oh My Zsh z motywem powerlevel10k dla użytkownika, którym Baldur się łączy (w kontenerach: root).

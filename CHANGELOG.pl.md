@@ -1,5 +1,19 @@
 # Dziennik zmian
 
+## 4.17.2 · 30.12.2026
+### Nowości i zmiany
+- Docker, „Przejmij…”: stack z Portainera dostaje własny katalog i odtąd edytuje się go w Baldurze. Nazwa, wolumeny i dane zostają te same. Przed zmianą widać, co będzie inne niż teraz.
+- Docker, „Przejmij…” przy kontenerze bez pliku compose: Baldur układa compose z jego ustawień. Nowy kontener zastępuje stary dopiero wtedy, gdy oba mają te same ustawienia, a gdy nie wstanie, wraca stary.
+- Docker: zatrzymany kontener albo cały zatrzymany stack można usunąć. Wolumeny, katalogi z danymi i pliki compose zostają.
+- Docker: ołówek przy nazwie stacka zmienia ją razem z katalogiem. Wolumeny i dane zostają, a gdy usługi nie wstaną, wraca dawna nazwa.
+- Kroki zadania nachodzą na siebie jak domino: nowszy na starszy.
+- Docker: gdy na maszynie brakuje polecenia docker compose (tak bywa po Portainerze), można je zainstalować wprost z edytora stacka.
+- Docker: maszyny można zwijać. Zwinięta pokazuje, ile kontenerów nie działa i ile ma nowszy obraz.
+- Docker: lista czyta się w tle zaraz po otwarciu Baldura.
+### Poprawki
+- Pobieranie obrazów Dockera: jedna odświeżana linia z liczbą warstw zamiast setek linii „Extracting”.
+- Zmiana i przejmowanie stacka: przebieg widać raz, bez powtórzenia na dole ekranu.
+
 ## 4.16.3 · 30.12.2026
 ### Nowości i zmiany
 - Serwer syslog: Baldur zbiera wpisy z routera, przełączników, access pointów i innych urządzeń. Rozumie też format zdarzeń UniFi. „Logi” → „Syslog”: na żywo, z szukaniem, wyborem urządzenia i filtrem ostrzeżeń i błędów. Domyślnie wyłączony.

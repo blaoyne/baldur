@@ -115,6 +115,19 @@ func (a *App) ProgsInstall(target string, pkgs []string) error {
 	if len(want) == 0 {
 		return errors.New("nic nie zaznaczono")
 	}
+	return a.toolOn(target, spec, title, "Instalacja programów", "progs|"+strings.Join(want, " "))
+}
+
+// ComposeInstall – dokłada polecenie docker compose tam, gdzie go nie ma (Portainer nosi własne w sobie)
+func (a *App) ComposeInstall(target string) error {
+	spec, _, title, err := a.termTarget(target)
+	if err != nil {
+		return err
+	}
+	return a.toolOn(target, spec, title, "Instalacja docker compose", "compose")
+}
+
+func (a *App) toolOn(target, spec, title, name, tool string) error {
 	id, ct := strings.CutPrefix(target, "ct:")
 	kind := "CT"
 	if !ct {
@@ -130,14 +143,14 @@ func (a *App) ProgsInstall(target string, pkgs []string) error {
 	if m == nil { // jeszcze nie sprawdzana
 		m = newMachine(spec, kind, id, strings.TrimPrefix(title, "CT "+id+" "))
 	}
-	j, err := a.startJob("tool", "Instalacja programów")
+	j, err := a.startJob("tool", name)
 	if err != nil {
 		return err
 	}
 	a.mu.Lock()
 	j.Queue = append(j.Queue, &QItem{Key: m.Key, Kind: m.Kind, ID: m.ID, Name: m.Name, State: "wait", Steps: []Step{}, Log: []string{}, Count: -1})
 	a.mu.Unlock()
-	go a.doUpgrade(j, []*Machine{m}, "tool", map[string]string{m.Key: "TOOL=progs|" + strings.Join(want, " ")})
+	go a.doUpgrade(j, []*Machine{m}, "tool", map[string]string{m.Key: "TOOL=" + tool})
 	a.changed()
 	return nil
 }

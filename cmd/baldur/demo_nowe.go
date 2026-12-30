@@ -180,7 +180,7 @@ func (d *demo) demo413(ctx context.Context, spec, cmd string, stdin []byte, out 
 		s := string(stdin)
 		i := strings.Index(s, "\nS=(")
 		n := strings.ReplaceAll(strings.TrimSpace(strings.SplitN(s[i+4:], ")", 2)[0]), "'", "")
-		say(900, "@@ Pobieranie: "+n, " Image pulling", " Image pulled", "@@ Uruchamianie: "+n, " Container recreated", " Container started", "@@ Sprawdzenie", "stary obraz usunięty", "@ok")
+		say(900, "@@ Pobieranie: "+n, " Image pulling", " 23044ebffeaa Pulling fs layer 0B", " 2079e6235c79 Pulling fs layer 0B", " 2079e6235c79 Extracting 5B", " 2079e6235c79 Extracting 6B", " 23044ebffeaa Pull complete 0B", " 2079e6235c79 Pull complete 0B", " Image pulled", "@@ Uruchamianie: "+n, " Container recreated", " Container started", "@@ Sprawdzenie", "stary obraz usunięty", "@ok")
 		return 0, true
 	}
 	return 0, false

@@ -40,7 +40,7 @@ and other Debian or Ubuntu machines. Baldur connects over SSH and installs no ag
 - **Service window:** unattended updates of selected containers and hosts, with a report
 - **What runs where:** Docker containers and services of every machine, with ports and addresses; live logs, start, restart and stop containers
 - **Syslog server:** entries from the router, switches and other devices (UniFi events included), live and searchable; UDP and TCP, off by default
-- **Docker stacks:** edit docker-compose.yml and .env with a preview of the changes, a snapshot, a service check and a way back to the previous version
+- **Docker stacks:** edit docker-compose.yml and .env with a preview of the changes, a snapshot, a service check and a way back to the previous version; taking over Portainer stacks and containers without a compose file
 - **Docker images:** finds newer images and, when you ask, updates compose services with a snapshot taken first
 - **Disks and files:** S.M.A.R.T. health of physical machines, file upload by dropping on a machine
 - **Notifications:** Home Assistant, ntfy, Pushover

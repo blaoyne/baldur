@@ -55,6 +55,7 @@ type StackFiles struct {
 	EnvSum  string     `json:"envSum"`
 	Vers    []StackVer `json:"vers"`
 	Proxy   bool       `json:"proxy,omitempty"` // przez ten stack może iść połączenie z Baldurem
+	Notes   []string   `json:"notes,omitempty"` // przejmowanie: na co zwrócić uwagę
 }
 
 // StackEdit – nowa treść z przeglądarki razem z sumami plików, które ona widziała
@@ -66,9 +67,12 @@ type StackEdit struct {
 	HasEnv bool     `json:"hasEnv"`
 	Env    string   `json:"env"`
 	EnvSum string   `json:"envSum"`
-	Safe   bool     `json:"safe"` // najpierw migawka, a gdy maszyna ich nie robi – pełna kopia
-	Rm     []string `json:"rm"`   // kontenery usług, których nie ma już w pliku
-	Ver    string   `json:"ver"`  // przywracana wersja
+	Safe   bool     `json:"safe"`  // najpierw migawka, a gdy maszyna ich nie robi – pełna kopia
+	Rm     []string `json:"rm"`    // kontenery usług, których nie ma już w pliku
+	Ver    string   `json:"ver"`   // przywracana wersja
+	Adopt  string   `json:"adopt"` // przejmowanie: "stack" (z Portainera) | "ct" (kontener bez compose); Proj to nowa nazwa stacka
+	Old    string   `json:"old"`   // przejmowany kontener
+	New    string   `json:"new"`   // nowa nazwa stacka
 }
 
 // StackChange – co stanie się z kontenerem: same | new | recreate | gone
@@ -85,16 +89,20 @@ type StackPlan struct {
 	Warn []string      `json:"warn,omitempty"`
 	Cts  []StackChange `json:"cts"`
 	Snap string        `json:"snap"`
+	Diff []string      `json:"diff,omitempty"` // przejmowanie: co będzie inne niż teraz
 }
 
 func sum256(s string) string { h := sha256.Sum256([]byte(s)); return hex.EncodeToString(h[:]) }
 
-const stackHead = `H=$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f6); [ -n "$H" ] || H=${HOME:-/root}
+// stackBase – wspólny początek skryptów
+const stackBase = `H=$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f6); [ -n "$H" ] || H=${HOME:-/root}
 export HOME="$H" LC_ALL=C.UTF-8
 umask 077
 die() { echo "@e $*"; exit 1; }
 command -v docker >/dev/null 2>&1 || die "na tej maszynie nie ma Dockera"
-ids=$(docker ps -aq --filter "label=com.docker.compose.project=$P" 2>/dev/null)
+`
+
+const stackHead = stackBase + `ids=$(docker ps -aq --filter "label=com.docker.compose.project=$P" 2>/dev/null)
 [ -n "$ids" ] || die "nie ma już takiego stacka"
 id=$(docker ps -q --filter "label=com.docker.compose.project=$P" | head -1); [ -n "$id" ] || id=$(printf '%s\n' "$ids" | head -1)
 lab() { docker inspect -f "{{index .Config.Labels \"com.docker.compose.$1\"}}" "${2:-$id}" 2>/dev/null | sed 's/^<no value>$//'; }
@@ -137,7 +145,7 @@ NR=; [ "$HASE" = 0 ] || [ -f "$EF" ] || NR=--no-env-resolution # .env dopiero po
 o=$(c config -q $NR 2>&1) || { printf '%s\n' "$o" | clean | sed 's/^/@x /'; echo "@bad"; exit 0; }
 `
 
-const stackCheckSh = `printf '%s\n' "$o" | sed -n 's/.*msg="\(.*\)".*/\1/p' | sed 's/\\"/"/g' | clean | sort -u | sed 's/^/@warn /'
+const stackCheckSh = `printf '%s\n' "$o" | sed -n 's/.*msg="\(.*\)".*/\1/p' | sed 's/\\"/"/g' | clean | sort -u | grep -v 'attribute .version. is obsolete' | sed 's/^/@warn /'
 c config $NR --hash '*' 2>/dev/null | sed 's/^/@h /'
 c --profile '*' config $NR --services 2>/dev/null | sed 's/^/@a /'
 if j=$(c config --no-env-resolution --format json 2>/dev/null); then printf '%s' "$j" | base64 -w 3000 | sed 's/^/@j /'; else echo "@nojson"; fi
@@ -179,7 +187,7 @@ put() {
 `
 
 const stackUp = `echo "@@ Uruchomienie"
-live up -d 2>&1 || { echo "@fail"; die "docker compose nie uruchomił stacka"; }
+live up -d $UPX $UPS 2>&1 || { echo "@fail"; die "docker compose nie uruchomił stacka"; }
 printf '%s\n' "$RM" | while read -r s; do [ -n "$s" ] || continue
 	for i in $(docker ps -aq --filter "label=com.docker.compose.project=$P" --filter "label=com.docker.compose.service=$s"); do docker rm -f "$i" >/dev/null 2>&1 && echo "usunięty kontener: $s"; done
 done
@@ -356,6 +364,9 @@ func (e *StackEdit) check() error {
 	case strings.ContainsRune(e.Text+e.Env, 0):
 		return errors.New("plik nie jest zwykłym tekstem")
 	}
+	if e.Adopt != "" && e.Adopt != "stack" && (e.Adopt != "ct" || !reDockName.MatchString(e.Old)) {
+		return errors.New("nieprawidłowa nazwa kontenera")
+	}
 	for _, s := range e.Rm {
 		if !reDockName.MatchString(s) {
 			return errors.New("nieprawidłowa nazwa kontenera")
@@ -368,6 +379,9 @@ func (e *StackEdit) check() error {
 func (a *App) StackCheck(e StackEdit) (*StackPlan, error) {
 	if err := e.check(); err != nil {
 		return nil, err
+	}
+	if e.Adopt != "" {
+		return a.adoptCheck(e)
 	}
 	ctx, cancel := context.WithTimeout(a.ctx, 90*time.Second)
 	defer cancel()
@@ -475,7 +489,7 @@ func parseStackPlan(lines []string, envChanged bool) (*StackPlan, error) {
 			if c.hash != hash[s] || envChanged && usesEnv {
 				what = "recreate"
 			}
-			p.Cts = append(p.Cts, StackChange{Svc: s, Name: c.name, What: what, Img: what == "recreate" && img != "" && img != c.img})
+			p.Cts = append(p.Cts, StackChange{Svc: s, Name: c.name, What: what, Img: what == "recreate" && img != "" && !sameImage(img, c.img)})
 		}
 		if !found {
 			p.Cts = append(p.Cts, StackChange{Svc: s, Name: s, What: "new"})
@@ -523,6 +537,9 @@ func (a *App) stackItem(target string) (key, kind, id, name string) {
 func (a *App) StackApply(e StackEdit) error {
 	if err := e.check(); err != nil {
 		return err
+	}
+	if e.Adopt != "" {
+		return a.adoptJob(e)
 	}
 	return a.stackJob(e, "Zmiana stacka "+e.Proj, false)
 }
@@ -658,9 +675,9 @@ func (a *App) stackSafe(j *Job, id string, step, logl func(string)) error {
 	return nil
 }
 
-// StackCtl – start, stop i restart wszystkich kontenerów stacka
+// StackCtl – start, stop, restart i usunięcie wszystkich kontenerów stacka; usuwa tylko zatrzymany, bez plików i wolumenów
 func (a *App) StackCtl(target, proj, act string) (*Apps, error) {
-	if !reProj.MatchString(proj) || act != "start" && act != "stop" && act != "restart" {
+	if !reProj.MatchString(proj) || act != "start" && act != "stop" && act != "restart" && act != "rm" {
 		return nil, errors.New("nieznane działanie")
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(a.ctx), 4*time.Minute)
@@ -668,6 +685,12 @@ func (a *App) StackCtl(target, proj, act string) (*Apps, error) {
 	msg, ok := "", false
 	if _, err := a.stackRun(ctx, target, []byte("# stack:ctl\nPATH="+dockPath+"/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; P="+quote(proj)+"; A="+act+`
 ids=$(docker ps -aq --filter "label=com.docker.compose.project=$P" 2>/dev/null); [ -n "$ids" ] || { echo "@e nie ma już takiego stacka"; exit 0; }
+if [ "$A" = rm ]; then
+	[ -z "$(docker ps -q --filter "label=com.docker.compose.project=$P")" ] || { echo "@e stack działa – najpierw go zatrzymaj"; exit 0; }
+	if docker compose version >/dev/null 2>&1; then o=$(timeout 200 docker compose -p "$P" down 2>&1); else o=$(timeout 200 docker rm $ids 2>&1); fi || { echo "@e Docker odmówił: $(printf '%s' "$o" | tail -1)"; exit 0; }
+	[ -z "$(docker ps -aq --filter "label=com.docker.compose.project=$P")" ] && echo "@ok" || echo "@e nie wszystkie kontenery dało się usunąć"
+	exit 0
+fi
 if docker compose version >/dev/null 2>&1; then o=$(timeout 200 docker compose -p "$P" "$A" 2>&1); else o=$(timeout 200 docker "$A" $ids 2>&1); fi || { echo "@e Docker odmówił: $(printf '%s' "$o" | tail -1)"; exit 0; }
 echo "@ok"
 `), func(l string) {

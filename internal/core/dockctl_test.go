@@ -26,6 +26,8 @@ esac
 		{"kuma", "start", "paused", "running 0", "@st running 0", "unpause kuma"},
 		{"kuma", "start", "exited", "exited 1", "@log ostatnia linia", "start kuma"},
 		{"kuma", "stop", "running", "exited 0", "@st exited 0", "stop kuma"},
+		{"kuma", "rm", "exited", "", "@st gone", "rm kuma"},
+		{"kuma", "rm", "running", "", "@err kontener działa – najpierw go zatrzymaj", ""},
 		{"brak", "start", "", "", "@err Error: No such container: brak", ""},
 	} {
 		os.Remove(dir + "/log")
@@ -48,7 +50,7 @@ func TestDockCtlArgs(t *testing.T) {
 			t.Fatalf("przyjęta nazwa %q", n)
 		}
 	}
-	if _, err := a.DockCtl("ct:101", "kuma", "rm"); err == nil {
-		t.Fatal("przyjęte działanie rm")
+	if _, err := a.DockCtl("ct:101", "kuma", "exec"); err == nil {
+		t.Fatal("przyjęte nieznane działanie")
 	}
 }
